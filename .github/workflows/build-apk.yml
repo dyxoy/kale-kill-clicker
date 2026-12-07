@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -22,7 +24,8 @@ jobs:
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk KALE-KILL-CLICKER.apk
-      - uses: actions/upload-artifact@v4
+      - uses: softprops/action-gh-release@v2
         with:
-          name: KALE-KILL-CLICKER-apk
-          path: KALE-KILL-CLICKER.apk
+          tag_name: apk-${{ github.run_number }}
+          name: KALE KILL CLICKER (APK)
+          files: KALE-KILL-CLICKER.apk
