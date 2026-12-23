@@ -1,0 +1,166 @@
+'use strict';
+/* Acteurs : squelette de 31 os, mouvements captés et fondus, regard, mains, corps qui tombe. Les os vivent dans le repère du monde. */
+const OS_CINE = ['bassin', 'ventre', 'dos', 'poitrine', 'cou', 'tete', 'machoire',
+  'claviculeG', 'brasG', 'avantbrasG', 'torsionG', 'mainG', 'doigtsG', 'boutsG', 'pouceG', 'claviculeD', 'brasD', 'avantbrasD', 'torsionD', 'mainD', 'doigtsD', 'boutsD', 'pouceD',
+  'cuisseG', 'tibiaG', 'piedG', 'orteilsG', 'cuisseD', 'tibiaD', 'piedD', 'orteilsD'];
+const PARENTS = [-1, 0, 1, 2, 3, 4, 5, 3, 7, 8, 9, 10, 11, 12, 11, 3, 15, 16, 17, 18, 19, 20, 19, 0, 23, 24, 25, 0, 27, 28, 29];
+const NO = Object.fromEntries(OS_CINE.map((n, i) => [n, i]));
+const HAUT = OS_CINE.map((_, i) => i >= 1 && i < 23);
+
+/** Les mouvements : pour chaque os animé, un quaternion par image (x, y, z sur 16 bits, w positif). */
+Cine.recevoirClips = async (tete, octets) => {
+  const b = await Cine.gonfler(octets), q = new Int16Array(b); let o = 0;
+  for (const [nom, c] of Object.entries(tete.clips)) {
+    const k = c.n * tete.os.length * 3; Cine.clips[nom] = { ...c, nom, os: tete.os, q: q.subarray(o, o + k), r: q.subarray(o + k, o + k + c.n * 3), duree: (c.n - 1) / c.ips };
+    o += k + c.n * 3;
+  }
+};
+
+class Acteur {
+  constructor(modele, scene, U, { ajouts = [], teinte } = {}) {
+    const T = THREE, P = modele.h.P;
+    this.modele = modele; this.P = OS_CINE.map((_, i) => new T.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
+    this.os = OS_CINE.map((n, i) => { const o = new T.Bone(); o.name = n; if (PARENTS[i] < 0) o.position.copy(this.P[0]); else o.position.copy(this.P[i]).sub(this.P[PARENTS[i]]); return o; });
+    PARENTS.forEach((p, i) => { if (p >= 0) this.os[p].add(this.os[i]); });
+    this.racine = this.os[0]; this.scene = scene; scene.add(this.racine);
+    this.squelette = new T.Skeleton(this.os, this.P.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
+    this.matiere = matierePerso(modele.visage, U, { teinte }); this.pieces = {};
+    this.habiller(modele); for (const m of ajouts) this.habiller(m);
+    this.couches = []; this.haut = []; this.lieu = { x: 0, z: 0, a: 0 }; this.sol = null; this.poing = { G: .25, D: .25 }; this.regard = null; this.regardP = 0;
+    this.machoire = 0; this.souffle = Math.random ? 1.7 : 0; this.t = 0; this.ik = {}; this.mou = null; this.actif = true; this.penche = new T.Vector3(); this.avant = [];
+    this.q = this.os.map(() => new T.Quaternion()); this.pos = new T.Vector3();
+  }
+  habiller(modele) {
+    const m = new THREE.SkinnedMesh(modele.g, modele.visage && modele !== this.modele ? matierePerso(modele.visage, Cine.U) : this.matiere);
+    m.bind(this.squelette, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); this.pieces[modele.nom] = m; return m;
+  }
+  montrer(oui) { this.actif = oui; for (const m of Object.values(this.pieces)) m.visible = oui; }
+  retirer() { this.racine.removeFromParent(); for (const m of Object.values(this.pieces)) m.removeFromParent(); this.matiere.dispose(); this.squelette.dispose(); }
+
+  /** Pose l'acteur : x, z au sol, a l'angle où il regarde (0 : vers +z). */
+  placer(x, z, a = this.lieu.a) { this.lieu = { x, z, a }; for (const c of this.couches) c.lieu = this.lieu; return this; }
+
+  /** Lance un mouvement. Il part de l'endroit et de la direction où se trouve l'acteur, sauf `lieu` donné. */
+  jouer(nom, { fondu = .22, vitesse = 1, debut = 0, fin = null, boucle = false, haut = false, figer = true, lieu = null, tourner = 0, poids = 1, suite = null } = {}) {
+    const clip = Cine.clips[nom]; if (!clip) throw new Error('mouvement inconnu : ' + nom);
+    const piste = haut ? this.haut : this.couches;
+    if (!haut) {
+      const c = piste[piste.length - 1];
+      if (lieu) this.lieu = { a: this.lieu.a, ...lieu };
+      else if (c && !c.clip.place) { const e = c.clip.duree && this._racine(c); if (e) { const d = c.clip.tourne ? this._cap(c) : c.lieu.a; this.lieu = { x: e.x, z: e.z, a: d }; } }
+      this.lieu = { ...this.lieu, a: this.lieu.a + tourner };
+    }
+    piste.push({ clip, t: debut, fin: fin ?? clip.duree, vitesse, boucle, figer, fondu: piste.length ? fondu : 0, p: piste.length && fondu ? 0 : 1, max: poids, lieu: this.lieu, suite });
+    return this;
+  }
+  /** Rend le haut du corps au mouvement principal. */
+  lacher(fondu = .25) { for (const c of this.haut) { c.sortie = fondu; } return this; }
+  _racine(c) { const s = this._img(c), r = c.clip.r, k = c.clip.er * this.P[0].y, a = c.lieu.a, x = mele(r[s.i * 3], r[s.j * 3], s.f) * k, y = mele(r[s.i * 3 + 1], r[s.j * 3 + 1], s.f) * k, z = mele(r[s.i * 3 + 2], r[s.j * 3 + 2], s.f) * k; return { x: c.lieu.x + x * Math.cos(a) + z * Math.sin(a), y, z: c.lieu.z - x * Math.sin(a) + z * Math.cos(a) }; }
+  _cap(c) { const q = Acteur.Q1, v = Acteur.V1.set(0, 0, 1); this._lire(c, 0, q); v.applyQuaternion(q); return c.lieu.a + Math.atan2(v.x, v.z); }
+  _img(c) { const x = borne(c.t, 0, c.clip.duree) * c.clip.ips, i = Math.min(Math.floor(x), c.clip.n - 1), j = Math.min(i + 1, c.clip.n - 1); return { i, j, f: x - i }; }
+  _lire(c, os, q, s = this._img(c)) {
+    const k = c.clip.os.indexOf(os); if (k < 0) return q.identity();
+    const t = c.clip.q, N = c.clip.os.length, a = (s.i * N + k) * 3, b = (s.j * N + k) * 3, e = 1 / 32767;
+    let x = t[a] * e, y = t[a + 1] * e, z = t[a + 2] * e, w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)), X = t[b] * e, Y = t[b + 1] * e, Z = t[b + 2] * e, W = Math.sqrt(Math.max(0, 1 - X * X - Y * Y - Z * Z));
+    if (x * X + y * Y + z * Z + w * W < 0) { X = -X; Y = -Y; Z = -Z; W = -W; }
+    return q.set(mele(x, X, s.f), mele(y, Y, s.f), mele(z, Z, s.f), mele(w, W, s.f)).normalize();
+  }
+
+  _avancerPiste(piste, dt) {
+    for (const c of piste) {
+      c.t += dt * c.vitesse;
+      if (c.boucle) { const d = c.fin - (c.boucle === true ? 0 : c.boucle); while (c.t > c.fin) { if (piste === this.couches && !c.clip.place) { const e = this._racine({ ...c, t: c.fin }); c.lieu = { x: e.x, z: e.z, a: c.lieu.a }; if (c === piste[piste.length - 1]) this.lieu = c.lieu; } c.t -= d; } }
+      else if (c.t > c.fin) { c.t = c.fin; if (c.suite) { const f = c.suite; c.suite = null; f(); } }
+      if (c.sortie) { c.p -= dt / c.sortie; } else c.p = c.fondu ? Math.min(1, c.p + dt / c.fondu) : 1;
+    }
+    const n = piste.length - 1; for (let i = n; i > 0; i--) if (piste[i].p >= 1 && !piste[i].sortie) { piste.splice(0, i); break; }
+    for (let i = piste.length - 1; i >= 0; i--) if (piste[i].p <= 0 && piste[i].sortie) piste.splice(i, 1);
+  }
+
+  maj(dt) {
+    if (!this.actif) return;
+    this.t += dt;
+    if (this.mou) { this.mou.maj(dt); this._mains(); this._monde(); for (const f of this.avant) f(dt); return; }
+    this._avancerPiste(this.couches, dt); this._avancerPiste(this.haut, dt);
+    const T = Acteur, q = T.Q1, axe = T.V1, Y = T.Q2; let premier = true;
+    for (const c of this.couches) {
+      const s = this._img(c), p = AISANCES.doux(c.p), r = this._racine(c); Y.setFromAxisAngle(T.HAUT, c.lieu.a);
+      if (premier) this.pos.set(r.x, r.y, r.z); else this.pos.lerp(axe.set(r.x, r.y, r.z), p);
+      for (let i = 0; i < 31; i++) { this._lire(c, i, q, s); if (!i) q.premultiply(Y); if (premier) this.q[i].copy(q); else this.q[i].slerp(q, p); }
+      premier = false;
+    }
+    for (const c of this.haut) { const s = this._img(c), p = AISANCES.doux(borne(c.p)) * c.max; for (let i = 1; i < 23; i++) { this._lire(c, i, q, s); this.q[i].slerp(q, p); } }
+    /* on respire */
+    const b = Math.sin(this.t * this.souffle) * .5 + .5; q.setFromAxisAngle(T.X, -.022 * b); this.q[3].multiply(q); q.setFromAxisAngle(T.X, .016 * b); this.q[4].multiply(q);
+    if (this.penche.lengthSq() > 1e-6) { q.setFromEuler(T.E.set(this.penche.x * .4, this.penche.y * .4, this.penche.z * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
+    if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
+    this._mains();
+    this.os.forEach((o, i) => o.quaternion.copy(this.q[i])); this.racine.position.copy(this.pos);
+    if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);
+    this._monde();
+    if (this.regard) this._regarder(dt); else this.regardP = Math.max(0, this.regardP - dt * 3);
+    if (this.sol) this._pieds();
+    for (const f of this.avant) f(dt);
+    for (const c of 'GD') if (this.ik[c]) this.tendre(c, this.ik[c].cible, this.ik[c].poids ?? 1, this.ik[c].q, this.ik[c].coude);
+  }
+  _monde() { this.racine.updateMatrixWorld(true); }
+
+  _mains() {
+    const T = Acteur, q = T.Q1; if (!this.modele.h.prise) return;
+    for (const c of 'GD') { const f = this.poing[c], a = this.modele.h.prise[c].plie; axe3.set(a[0], a[1], a[2]);
+      const d = NO['doigts' + c]; q.setFromAxisAngle(axe3, f * 1.25); this.q[d].copy(q); q.setFromAxisAngle(axe3, f * 1.65); this.q[d + 1].copy(q); const p = this.modele.h.prise[c].pouce; axe3.set(p[0], p[1], p[2]); q.setFromAxisAngle(axe3, f * .75); this.q[d + 2].copy(q);
+      if (this.mou) for (const k of [d, d + 1, d + 2]) this.os[k].quaternion.copy(this.q[k]); }
+  }
+
+  /** Tourne la tête (et un peu le cou et le buste) vers un point du monde. */
+  regarder(p, force = 1) { this.regard = p; this.regardF = force; return this; }
+  _regarder(dt) {
+    const T = Acteur, c = typeof this.regard === 'function' ? this.regard() : this.regard.isVector3 ? this.regard : this.regard.tetePos();
+    this.regardP = Math.min(1, this.regardP + dt * 3.2);
+    for (const [i, part] of [[3, .18], [4, .45], [5, 1]]) {
+      const o = this.os[i], m = o.matrixWorld; T.V1.setFromMatrixPosition(m); T.V2.copy(c).sub(T.V1); if (i !== 5) T.V2.y *= .6; T.V2.normalize();
+      T.V3.set(0, 0, 1).transformDirection(m); const a = T.V3.angleTo(T.V2); if (a < 1e-4) continue;
+      T.V4.crossVectors(T.V3, T.V2); if (T.V4.lengthSq() < 1e-8) continue; T.V4.normalize();
+      T.Q1.setFromAxisAngle(T.V4, Math.min(a, 1.15) * part * AISANCES.doux(this.regardP) * this.regardF); this._tournerMonde(o, T.Q1);
+    }
+  }
+  _tournerMonde(o, q) { const T = Acteur; o.parent.getWorldQuaternion(T.Q3); T.Q4.copy(T.Q3).invert().multiply(q).multiply(T.Q3); o.quaternion.premultiply(T.Q4); o.updateWorldMatrix(false, true); }
+
+  /** Deux os pour atteindre un point : bras (G, D) ou jambe. */
+  deuxOs(a, b, c, cible, poids, pole) {
+    const T = Acteur, A = T.A.setFromMatrixPosition(this.os[a].matrixWorld), B = T.B.setFromMatrixPosition(this.os[b].matrixWorld), C = T.C.setFromMatrixPosition(this.os[c].matrixWorld);
+    const l1 = A.distanceTo(B), l2 = B.distanceTo(C), but = T.V5.copy(C).lerp(cible, poids), d = Math.min(A.distanceTo(but), (l1 + l2) * .9985); if (d < .02) return;
+    const angle = (x, y, z) => Math.acos(borne((x * x + y * y - z * z) / (2 * x * y), -1, 1));
+    /* coude : on garde le plan actuel, ou celui demandé */
+    const u = T.V1.copy(but).sub(A).normalize(), k = pole ? T.V2.copy(pole).sub(A) : T.V2.copy(B).sub(A); k.addScaledVector(u, -k.dot(u)); if (k.lengthSq() < 1e-6) k.set(0, -1, 0); k.normalize();
+    const g = angle(l1, d, l2), nb = T.V3.copy(A).addScaledVector(u, Math.cos(g) * l1).addScaledVector(k, Math.sin(g) * l1);
+    T.Q1.setFromUnitVectors(T.V4.copy(B).sub(A).normalize(), nb.clone().sub(A).normalize()); this._tournerMonde(this.os[a], T.Q1);
+    B.setFromMatrixPosition(this.os[b].matrixWorld); C.setFromMatrixPosition(this.os[c].matrixWorld);
+    T.Q1.setFromUnitVectors(T.V4.copy(C).sub(B).normalize(), T.V1.copy(A).addScaledVector(u, d).sub(B).normalize()); this._tournerMonde(this.os[b], T.Q1);
+  }
+  tendre(cote, cible, poids = 1, q = null, pole = null) {
+    if (poids <= 0) return; const p = typeof cible === 'function' ? cible() : cible; if (!p) return;
+    this.deuxOs(NO['bras' + cote], NO['avantbras' + cote], NO['main' + cote], p, poids, typeof pole === 'function' ? pole() : pole);
+    const w = typeof q === 'function' ? q() : q;
+    if (w) { const o = this.os[NO['main' + cote]], T = Acteur; o.parent.getWorldQuaternion(T.Q3); T.Q4.copy(T.Q3).invert().multiply(w); o.quaternion.slerp(T.Q4, poids); o.updateWorldMatrix(false, true); }
+  }
+  /** Chaque pied suit la pente. */
+  _pieds() {
+    const T = Acteur, y0 = this.sol(this.pos.x, this.pos.z);
+    for (const c of 'GD') { const i = NO['pied' + c], p = T.V6.setFromMatrixPosition(this.os[i].matrixWorld), d = this.sol(p.x, p.z) - y0; if (Math.abs(d) > .012 && Math.abs(d) < .6) { T.V7.copy(p); T.V7.y += d; this.deuxOs(NO['cuisse' + c], NO['tibia' + c], i, T.V7, 1); } }
+  }
+
+  tetePos(v = new THREE.Vector3()) { return v.set(0, .07, .06).applyMatrix4(this.os[5].matrixWorld); }
+  point(os, dx = 0, dy = 0, dz = 0, v = new THREE.Vector3()) { return v.set(dx, dy, dz).applyMatrix4(this.os[NO[os]].matrixWorld); }
+  /** Attache un objet dans la main : son axe z local suit la barre tenue, y sort du dos de la main. */
+  tenir(objet, cote = 'D', { avance = 0, tourne = 0, p = null } = {}) {
+    const s = this.modele.h.prise[cote], T = THREE, z = new T.Vector3(...s.axe).normalize().multiplyScalar(cote === 'D' ? 1 : 1), x = new T.Vector3(...s.paume).normalize(), y = new T.Vector3().crossVectors(z, x).normalize(); x.crossVectors(y, z);
+    const g = new T.Group(); g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); g.position.set(...s.p).addScaledVector(z, avance); if (p) g.position.add(p); if (tourne) g.rotateZ(tourne); g.add(objet); this.os[NO['main' + cote]].add(g); return g;
+  }
+}
+let axe3;
+Cine.preparerActeurs = () => {
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  Object.assign(Acteur, { Q1: Q(), Q2: Q(), Q3: Q(), Q4: Q(), V1: V(), V2: V(), V3: V(), V4: V(), V5: V(), V6: V(), V7: V(), A: V(), B: V(), C: V(), E: new THREE.Euler(), HAUT: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0) });
+  axe3 = V();
+};

@@ -1,0 +1,86 @@
+"""Assemble les pièces d'un personnage : visage peint, ombres creuses (AO), fichier binaire compact."""
+import json, zlib, base64, io, os
+import numpy as np, bpy
+from PIL import Image, ImageDraw, ImageFilter
+from mathutils import Vector
+import squelette as sq, couture as ct
+from persos import *
+
+def peindre_visage(c, F, peau, style, cote=512):
+    """Texture du visage, en coordonnées uv_tete. Poils, sourcils et lèvres sont dessinés poil par poil."""
+    N = cote * 2; e = F['e']; g = 128; t = arbre(Piece('x', c.v, c.faces, 0, 1, 0)); us = (np.arange(g) + .5) / g; X = np.zeros((g, g)); Y = np.zeros((g, g)); Z = np.zeros((g, g))
+    for a, u in enumerate(us):
+        s = u - .5; k = abs(s); an = np.sign(s) * (k / .375 if k < .375 else 1 + (k - .375) / .125) * np.pi / 2; d = np.array([np.sin(an), 0, np.cos(an)])
+        for b, v in enumerate(us):
+            y = F['menton'] - .12 * e + v * .40 * e; o = np.array([0, y, F['axe'][2]]); h = t.ray_cast(Vector(o + d * .4), Vector(-d))[0]; q = np.array(h) if h is not None else o + d * .09
+            X[b, a], Y[b, a], Z[b, a] = q
+    gr = lambda M: np.asarray(Image.fromarray(M.astype(np.float32)).resize((N, N), Image.BICUBIC))
+    x, y, z = gr(X), gr(Y), gr(Z); P = np.stack([x, y, z], -1); ax = np.abs(x) / e; av = lisse(-.01, .03, (z - F['axe'][2]) / e)
+    p0 = hx(peau); col = np.ones((N, N, 3)) * p0; rouge = p0 * [1.16, .80, .74]; sombre = p0 * [.70, .62, .60]
+    mix = lambda col, c2, m: col * (1 - m[..., None]) + c2 * m[..., None]
+    n1 = bruit(P, 42); n2 = bruit(P, 210); col *= (.90 + .13 * n1 + .10 * n2)[..., None]
+    dy = (y - F['yeux']) / e; by = (y - F['bouche'][1]) / e; ny = (y - F['nez'][1]) / e; ec = F['ecart'] / e
+    col = mix(col, rouge, av * .45 * np.exp(-((ax - .042) / .020) ** 2 - ((dy + .040) / .020) ** 2)); col = mix(col, rouge, av * .55 * np.exp(-(ax / .014) ** 2 - (ny / .014) ** 2)); col = mix(col, rouge, .5 * lisse(.070, .082, ax) * (dy > -.05) * (dy < .03))
+    yo = ((ax - ec) / .021) ** 2; col = mix(col, sombre, av * .60 * np.exp(-yo - ((dy + .012) / .010) ** 2)); col = mix(col, sombre, av * .50 * np.exp(-yo * .8 - ((dy - .008) / .008) ** 2)); col = mix(col, hx('#1a0e08'), av * style.get('khol', .75) * np.exp(-((ax - ec) / .0165) ** 4 - ((np.abs(dy) - .0052 + ((ax - ec) / .0165) ** 2 * .0040) / .0016) ** 2))
+    # lèvres
+    lx, lh, lb = F['lx'] / e, (F['lh'] - F['bouche'][1]) / e, (F['bouche'][1] - F['lb']) / e; q = np.clip(ax / lx, 0, 1); hh = lh * (1 - q ** 2.2) * (1 - .18 * np.exp(-(ax / .004) ** 2)); bb = lb * (1 - q ** 2.0); lev = lisse(hh + .0012, hh - .0008, by) * lisse(-bb - .0012, -bb + .0008, by) * (ax < lx * 1.02) * av
+    col = mix(col, hx(style.get('levres', '#7a4236')), lev * .75)
+    if style.get('age', 0) > 0:
+        a = style['age']; ri = np.zeros((N, N))
+        for k in range(4): ri += np.exp(-((dy - .052 - .0085 * k - .003 * np.cos(ax * 60 + k)) / .0011) ** 2) * lisse(.052, .03, ax)
+        ri += np.exp(-((ax - .020 - .55 * np.clip(-(by - .028), 0, .05)) / .0016) ** 2) * lisse(-.030, -.012, by) * lisse(.032, .020, by)
+        for k in range(3): ri += np.exp(-((dy + .002 + (k - 1) * .010 * np.clip((ax - .050) / .02, 0, 1)) / .0010) ** 2) * lisse(.047, .052, ax) * lisse(.072, .062, ax)
+        col = mix(col, sombre * .8, np.clip(ri, 0, 1) * av * .6 * a)
+    # poils
+    b, m = barbe_densite(x, y, F, style); b = b * av * sous_menton(x, y, z, F); m = m * av; pc = hx(style.get('poil', '#1c110b')); col = mix(col, pc * .9 + .06 * p0, np.clip(b * style.get('fond', .72), 0, 1)); col = mix(col, pc, np.clip(m * .85, 0, 1))
+    img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(img); r = np.random.RandomState(5); pas = lambda k: r.randint(0, N, (k, 2))
+    def tracer(nb, dens, direction, L, larg=1):
+        for i, j in pas(nb):
+            if r.rand() < dens[j, i]:
+                dx, dy_ = direction(x[j, i], y[j, i], i - N / 2); l = L * (.6 + .8 * r.rand()); t_ = .5 + .9 * r.rand(); cc = tuple(int(255 * v_) for v_ in np.clip(pc * t_ + .02, 0, 1)); d.line([(i, j), (i + dx * l, j + dy_ * l)], fill=cc, width=larg)
+    if b.max() > .05: tracer(26000, b, lambda X_, Y_, s: (np.sign(s) * .25 + r.randn() * .25, -1), 15 * N / 1024, 2)
+    if m.max() > .05: tracer(9000, m, lambda X_, Y_, s: (np.sign(s) * .9, -.45), 14 * N / 1024, 2)
+    # sourcils
+    so = style.get('sourcils', 1.); arc = .0185 + .0045 * np.sin(np.clip((ax - .010) / .046, 0, 1) * 2.2) - .0055 * style.get('fronce', .5) * lisse(.030, .008, ax); ep = .0042 * so * lisse(.058, .040, ax) * lisse(.006, .013, ax); den = np.exp(-((dy - arc) / np.maximum(ep, 1e-4)) ** 2) * (ax > .007) * (ax < .058) * av
+    col0 = np.asarray(img).astype(float); m_ = np.clip(den * 1.1, 0, 1)[..., None] * .72; img = Image.fromarray((col0 * (1 - m_) + pc * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img)
+    tracer(140000, np.clip(den, 0, 1), lambda X_, Y_, s: (np.sign(s) * .85, .42 - 9 * max(0, abs(X_) / e - .030)), 13 * N / 1024, 1)
+    img = img.filter(ImageFilter.GaussianBlur(.6)).resize((cote, cote), Image.LANCZOS); return img.transpose(Image.FLIP_TOP_BOTTOM) if False else img
+
+def ombres(pieces, ech=48, dist=.22, sol=False):
+    """Occlusion ambiante par sommet, calculée par Cycles sur l'ensemble du personnage (barbe exclue)."""
+    dur = [p for p in pieces if p.nom != 'barbe']; v = np.concatenate([p.v for p in dur]); f, d = [], 0
+    for p in dur: f += [[i + d for i in q] for q in p.f]; d += len(p.v)
+    vider(); o = ct.objet('tout', v, f); me = o.data; a = me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = a
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; w = bpy.data.worlds.new('m'); sc.world = w; w.light_settings.distance = dist
+    m = bpy.data.materials.new('m'); m.use_nodes = True; me.materials.append(m); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); r = np.zeros(len(v) * 4); me.color_attributes['ao'].data.foreach_get('color', r); r = r.reshape(-1, 4)[:, 0]
+    k = 0; t = cKDTree(v)
+    for p in pieces:
+        if p.nom != 'barbe': p.ao = r[k:k + len(p.v)]; k += len(p.v)
+        else: p.ao = np.clip(r[t.query(p.v)[1]] * (.45 + .55 * p.k), 0, 1)
+
+def assembler(pieces):
+    """Une seule soupe de triangles, normales lissées pièce par pièce."""
+    out = {k: [] for k in 'v n c m s k uv ao W'.split()}; T, d = [], 0
+    for p in pieces:
+        n = ct.normales(p.v, p.f)
+        for k, x in (('v', p.v), ('n', n), ('c', p.c), ('m', p.m), ('s', p.s), ('k', p.k), ('uv', p.uv), ('ao', p.ao), ('W', p.W)): out[k].append(x)
+        for q in p.f:
+            for i in range(1, len(q) - 1): T.append([q[0] + d, q[i] + d, q[i + 1] + d])
+        d += len(p.v)
+    r = {k: np.concatenate(x) for k, x in out.items()}; r['t'] = np.array(T, np.uint32); return r
+
+def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
+    """Écrit nom.js : en-tête JSON et octets compressés, en base64. Décodé par cine/decoder.js."""
+    n = len(r['v']); lo, hi = r['v'].min(0), r['v'].max(0); e = (hi - lo).max(); q = np.round((r['v'] - lo) / e * 65535).astype(np.uint16)
+    lie = P is not None                                  # sans squelette : un objet, un décor
+    i4 = np.argsort(-r['W'], 1)[:, :4]; w4 = np.take_along_axis(r['W'], i4, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-9); w8 = np.floor(w4 * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
+    lin = np.clip(r['c'], 0, 1.6); u = lambda x, m=255: np.clip(np.round(x * m), 0, m).astype(np.uint8)
+    # ordre des triangles rangé pour bien se compresser et tenir dans le cache
+    blocs = [q.tobytes(), np.round(r['n'] * 127).astype(np.int8).tobytes(), np.concatenate([u(lin / 1.6), u(r['ao'])[:, None]], 1).tobytes(),
+      *([i4.astype(np.uint8).tobytes(), w8.astype(np.uint8).tobytes()] if lie else []), np.stack([r['m'].astype(np.uint8), u(r['s']), u(r['k'])], 1).tobytes(), np.round(np.clip(r['uv'], 0, 1) * 65535).astype(np.uint16).tobytes(), r['t'].astype(np.uint16 if n < 65536 else np.uint32).tobytes()]
+    tete = dict(n=n, t=len(r['t']), lo=lo.round(5).tolist(), e=float(e), **(dict(P=np.round(P, 4).ravel().tolist()) if lie else {}), **(extra or {}))
+    z = zlib.compress(b''.join(blocs), 9); im = ''
+    if image is not None: b = io.BytesIO(); image.save(b, 'JPEG', quality=qualite); im = base64.b64encode(b.getvalue()).decode()
+    os.makedirs(dossier, exist_ok=True); s = f"Cine.recevoir({json.dumps(nom)},{json.dumps(tete, separators=(',', ':'))},'{base64.b64encode(z).decode()}'{',' + chr(39) + im + chr(39) if im else ''});\n"
+    open(f'{dossier}/{nom}.js', 'w').write(s); print(f'{nom}: {n} sommets, {len(r["t"])} triangles, {len(s) // 1024} Ko')

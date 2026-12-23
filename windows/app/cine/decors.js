@@ -1,0 +1,108 @@
+'use strict';
+/* Décors : ciel, montagnes, terrain, forêts. Chaque lieu rend une fonction `sol(x, z)` : la hauteur du terrain, pour les pas et les objets. */
+
+const bruit2 = (() => { const t = new Float32Array(65536), h = des(1948); for (let i = 0; i < 65536; i++) t[i] = h();
+  return (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), k = (a, b) => t[((a & 255) << 8) | (b & 255)]; return mele(mele(k(i, j), k(i + 1, j), u), mele(k(i, j + 1), k(i + 1, j + 1), u), v); }; })();
+const relief = (x, y, o = 4) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * bruit2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s; };
+
+/** Matière de décor : pierre, bois, feuillage, neige posée sur ce qui regarde le ciel. `feuille` découpe les aiguilles. */
+function matiereDecor(U, { neige = 1, instance = false, rugosite = .92 } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: rugosite, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U, { uManteau: { value: neige } }); m.userData.s = s;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; varying float vAlea; uniform float uTemps; uniform vec3 uVent;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vTeinte = teinte; vGenre = genre; vRepos = position; vTete = uv; vAlea = 0.;
+#ifdef USE_INSTANCING
+vAlea = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+#endif
+{ float so = genre.y / 255.; float h = max(position.y, 0.); if (genre.x > 7.5 && genre.x < 8.5 || so > .01) { float t = uTemps * 1.1 + vAlea * 31.; transformed.xz += uVent.xz * (.0045 * h * (sin(t) + .4 * sin(t * 2.7 + h)) + so * .05 * sin(uTemps * 6. + position.x * 3. + position.y * 4. + vAlea * 9.)); } }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige; ${GLSL_BRUIT}`)
+      .replace('#include <map_fragment>', `
+float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, verre = abs(ge - 5.) < .5;
+if (feuille) { float b = abs(vTete.x * 2. - 1.), k = floor(vTete.y * 22. - b * 5.), n = hache2(vec2(k, floor(vTete.x * 2.) + vAlea * 7.)); float d = b - (.34 + .66 * n) * (1. - .55 * smoothstep(.75, 1., vTete.y)); diffuseColor.a = smoothstep(.06, -.06, d); if (diffuseColor.a < .05) discard; teint *= .75 + .5 * fract(vTete.y * 22. - b * 5.) + .3 * (vAlea - .5); }
+float pres = 1. - smoothstep(.004, .03, fwidth(vRepos.x) + fwidth(vRepos.y) + fwidth(vRepos.z)), gros = bruit3(vRepos * 6. + vAlea * 40.), fin = bruit3(vRepos * 38.), rel = 0.;
+if (bois) { float f = bruit3(vRepos * vec3(70., 6., 70.)); teint *= .62 + .7 * f; rel = f * .006 * pres; } else if (!feuille && !metal && !verre) { teint *= .74 + .34 * gros + .22 * fin * pres; rel = (gros * .020 + fin * .006) * pres; }
+if (metal) teint *= .85 + .3 * gros;
+diffuseColor.rgb = teint;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = metal ? .42 + .2 * gros : verre ? .06 : roughness;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal ? .85 : 0.;')
+      .replace('#include <normal_fragment_maps>', `if (rel > 0. && !blanc) normal = bosse(-vViewPosition, normal, rel);
+vec3 nM = inverseTransformDirection(normal, viewMatrix); float haut = nM.y; if (feuille) haut = abs(haut);
+if (uManteau > 0. || blanc) { float ne = blanc ? 1. : smoothstep(1.02 - uManteau * .62, 1.22 - uManteau * .62, haut + (gros - .5) * .45 + (fin - .5) * .25); if (feuille) ne *= .82; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .96), ne); ao = mix(ao, 1., ne * .35); }`)
+      .replace('#include <aomap_fragment>', `{ vec3 V = normalize(vViewPosition); float F = pow(1. - saturate(dot(normal, V)), 5.); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= .4 + .6 * ao; if (metal) reflectedLight.indirectSpecular += mix(uSol, uCiel, smoothstep(-.3, .6, inverseTransformDirection(reflect(-V, normal), viewMatrix).y)) * diffuseColor.rgb * 2. * ao; }`);
+  };
+  m.customProgramCacheKey = () => 'decor'; return m;
+}
+
+/** Neige au sol : creux du vent, paillettes sous la lune, terre qui perce si on veut. */
+function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U, { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) } }); m.userData.s = s;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vM; uniform float uManteau, uTemps; uniform vec3 uTerre, uHerbe; uniform vec4 uChemin; ${GLSL_BRUIT}`)
+      .replace('#include <map_fragment>', `float d = length(vViewPosition), pres = 1. - smoothstep(6., 26., d), g1 = bruit3(vM * vec3(.9, .9, 2.6)), g2 = bruit3(vM * vec3(4., 4., 9.)), g3 = bruit3(vM * 23.);
+vec3 sale = mix(uTerre, uHerbe, smoothstep(.35, .7, bruit3(vM * .35 + 7.))) * (.55 + .5 * g2 + .35 * g3); if (uChemin.w > 0.) { float c = abs(vM.x * uChemin.x + vM.z * uChemin.y + uChemin.z + (g1 - .5) * .8); sale = mix(sale, uTerre * (.9 + .5 * g3), smoothstep(uChemin.w, uChemin.w * .6, c)); }
+float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uManteau) + (g3 - .5) * .3 * (1. - uManteau), 0., 1.); ne = uManteau > .99 ? 1. : smoothstep(.25, .6, ne) * step(.01, uManteau);
+diffuseColor.rgb = mix(sale, vec3(.74, .81, .93) * (.90 + .12 * g1), ne);`)
+      .replace('#include <normal_fragment_maps>', `normal = bosse(-vViewPosition, normal, (g1 * .055 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres);`)
+      .replace('#include <aomap_fragment>', `{ vec3 c = floor(vM * 46.); float e = hache(c); vec3 V = normalize(vViewPosition); vec3 nn = normalize(vec3(hache(c + 3.), hache(c + 5.), hache(c + 9.)) - .5); float ec = pow(saturate(dot(nn, normalize(V + vec3(.2, .7, .1)))), 60.) * step(.80, e) * (1. - smoothstep(3., 13., d)) * ne;
+  #if NUM_DIR_LIGHTS > 0
+  reflectedLight.directSpecular += directionalLights[0].color * ec * 1.1; reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * .035 * ne;
+  #endif
+}`);
+  };
+  m.customProgramCacheKey = () => 'sol'; return m;
+}
+
+/** Terrain : grille serrée au centre, lâche au loin. */
+function terrain(sol, matiere, { rayon = 90, n = 132, cx = 0, cz = 0, puissance = 2.1 } = {}) {
+  const g = new THREE.BufferGeometry(), p = new Float32Array((n + 1) ** 2 * 3), I = new Uint32Array(n * n * 6), k = t => Math.sign(t) * (Math.abs(t) * .22 + Math.pow(Math.abs(t), puissance) * .78) * rayon;
+  for (let i = 0, o = 0; i <= n; i++) for (let j = 0; j <= n; j++, o += 3) { const x = cx + k(j / n * 2 - 1), z = cz + k(i / n * 2 - 1); p[o] = x; p[o + 1] = sol(x, z); p[o + 2] = z; }
+  for (let i = 0, o = 0; i < n; i++) for (let j = 0; j < n; j++, o += 6) { const a = i * (n + 1) + j; I[o] = a; I[o + 1] = a + n + 1; I[o + 2] = a + 1; I[o + 3] = a + 1; I[o + 4] = a + n + 1; I[o + 5] = a + n + 2; }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const m = new THREE.Mesh(g, matiere); m.receiveShadow = true; m.frustumCulled = false; return m;
+}
+
+/** Chaîne de montagnes au loin : un anneau de crêtes. */
+function montagnes({ graine = 1, r1 = 150, r2 = 420, haut = 150, base = -30, neige = 1, roche = '#3a4250', blanc = '#a9bbd6', ouverture = null } = {}) {
+  const A = 190, B = 22, g = new THREE.BufferGeometry(), p = [], c = [], I = [], C1 = new THREE.Color(roche), C2 = new THREE.Color(blanc), q = new THREE.Color();
+  const crete = (x, z) => { let s = 0, a = 1, f = .0075; for (let i = 0; i < 6; i++) { const v = 1 - Math.abs(bruit2(x * f + graine * 13, z * f + graine * 7) * 2 - 1); s += v * v * a; a *= .48; f *= 2.1; } return s / 1.9; };
+  for (let b = 0; b <= B; b++) for (let a = 0; a <= A; a++) { const an = a / A * Math.PI * 2, t = b / B, r = mele(r1, r2, t), x = Math.sin(an) * r, z = Math.cos(an) * r; let h = crete(x, z) * Math.sin(Math.PI * Math.min(1, t * .62 + .02)) * haut * 1.25; if (ouverture) h *= 1 - .8 * doux(.55, .1, Math.abs(((an - ouverture + Math.PI * 3) % (Math.PI * 2)) - Math.PI)); p.push(x, base + h, z); }
+  for (let b = 0; b < B; b++) for (let a = 0; a < A; a++) { const o = b * (A + 1) + a; I.push(o, o + 1, o + A + 1, o + 1, o + A + 2, o + A + 1); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(I); g.computeVertexNormals(); const n = g.attributes.normal;
+  for (let i = 0; i < n.count; i++) { const h = (p[i * 3 + 1] - base) / haut, s = borne(doux(.42, .80, n.getY(i) + (bruit2(p[i * 3] * .06, p[i * 3 + 2] * .06) - .5) * .6 + (h - .35) * .5) * neige); q.copy(C1).lerp(C2, s); c.push(q.r, q.g, q.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
+}
+
+/** Ciel : dégradé, étoiles, lune, nuages qui passent. */
+function cielDome({ haut = '#050a18', milieu = '#101d38', bas = '#2a3c5c', lune = null, soleil = null, etoiles = 1, nuages = .4, nuageC = '#5a6c8c', lueur = '#000000', lueurDir = [0, 0, 1] } = {}) {
+  const C = h => ({ value: new THREE.Color(h) }), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uH: C(haut), uM: C(milieu), uB: C(bas), uL: { value: new THREE.Vector3(...(lune || [0, -1, 0])).normalize() }, uS: { value: new THREE.Vector3(...(soleil || [0, -1, 0])).normalize() }, uSf: { value: soleil ? 1 : 0 }, uE: { value: etoiles }, uN: { value: nuages }, uNc: C(nuageC), uG: C(lueur), uGd: { value: new THREE.Vector3(...lueurDir).normalize() }, uTemps: { value: 0 } },
+    vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+    fragmentShader: `varying vec3 vD; uniform vec3 uH, uM, uB, uL, uS, uNc, uG, uGd; uniform float uE, uN, uTemps, uSf; ${GLSL_BRUIT}
+      void main() { vec3 d = normalize(vD); float h = d.y; vec3 c = mix(uB, uM, smoothstep(-.02, .22, h)); c = mix(c, uH, smoothstep(.15, .75, h)); float g = max(dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(uGd.x, 0., uGd.z))), 0.); c += uG * pow(g, 3.) * exp(-abs(h - .02) * 7.);
+        vec2 p = d.xz / max(h + .16, .05) * 1.4 + uTemps * .006; float n = bruit3(vec3(p, 1.)) * .55 + bruit3(vec3(p * 2.3, 4.)) * .28 + bruit3(vec3(p * 5.1, 9.)) * .17, nu = smoothstep(1. - uN * .75, 1.15 - uN * .35, n + .12) * smoothstep(.0, .16, h);
+        if (uE > 0. && h > 0.) { vec3 q = d * 190., i = floor(q); float r = hache(i); if (r > .9875) { vec3 o = vec3(hache(i + 2.), hache(i + 4.), hache(i + 6.)) * .6 + .2; float s = length(fract(q) - o); float b = smoothstep(.17, 0., s) * (.35 + .65 * fract(r * 911.)) * (.75 + .25 * sin(uTemps * 3. + r * 9000.)); c += b * uE * (1. - nu) * vec3(.9, .95, 1.15) * 1.7 * smoothstep(0., .25, h); } }
+        float a = dot(d, uL); if (uL.y > -.5) { float di = smoothstep(.99955, .99975, a); vec3 cr = vec3(1.2, 1.24, 1.3) * (.72 + .45 * bruit3(d * 95.)); c += (cr * di * 2.6) * (1. - nu * .75) + vec3(.55, .66, .9) * (pow(max(a, 0.), 900.) * .55 + pow(max(a, 0.), 60.) * .17 + pow(max(a, 0.), 8.) * .05); }
+        if (uSf > 0.) { float b = max(dot(d, uS), 0.); c += vec3(1., .82, .55) * (smoothstep(.9994, .9998, b) * 9. + pow(b, 350.) * .9 + pow(b, 24.) * .28 + pow(b, 5.) * .12); }
+        c = mix(c, uNc * (.55 + .8 * bruit3(vec3(p * 3., 2.))) + uNc * pow(max(a, 0.), 14.) * 1.3 * step(-.5, uL.y), nu * .8); gl_FragColor = vec4(c, 1.); }` });
+  const g = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), m); g.frustumCulled = false; g.renderOrder = -10; return g;
+}
+
+/** Une forêt : `ou(x, z)` dit si l'on peut planter là. Arbres détaillés près du centre, simplifiés au loin. */
+async function foret(scene, U, sol, { n = 240, rayon = 85, dedans = 14, ou = () => true, graine = 3, neige = 1, proche = 34, cx = 0, cz = 0, echelle = 1 } = {}) {
+  await Cine.script('modeles/montagne.js'); const h = des(graine), G = [[], [], [], []], M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), H = new THREE.Vector3(0, 1, 0); let gar = 0;
+  for (let i = 0; i < n && gar < n * 12; gar++) { const a = h() * Math.PI * 2, r = Math.sqrt(h()) * rayon, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (r < dedans || !ou(x, z)) continue; i++; const s = echelle * (.72 + .55 * h()), k = r > proche ? 3 : h() < .45 ? 0 : h() < .65 ? 1 : 2; G[k].push(M.compose(v.set(x, sol(x, z) - .12, z), q.setFromAxisAngle(H, h() * 6.28), e.set(s, s * (.9 + .25 * h()), s)).clone()); }
+  const mat = matiereDecor(U, { neige }), L = [];
+  for (const [k, nom] of ['sapin1', 'sapin2', 'sapin3', 'sapin-loin'].entries()) if (G[k].length) { const m = await Cine.modele(nom), t = new THREE.InstancedMesh(m.g, mat, G[k].length); G[k].forEach((x, i) => t.setMatrixAt(i, x)); t.castShadow = k < 3; t.receiveShadow = k < 3; t.frustumCulled = false; scene.add(t); L.push(t); }
+  return L;
+}
+/** Sème des objets (rochers, congères) sur le terrain. */
+async function semer(scene, U, sol, nom, { n = 30, rayon = 40, dedans = 3, ou = () => true, graine = 9, neige = 1, taille = [.5, 1.6], enfonce = .15, ombre = true, cx = 0, cz = 0 } = {}) {
+  const m = await Cine.modele(nom), h = des(graine), t = new THREE.InstancedMesh(m.g, matiereDecor(U, { neige }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), H = new THREE.Vector3(0, 1, 0); let i = 0;
+  for (let g = 0; i < n && g < n * 20; g++) { const a = h() * 6.283, r = dedans + Math.sqrt(h()) * (rayon - dedans), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (!ou(x, z)) continue; const s = mele(taille[0], taille[1], h() * h()); t.setMatrixAt(i++, M.compose(new THREE.Vector3(x, sol(x, z) - enfonce * s, z), q.setFromAxisAngle(H, h() * 6.28), new THREE.Vector3(s, s * (.8 + .4 * h()), s))); }
+  t.count = i; t.castShadow = ombre; t.receiveShadow = true; t.frustumCulled = false; scene.add(t); return t;
+}

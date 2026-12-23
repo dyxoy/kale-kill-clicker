@@ -1,0 +1,66 @@
+'use strict';
+/* Cinématiques, le noyau : tout ce qui est en 3D n'est chargé qu'à la première projection. Les modèles sont des
+   fichiers .js (octets compressés, en base64) : un <script> marche partout, depuis un dossier comme depuis un site. */
+const Cine = {
+  dossier: 'cine/', brut: {}, prets: {}, clips: {}, scripts: {}, scenes: {},
+
+  recevoir(nom, tete, octets, image) { Cine.brut[nom] = { tete, octets, image }; },
+
+  script(chemin) {
+    return Cine.scripts[chemin] ||= new Promise((oui, non) => {
+      const s = document.createElement('script');
+      s.src = Cine.dossier + chemin; s.async = false; s.onload = oui;
+      s.onerror = () => { delete Cine.scripts[chemin]; s.remove(); non(new Error('fichier absent : ' + chemin)); };
+      document.head.append(s);
+    });
+  },
+
+  async gonfler(b64) {
+    const s = atob(b64), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+  },
+
+  image(b64, type = 'jpeg') {
+    return new Promise((oui, non) => { const i = new Image(); i.onload = () => oui(i); i.onerror = non; i.src = `data:image/${type};base64,` + b64; });
+  },
+
+  /** Un paquet de mouvements. */
+  async paquet(nom) { return Cine.prets['#' + nom] ||= Cine.script(`modeles/${nom}.js`).then(() => Cine.recevoirClips(...Cine.brut[nom])); },
+
+  /** Un modèle prêt à servir : géométrie, squelette de repos, texture du visage. */
+  async modele(nom) { return Cine.prets[nom] ||= Cine._modele(nom); },
+  async _modele(nom) {
+    if (!Cine.brut[nom]) await Cine.script(`modeles/${nom}.js`);
+    const { tete: h, octets, image } = Cine.brut[nom], b = await Cine.gonfler(octets);
+    let o = 0;
+    const lire = (Type, n) => { const l = n * Type.BYTES_PER_ELEMENT, r = new Type(b.slice(o, o + l)); o += l; return r; };
+    const { n, t } = h, T = THREE, g = new T.BufferGeometry(), q = lire(Uint16Array, n * 3), v = new Float32Array(n * 3);
+    for (let i = 0; i < v.length; i++) v[i] = h.lo[i % 3] + q[i] / 65535 * h.e;
+    const attr = (nom, tab, k, norme) => g.setAttribute(nom, new T.BufferAttribute(tab, k, norme));
+    attr('position', v, 3); attr('normal', lire(Int8Array, n * 3), 3, true); attr('teinte', lire(Uint8Array, n * 4), 4, true);
+    if (h.P) { attr('skinIndex', lire(Uint8Array, n * 4), 4); attr('skinWeight', lire(Uint8Array, n * 4), 4, true); }
+    attr('genre', lire(Uint8Array, n * 3), 3); attr('uv', lire(Uint16Array, n * 2), 2, true);
+    g.setIndex(new T.BufferAttribute(lire(n < 65536 ? Uint16Array : Uint32Array, t * 3), 1));
+    g.computeBoundingSphere();
+    const m = { nom, h, g, visage: null }; delete Cine.brut[nom].octets;
+    if (image) {
+      m.visage = new T.Texture(await Cine.image(image)); m.visage.colorSpace = T.SRGBColorSpace; m.visage.flipY = false;
+      m.visage.anisotropy = 4; m.visage.needsUpdate = true;
+    }
+    return m;
+  }
+};
+
+/* ── petites mathématiques ── */
+const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const mele = (a, b, t) => a + (b - a) * t;
+const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const AISANCES = {
+  droit: t => t, doux: t => t * t * (3 - 2 * t), plus: t => t * t * t * (t * (6 * t - 15) + 10),
+  part: t => t * t, arrive: t => 1 - (1 - t) * (1 - t), arrive3: t => 1 - Math.pow(1 - t, 3), part3: t => t * t * t
+};
+/** Hasard répétable : la même scène donne toujours les mêmes images. */
+function des(graine) { let a = graine | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/** Bruit lisse à une dimension, entre -1 et 1. */
+function onde(x, s = 0) { const i = Math.floor(x), f = x - i, h = k => { const v = Math.sin((k + s * 57.3) * 127.1) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }; return mele(h(i), h(i + 1), f * f * (3 - 2 * f)); }
