@@ -100,6 +100,12 @@ VUES.releve = {
 };
 
 /* ═══ Plus ═══ */
+function direOuGarde() {
+  const p = $('#ou'); if (!p) return;
+  const compte = Nuage.etat === 'ouvert';
+  ecrire(p, typo(!stockage && !compte ? "Cet appareil refuse d'enregistrer la partie. Copiez le code ci-dessous avant de partir : il la rendra telle quelle."
+    : `La partie s'enregistre toute seule ${[stockage && 'sur cet appareil', compte && 'sur votre compte Claude'].filter(Boolean).join(' et ')}. Le code ci-dessous la transporte ailleurs.`));
+}
 VUES.plus = {
   titre: 'Plus', ur: 'مزید', court: 'Plus',
   rendre(zone) {
@@ -110,10 +116,10 @@ VUES.plus = {
         ${bascule('effets', 'Vent, pétales et animations', 'À couper si l’appareil chauffe')}
         <div class="reglage"><label for="notation">Écriture des nombres</label><select id="notation">${Object.entries(NOTATIONS).map(([k, t]) => `<option value="${k}"${k === o.notation ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
         ${jeu.h.autoObjets ? bascule('autoObjets', 'Le commis achète les objets') : ''}${jeu.h.autoAteliers ? bascule('autoAteliers', 'Le contremaître agrandit les ateliers') : ''}</section>
-      <section class="bloc"><h3>Sauvegarde</h3><p>${stockage ? 'La partie s’enregistre toute seule sur cet appareil, toutes les quinze secondes. Le code ci-dessous la transporte ailleurs.' : 'Cet appareil refuse d’enregistrer la partie. Copiez le code ci-dessous avant de partir : il la rendra telle quelle.'}</p>
+      <section class="bloc"><h3>Sauvegarde</h3><p id="ou"></p>
         <textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Touchez « Copier ma partie », ou collez ici un code ARHAM1 puis touchez « Charger ce code »."></textarea>
         <div class="ligne"><button class="bouton" id="copier">Copier ma partie</button><button class="bouton clair" id="charger">Charger ce code</button><button class="bouton creux" id="effacer">Tout effacer</button></div></section>
-      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 2. ${entier(NB_OBJETS)} objets, ${entier(NB_SUCCES)} succès, trente chapitres. Arham est une fiction. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie. Police Lalezar de Borna Izadpanah, Cairo, Amiri, Noto Nastaliq Urdu et Noto Emoji, sous licence libre SIL.</p></section>`;
+      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 2. ${entier(NB_OBJETS)} objets, ${entier(NB_SUCCES)} succès, trente chapitres. Arham est une fiction. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie. Police Lalezar de Borna Izadpanah, Cairo, Amiri, Noto Nastaliq Urdu et Noto Emoji, sous licence libre SIL.</p>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
     zone.onclick = e => {
       const b = e.target.closest('.bascule');
       if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } }
@@ -121,6 +127,7 @@ VUES.plus = {
     $('#volume').oninput = e => { o.volume = +e.target.value; appliquerOptions(); };
     $('#volume').onchange = () => { Son.ouvrir(); Son.frappe && Son.pret && Son.frappe('dha', 0.7); };
     $('#notation').onchange = e => { o.notation = e.target.value; if (o.notation === 'desi') jeu.e.marques.desi = 1; appliquerOptions(); this.vif(); };
+    direOuGarde();
     const code = $('#code');
     $('#copier').onclick = async () => {
       code.value = exporter(jeu.e); code.select(); jeu.e.marques.copie = 1;
@@ -129,9 +136,9 @@ VUES.plus = {
     };
     $('#charger').onclick = () => {
       let e2; try { e2 = importer(code.value); } catch (x) { return annoncer({ ic: '❓', teinte: 0, titre: 'Code illisible', texte: 'Il doit commencer par ARHAM1 et être complet.' }); }
-      confirmer('Charger cette partie ?', `Elle compte ${pluriel(e2.objets.reduce((a, b) => a + b, 0), 'objet')} et ${pluriel(e2.etoiles, 'étoile')}. La partie en cours sera remplacée.`, 'Charger', () => remplacerPartie(e2));
+      confirmer('Charger cette partie ?', `Elle compte ${pluriel(e2.objets.reduce((a, b) => a + b, 0), 'objet')} et ${pluriel(e2.etoiles, 'étoile')}. La partie en cours sera remplacée.`, 'Charger', () => { remplacerPartie(e2); Nuage.envoyer(); });
     };
-    $('#effacer').onclick = () => confirmer('Tout effacer ?', 'Roupies, objets, succès, héritage : tout disparaît de cet appareil, sans retour possible.', 'Tout effacer', () => { remplacerPartie(nouvelEtat()); aller('watan'); accueillir(); });
+    $('#effacer').onclick = () => confirmer('Tout effacer ?', 'Roupies, objets, succès, héritage : tout disparaît, sans retour possible.', 'Tout effacer', () => { remplacerPartie(nouvelEtat()); Nuage.envoyer(); aller('watan'); accueillir(); });
   },
   vif() {
     const e = jeu.e, m = $('#mesures'); if (!m) return;

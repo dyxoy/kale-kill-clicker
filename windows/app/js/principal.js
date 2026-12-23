@@ -5,15 +5,19 @@ function lireSauvegarde() {
   try { const t = localStorage.getItem(CLE_SAUVEGARDE); return t ? deserialiser(t) : null; }
   catch (e) { console.warn('Sauvegarde ignorée :', e.message); return null; }
 }
-let stockage = true;                                               // faux si l'appareil refuse d'enregistrer
-function sauvegarder() {
+let stockage = true, averti = false;                              // stockage : faux si l'appareil refuse d'enregistrer
+function sauvegarder(tout) {
   if (!jeu) return;
   jeu.e.vu = Date.now();
   try { localStorage.setItem(CLE_SAUVEGARDE, serialiser(jeu.e)); stockage = true; }
-  catch (e) {
-    if (stockage) annoncer({ ic: '💾', teinte: 0, rarete: 0, titre: 'Rien ne s’enregistre ici', texte: 'Copiez votre partie dans « Plus » avant de partir.', temps: 9000, action: () => aller('plus') });
-    stockage = false;
-  }
+  catch (e) { stockage = false; avertirStockage(); }
+  Nuage.suivre(tout === true);
+}
+/** Ni l'appareil ni le compte ne gardent la partie : on le dit, une seule fois. */
+function avertirStockage() {
+  if (averti || stockage || Nuage.etat === 'ouvert' || (Nuage.etat === 'attente' && performance.now() < 25000)) return;
+  averti = true;
+  annoncer({ ic: '💾', teinte: 0, rarete: 0, titre: 'Rien ne s’enregistre ici', texte: 'Copiez votre partie dans « Plus » avant de partir.', temps: 9000, action: () => aller('plus') });
 }
 function remplacerPartie(etat) {
   brancher(new Partie(etat)); sauvegarder(); appliquerOptions();
@@ -60,7 +64,7 @@ function brancher(partie) {
     Son.releve(); col.allumer(jeu.e.nb); setTimeout(() => col.allumer(jeu.e.record), 2600);
     ouvrirFiche(`<div class="affiche">${scene('ligne')}</div><div class="corps"><h3>La relève est faite</h3><p>${pluriel(gain, 'étoile')} de plus. Vous voilà ${jeu.grade}. Le drapeau n’a pas touché terre.</p><button class="bouton" id="suite">Lever le drapeau</button></div>`, f => { $('#suite', f).onclick = () => { fermerFiche(); aller('watan'); }; });
     if (vue === 'releve') aller('releve');
-    sauvegarder();
+    sauvegarder(true);
   });
   jeu.sur('lu', () => majPastilles());
   jeu.sur('succes', liste => { if (muet) return; annoncerSucces(liste); if (vue === 'succes') VUES.succes.bilan(); });
@@ -104,8 +108,17 @@ function installerPaysage() {
 function accueillir() {
   ouvrirFiche(`<div class="affiche">${scene('ouverture')}</div><div class="corps"><h3>Il y a un drapeau à lever</h3><p>On dit qu’Arham l’a tenu seul, une nuit entière, au col de l’Étoile. Depuis, il faut quelqu’un pour prendre la corde. Une main après l’autre.</p><button class="bouton" id="debuter">Prendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); setTimeout(() => Son.chapitre(), 80); }; });
 }
-function raconterAbsence(s, gain) {
-  ouvrirFiche(`<div class="affiche">${scene('retour')}</div><div class="corps"><h3>Le thé est encore chaud</h3><p>Pendant ${duree(s)} d’absence, vos ateliers ont rapporté ${rs(gain)}.</p><button class="bouton" id="debuter">Reprendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); }; });
+/** Ce que les ateliers ont rapporté depuis la dernière fois : [durée, gain]. */
+function rattraper(vu) {
+  const s = (Date.now() - vu) / 1000;
+  let gain = 0;
+  if (s > 60) { gain = jeu.absence(s); if (s >= 86400) jeu.e.marques.retour = 1; }
+  muet = true; jeu.verifierSucces(); muet = false;                 // rien à annoncer au chargement
+  return [s, gain];
+}
+function raconterAbsence(s, gain, revenue) {
+  const texte = [revenue && 'Votre compte l’avait gardée.', gain > 0 && `Pendant ${duree(s)} d’absence, vos ateliers ont rapporté ${rs(gain)}.`].filter(Boolean).join(' ');
+  ouvrirFiche(`<div class="affiche">${scene('retour')}</div><div class="corps"><h3>${revenue ? 'Votre partie est revenue' : 'Le thé est encore chaud'}</h3><p>${texte}</p><button class="bouton" id="debuter">Reprendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); }; });
 }
 
 /* ── le temps ── */
@@ -148,10 +161,7 @@ function demarrer(garde) {
   appliquerOptions();
   col.allumees = jeu.e.record; col.pierres = Math.min(7, jeu.e.marques.cairn || 0);
   noterJour();
-  const s = nouvelle ? 0 : (Date.now() - jeu.e.vu) / 1000;
-  let gain = 0;
-  if (s > 60) { gain = jeu.absence(s); if (s >= 86400) jeu.e.marques.retour = 1; }
-  muet = true; jeu.verifierSucces(); muet = false;                 // rien à annoncer au chargement
+  const [s, gain] = rattraper(jeu.e.vu);
   majHud(); majEffets(); aller('watan'); majPastilles(); tailler();
   if (nouvelle) accueillir(); else if (gain > 0) raconterAbsence(s, gain);
   new ResizeObserver(() => { clearTimeout(tailler.t); tailler.t = setTimeout(tailler, 60); }).observe($('#scene'));
@@ -164,10 +174,11 @@ function demarrer(garde) {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || fiche.open) return;
     const id = Object.keys(ICONES)[+e.key - 1]; if (id) aller(id);
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) sauvegarder(); else noterJour(); });
-  addEventListener('pagehide', sauvegarder);
-  addEventListener('beforeunload', sauvegarder);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sauvegarder(true); else noterJour(); });
+  addEventListener('pagehide', () => sauvegarder(true));
+  addEventListener('beforeunload', () => sauvegarder());
   addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
   window.claude?.hot?.snapshot?.(() => ({ partie: serialiser(jeu.e) }));
+  Nuage.ouvrir(nouvelle);
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(demarrer); else demarrer(window.claude?.hot?.data);
