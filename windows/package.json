@@ -1,24 +1,26 @@
 {
-  "name": "kale-kill-clicker",
-  "version": "1.0.0",
-  "description": "KALE KILL CLICKER pour Windows",
-  "author": "KALE KILL CLICKER",
+  "name": "arham-clicker",
+  "version": "2.0.0",
+  "description": "Arham Clicker : lever le drapeau, remplir le musée, écouter la légende d'Arham",
+  "author": "Arham Clicker",
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start": "npm run copie && electron .",
-    "copie": "node -e \"require('fs').cpSync('../www','www',{recursive:true});require('fs').cpSync('../assets/icon.png','icon.png')\"",
-    "build": "npm run copie && electron-builder --win --x64 --publish never"
+    "start": "electron .",
+    "test": "node --test tests/jeu.test.js",
+    "build": "electron-builder --win --x64 --publish never",
+    "essai": "node tests/fenetre.js"
   },
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.kalekill.clicker",
-    "productName": "KALE KILL CLICKER",
-    "files": ["main.js", "www/**", "icon.png"],
+    "appId": "com.arham.clicker",
+    "productName": "Arham Clicker",
+    "files": ["main.js", "app/**", "icon.png"],
+    "electronLanguages": ["fr", "en-US"],
     "win": { "target": "portable", "icon": "icon.png" },
-    "portable": { "artifactName": "KALE-KILL-CLICKER.exe" }
+    "portable": { "artifactName": "ARHAM-CLICKER.exe" }
   }
 }

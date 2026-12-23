@@ -98,10 +98,10 @@ VUES.bazar = {
     zone.className = 'fixe';
     const options = (liste, val) => liste.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('');
     zone.innerHTML = `<div class="filtres"><input type="search" id="cherche" placeholder="Chercher un objet" aria-label="Chercher un objet" value="${f.texte.replace(/[&"<]/g, '')}">
-      <select id="f-rayon" aria-label="Rayon">${options([[-1, 'Tous les rayons'], ...ATELIERS.filter(a => jeu.e.record[a.i]).map(a => [a.i, a.rayon])], f.rayon)}</select>
-      <select id="f-effet" aria-label="Effet">${options([[-1, 'Tous les effets'], [0, 'Pour un atelier'], [1, 'Pour toute la production'], [2, 'Pour le lever']], f.effet)}</select>
-      <select id="f-rarete" aria-label="Rareté">${options([[-1, 'Toutes les raretés'], ...RARETES.map((r, i) => [i, r.nom])], f.rarete)}</select>
-      <select id="f-region" aria-label="Région">${options([['', 'Toutes les régions'], ...Object.entries(REGIONS)], f.region)}</select></div><div class="defile"></div>`;
+      <select id="f-rayon" aria-label="Rayon">${options([[-1, 'Tous rayons'], ...ATELIERS.filter(a => jeu.e.record[a.i]).map(a => [a.i, a.rayon])], f.rayon)}</select>
+      <select id="f-effet" aria-label="Effet">${options([[-1, 'Tous effets'], [0, 'Pour un atelier'], [1, 'Pour toute la production'], [2, 'Pour le lever']], f.effet)}</select>
+      <select id="f-rarete" aria-label="Rareté">${options([[-1, 'Toutes raretés'], ...RARETES.map((r, i) => [i, r.nom])], f.rarete)}</select>
+      <select id="f-region" aria-label="Région">${options([['', 'Toutes régions'], ...Object.entries(REGIONS)], f.region)}</select></div><div class="defile"></div>`;
     for (const [id, cle] of [['f-rayon', 'rayon'], ['f-effet', 'effet'], ['f-rarete', 'rarete']]) $('#' + id).onchange = e => { f[cle] = +e.target.value; this.trier(true); };
     $('#f-region').onchange = e => { f.region = e.target.value; this.trier(true); };
     $('#cherche').oninput = e => {

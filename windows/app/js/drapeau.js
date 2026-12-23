@@ -156,7 +156,7 @@ class Drapeau {
   _bandes(t) {
     if (this.fait === t || (t - this.fait > 0 && t - this.fait < 0.03)) return;
     this.fait = t;
-    const c = this.c2, k = this.toile.width / this.L, N = 72, { l, h, marge: { x, y } } = this, lb = l / N, ls = this.image.width / N;
+    const c = this.c2, k = this.toile.width / this.L, N = Math.max(60, Math.min(260, Math.round(this.l * k / 3))), { l, h, marge: { x, y } } = this, lb = l / N, ls = this.image.width / N;
     c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, this.L, this.H);
     for (let i = 0; i < N; i++) {
       const u = (i + 0.5) / N, a = u * 7.4 - t * 2.6, coup = this.ondes.reduce((s, w) => { const age = t - w.t, d = Math.abs(u - w.x); return age > 2.5 ? s : s + Math.sin(d * 26 - age * 13) * Math.exp(-d * 4 - age * 2.4) * w.force; }, 0);

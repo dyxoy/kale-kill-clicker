@@ -13,7 +13,20 @@ Aucun logiciel à installer sur votre PC : GitHub construit l'APK pour vous, gra
 Envoyez le .apk sur le téléphone, ouvrez-le et autorisez « Installer des applications inconnues » si Android le demande.
 Android ou Play Protect peut afficher un avertissement : l'APK est de test (non signé pour le Play Store).
 
-## Version Windows 11
-Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).
-Le fichier `KALE-KILL-CLICKER.exe` est ensuite dans « Releases ». Rien à installer : double-cliquez dessus.
+# Arham Clicker — version Windows 11
+
+Le jeu Windows est une refonte complète, à part de l'APK ci-dessus : lever le drapeau pakistanais, ouvrir 30 ateliers,
+réunir 10 500 objets et 21 947 succès, et lire les 30 chapitres de la légende d'Arham. Tout est dans le dossier `windows/`.
+
+**Télécharger.** « Releases » > `ARHAM-CLICKER.exe`. Rien à installer : double-cliquez dessus.
 L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
+F11 met en plein écran. La partie s'enregistre toute seule ; l'onglet « Plus » donne un code pour l'emporter ailleurs.
+
+**Construire.** Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).
+Sur son PC, avec Node 22 : `cd windows`, `npm ci`, puis `npm start` pour jouer, `npm test` pour vérifier, `npm run build` pour l'exe.
+
+**S'y retrouver.** `app/donnees/` contient les textes (objets, chronique, héritage), `app/js/` le jeu et ses dessins, sans aucune
+image ni bibliothèque. Dans `outils/` : `calibrer.js` refait les prix après un changement d'objets, `polices.py` les polices,
+`pictos.py` les pictogrammes maison, `icone.js` l'icône.
+
+Arham est un personnage de fiction. Les polices sont libres (SIL OFL, voir `windows/app/polices/LICENCES.txt`).

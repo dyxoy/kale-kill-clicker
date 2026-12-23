@@ -8,17 +8,34 @@ permissions:
 jobs:
   exe:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-        working-directory: windows
+      - run: npm ci
+      - run: npm test
       - run: npm run build
-        working-directory: windows
+      # On joue au programme construit avant de le publier : clics, achats, écrans, plein écran, sauvegarde.
+      - run: npm install --no-save playwright-core@1.63.0
+      - run: npm run essai -- "dist/win-unpacked/Arham Clicker.exe"
+      # Puis on lance l'exe portable lui-même, comme un double-clic.
+      - run: ./tests/portable.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arham-clicker-windows
+          path: |
+            windows/captures
+            windows/dist/ARHAM-CLICKER.exe
+      # Les essais sur une autre branche ne publient rien.
       - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         with:
           tag_name: windows-${{ github.run_number }}
-          name: KALE KILL CLICKER (Windows)
-          files: windows/dist/KALE-KILL-CLICKER.exe
+          name: Arham Clicker (Windows)
+          files: windows/dist/ARHAM-CLICKER.exe
