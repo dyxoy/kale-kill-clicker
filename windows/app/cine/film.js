@@ -30,7 +30,7 @@ class Film {
   ciel(o) { if (this.dome) this.scene.remove(this.dome); this.dome = cielDome(o); this.scene.add(this.dome); return this.dome; }
   /** Lumières : clé (lune ou soleil), contre-jour, ambiance. */
   eclairer({ cle, cleC, cleI, contre, contreC, contreI, haut, bas, amb, ciel, sol, face, faceC }) {
-    if (face !== undefined) this.face.intensity = face; if (faceC !== undefined) this.face.color.set(faceC);
+    if (face !== undefined) this.faceI = this.face.intensity = face; if (faceC !== undefined) this.face.color.set(faceC);
     if (cle) this.cleDir.set(...cle).normalize(); if (cleC !== undefined) this.cle.color.set(cleC); if (cleI !== undefined) this.cle.intensity = cleI;
     if (contre) this.contre.position.set(...contre).normalize().multiplyScalar(50); if (contreC !== undefined) this.contre.color.set(contreC); if (contreI !== undefined) this.contre.intensity = contreI;
     if (haut !== undefined) this.ambiance.color.set(haut); if (bas !== undefined) this.ambiance.groundColor.set(bas); if (amb !== undefined) this.ambiance.intensity = amb;
@@ -62,7 +62,7 @@ class Film {
 
   /* ── le montage ── */
   a(t, fn) { this.reperes.push({ t, fn, i: this.reperes.length }); this.trie = false; return this; }
-  /** Un plan de caméra, de t0 à t1. `de`/`vers` : trajet ; `cible`/`cibleVers` : regard ; `f`/`fVers` : focale (angle) ; `sur` : repère mobile ajouté aux deux. */
+  /** Un plan de caméra, de t0 à t1. `face` : force du réflecteur qui éclaire les visages ; `de`/`vers` : trajet ; `cible`/`cibleVers` : regard ; `f`/`fVers` : focale (angle) ; `sur` : repère mobile ajouté aux deux. */
   plan(t0, t1, o) { this.plans.push({ t0, t1, aise: 'doux', main: .35, ...o }); this.plans.sort((a, b) => a.t0 - b.t0); return this; }
   dit(t0, t1, texte, qui = '') { this.textes.push({ t0, t1, texte, qui }); return this; }
   fondu(vers, duree = 1, c = 0x000000) { this.noirVers = vers; this.noirD = duree; this.pellicule.u.uVoileC.value.set(c); return this; }
@@ -85,7 +85,7 @@ class Film {
   impact({ force = 1, ou = null, dir = null, arret = null, lent = .32, duree = .35, eclat = 1, retour = .45, vibre = true, victime = null, corps = false } = {}) {
     this.arret = Math.max(this.arret, arret ?? (.045 + .065 * force)); if (lent < 1) this.ralenti(lent, duree, retour); if (victime) { victime.tremble = { t: .22 + .1 * force, f: .02 * force, d: dir ? enV(dir) : V3(1, 0, 0) }; }
     if (!this.calme) { this.secousse = Math.min(1.25, this.secousse + .62 * force); if (dir) this.pousseV.addScaledVector(enV(dir).normalize(), 1.5 * force); this.kfV -= 44 * force; this.choc = Math.min(1, (this.choc || 0) + .75 * force); if (eclat) this.blanc = Math.max(this.blanc, .10 * force * eclat); }
-    if (ou && eclat) { const p = enV(ou); this.nuees.un({ feu: true, p, v: V3(), t: corps ? .13 : .10, d: .10 * force, f: (corps ? .75 : .55) * force, c: corps ? [1.5, 1.7, 2.2] : [5, 4.6, 4], a: corps ? .6 : 1 }); this.eclairer_(p, (corps ? 1.6 : 3.2) * force * eclat, 22, corps ? 0xcfe0ff : 0xffd9a8); if (corps) this.fumee(p, { n: 7, v: dir ? enV(dir).multiplyScalar(1.6) : [0, .4, 0], t: .7, d: .10, f: .5, a: .22, etale: 1.6, c: [.42, .48, .60] }); }
+    if (ou && eclat) { const p = enV(ou); this.nuees.un({ feu: true, p, v: V3(), t: corps ? .12 : .08, d: .08 * force, f: (corps ? .55 : .26) * force, c: corps ? [.8, .95, 1.3] : [4, 3.6, 3], a: corps ? .5 : 1 }); this.eclairer_(p, (corps ? 1.6 : 3.2) * force * eclat, 22, corps ? 0xcfe0ff : 0xffd9a8); if (corps) this.fumee(p, { n: 7, v: dir ? enV(dir).multiplyScalar(1.6) : [0, .4, 0], t: .7, d: .10, f: .5, a: .22, etale: 1.6, c: [.42, .48, .60] }); }
     if (vibre) this.ihm.vibrer?.(Math.round(18 + 34 * force)); return this;
   }
   eclairer_(p, i, vite = 14, c = 0xffc27a) { this.eclair.position.copy(enV(p)); this.eclair.color.set(c); if (i > this.eclairF) { this.eclairF = i; this.eclairV = vite; } }
@@ -106,8 +106,8 @@ class Film {
   }
   explosion(p, { force = 1, neige = true, son = 'explosion', vol = 1.4 } = {}) {
     p = enV(p); const N = this.nuees, d = p.distanceTo(this.camera.position), pres = borne(1.35 - d / 60, .12, 1.2); this.eclairer_(p.clone().add(V3(0, 1.2, 0)), 420 * force, 5.5, 0xffa24a); if (!this.calme) { this.blanc = Math.max(this.blanc, .28 * force * pres); } this.trembler(.95 * force * pres); this.kfV -= 40 * pres * (this.calme ? 0 : 1); this.ihm.vibrer?.([40, 30, 90]);
-    N.un({ feu: true, p, v: V3(), t: .16, d: 1.2 * force, f: 4.6 * force, c: [7, 5, 3], a: 1 }); N.gerbe(26, h => ({ feu: true, p, v: V3(h() - .5, h() * .9, h() - .5).multiplyScalar(13 * force), t: .3 + h() * .55, d: .35 * force, f: (1 + 1.4 * h()) * force, c: [4.2, 1.7, .45], a: .8, x: 3.2, grain: h() }));
-    N.gerbe(30, h => ({ p, v: V3(h() - .5, h() * 1.2, h() - .5).multiplyScalar(9 * force), t: 1.8 + h() * 2.2, d: .5 * force, f: (1.8 + 2.4 * h()) * force, c: [.10, .10, .12], a: .55, x: 2.1, g: -.5, grain: .1 + .9 * h(), monte: .06 })); this.etincelles(p, [0, 1, 0], 50, 2.4 * force); if (neige) this.neige(p, [0, 1, 0], 44, 3.4 * force, 4 * force); this.eclats(p, [0, 1, 0], 26, [.05, .05, .06], 2.6 * force); if (son) this.son(son, { ou: p, vol, echo: .8 }); return this;
+    N.un({ feu: true, p, v: V3(), t: .14, d: 1.2 * force, f: 3.6 * force, c: [5, 3.4, 1.8], a: 1 }); N.gerbe(24, h => ({ feu: true, p, v: V3(h() - .5, h() * .9, h() - .5).multiplyScalar(13 * force), t: .35 + h() * .75, d: .35 * force, f: (1 + 1.4 * h()) * force, c: [2.6 + h(), .8 + .5 * h(), .16], a: .62, x: 3.2, grain: .1 + .9 * h() }));
+    N.gerbe(30, h => ({ p, v: V3(h() - .5, h() * 1.2, h() - .5).multiplyScalar(9 * force), t: 1.8 + h() * 2.2, d: .5 * force, f: (1.8 + 2.4 * h()) * force, c: [.16 + .08 * h(), .11, .10], a: .50, x: 2.1, g: -.5, grain: .1 + .9 * h(), monte: .06 })); this.etincelles(p, [0, 1, 0], 50, 2.4 * force); if (neige) this.neige(p, [0, 1, 0], 44, 3.4 * force, 4 * force); this.eclats(p, [0, 1, 0], 26, [.05, .05, .06], 2.6 * force); if (son) this.son(son, { ou: p, vol, echo: .8 }); return this;
   }
 
   /* ── l'horloge ── */
@@ -154,7 +154,7 @@ class Film {
   }
   _lumieres(d, dt) {
     const u = this.pellicule.u, foyer = this.ombreA ? enV(this.ombreA) : this.cibleOmbre(), r = this.ombreR, k = this.cle, pas = r * 2 / k.shadow.mapSize.x * 4; foyer.set(Math.round(foyer.x / pas) * pas, Math.round(foyer.y / pas) * pas, Math.round(foyer.z / pas) * pas); k.target.position.copy(foyer); k.position.copy(foyer).addScaledVector(this.cleDir, 60); const c = k.shadow.camera; if (c.right !== r) { c.left = -r; c.right = r; c.top = r; c.bottom = -r; c.near = 1; c.far = 130; c.updateProjectionMatrix(); }
-    this.contre.target.position.set(0, 0, 0); this.face.target.position.copy(this.camera.position); this.face.position.copy(this.faceDir).applyQuaternion(this.camera.quaternion).multiplyScalar(20).add(this.camera.position);
+    this.contre.target.position.set(0, 0, 0); this.face.target.position.copy(this.camera.position); if (this.planActif) this.face.intensity = mele(this.face.intensity, (this.faceI || 0) * (this.planActif.face ?? 1), this.planActif === this.planLu ? 1 - Math.exp(-dt * 6) : 1); this.planLu = this.planActif; this.face.position.copy(this.faceDir).applyQuaternion(this.camera.quaternion).multiplyScalar(20).add(this.camera.position);
     this.lampes.forEach(p => { const q = p.userData; if (!q.force) { p.intensity = 0; return; } p.position.copy(enV(q.ou)); p.intensity = q.force * (1 + q.vie * (onde(this.t * 7, 1) + .5 * onde(this.t * 17, 2))); });
     this.eclairF *= Math.exp(-this.eclairV * dt); if (this.eclairF < .02) this.eclairF = 0; this.eclair.intensity = this.eclairF;
     if (this.neigeQui) { const n = this.neigeQui.material.uniforms; n.uTemps.value = this.t; n.uOeil.value.copy(this.camera.position); n.uTaille.value = this.h * this.ratio / (2 * Math.tan(this.camera.fov * Math.PI / 360)); const L = this.lampes[0]; n.uLampe.value.set(L.position.x, L.position.y, L.position.z, L.intensity * .12); n.uLampeC.value.copy(L.color); }

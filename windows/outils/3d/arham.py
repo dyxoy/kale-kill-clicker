@@ -7,7 +7,7 @@ c = Corps(base, 1.93, D, genre=1, age=.56, muscle=.92, poids=.56, taille=.6, pro
 PEAUX = '#a5683f'; STYLE = dict(barbe=1, moustache=1, long=.011, menton=1.3, mlong=.009, fronce=.8, sourcils=1.25)
 vider(); corps = c.objet(); taille = c.p('ventre')[1] + .01
 kameez = haut(c, corps, hx('#d8c493'), jeu=(.013, .017), bas=c.p('tibiaG')[1] - .02, evase=(.34, .62), images=42, cintre=(taille, .012), tris=8500, flexion=.22)
-shalwar = pantalon(c, corps, hx('#c4ae79'), ample=.065, tris=3600); sous(shalwar, kameez, .009, kameez.v[:, 1].min() + .02)
+shalwar = pantalon(c, corps, hx('#c4ae79'), ample=.050, tris=3600); sous(shalwar, kameez, .009, kameez.v[:, 1].min() + .02)
 print('couture', round(time.time() - t0), 's')
 p = [kameez, shalwar, col_droit(c, kameez, '#e6d6ac', haut_=.034)]; p += ceinture(c, kameez, taille, '#4a2c1a', hauteur=.055)
 v, f = sangle(c, kameez, 1, cote=-1, largeur=.042); p.append(Piece('sangle', v, f, poids_proches(v, kameez), hx('#46291a') * (.85 + .3 * bruit(v, 60)[:, None]), CUIR))

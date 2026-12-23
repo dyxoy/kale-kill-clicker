@@ -101,7 +101,8 @@ def pantalon(c, corps, couleur, ample=.030, serre=.004, bas=None, images=34, tri
     """Du haut des hanches à la cheville ; ample aux cuisses, serré en bas (shalwar) ou droit."""
     v, e = c.v, c.e; hanche = c.p('cuisseG')[1] + .10 * e; chev = c.p('piedG')[1] + .045 * e if bas is None else bas
     garder = (v[:, 1] < hanche) & (v[:, 1] > chev - .02 * e) & (np.abs(v[:, 0]) < .36 * e); u, f = ct.sous_maillage(v, c.tights, garder); w = v[u].copy(); n = ct.normales(w, f)
-    t = (w[:, 1] - chev) / (hanche - chev); g = ample * (.25 * lisse(1, .8, t) + .75 * np.exp(-((t - .36) / .20) ** 2)) * lisse(0, .10, t) + serre;      # large au genou, discret sous la tunique w += n * (g * e)[:, None]
+    t = (w[:, 1] - chev) / (hanche - chev); g = ample * (.25 * lisse(1, .8, t) + .75 * np.exp(-((t - .36) / .20) ** 2)) * lisse(0, .10, t) + serre;      # large au genou, discret sous la tunique
+    w += n * (g * e)[:, None]
     o = ct.objet('pantalon', w, f, c.W[u]); q = o.vertex_groups.new(name='fixe'); q.add([i for i in range(len(w)) if t[i] > .93 or t[i] < .035], 1, 'REPLACE')
     m = o.modifiers.new('sub', 'SUBSURF'); m.levels = m.render_levels = 1
     kv, kf, kW, _ = ct.tomber(o, corps, images, masse=.35, flexion=.5); bpy.data.objects.remove(o)
@@ -261,13 +262,13 @@ def uv_tete(p, F):
 
 def sous_menton(x, y, z, F):
     """Le cou est en retrait du menton : la barbe s'arrête à la mâchoire."""
-    e = F['e']; return np.where(y < F['menton'] + .012 * e, lisse(-.052 * e, -.030 * e, z - (F['nez'][2] - .018 * e) + .55 * np.abs(x)), 1.)
+    e = F['e']; return np.where(y < F['menton'] + .012 * e, lisse(-.046 * e, -.026 * e, z - (F['nez'][2] - .018 * e) + .55 * np.abs(x)), 1.)
 
 def barbe_densite(x, y, F, style):
     """Où pousse la barbe : 0 à 1, en coordonnées du visage (x de côté, y de haut), mètres."""
     e = F['e']; ax = np.abs(x) / e; yb = (y - F['bouche'][1]) / e
     joue = np.interp(ax, [0, .022, .036, .052, .066, .08], [-.006, -.004, .004, .022, .046, .060]) + style.get('joue', 0)
-    b = lisse(.078, .070, ax) * lisse(joue + .008, joue - .010, yb) * lisse(F['menton'] / e - F['bouche'][1] / e - .060, F['menton'] / e - F['bouche'][1] / e - .028, yb)
+    b = lisse(.078, .070, ax) * lisse(joue + .008, joue - .010, yb) * lisse(F['menton'] / e - F['bouche'][1] / e - .038, F['menton'] / e - F['bouche'][1] / e - .014, yb)
     lev = (ax / .029) ** 2 + ((yb + .003) / .0125) ** 2; b = b * lisse(.75, 1.25, lev)
     mou = np.interp(ax, [0, .012, .030, .040], [.0165, .0165, .010, .001]); m = lisse(mou + .003, mou - .002, yb) * lisse(np.interp(ax, [0, .024, .040], [.0045, .0025, -.012]) - .002, np.interp(ax, [0, .024, .040], [.0045, .0025, -.012]) + .002, yb) * lisse(.044, .036, ax)
     return np.clip(b * style.get('barbe', 1), 0, 1), np.clip(m * style.get('moustache', 1), 0, 1)

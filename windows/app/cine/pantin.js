@@ -8,13 +8,13 @@ const RAYONS = [.13, .12, .11, .08, .05, .05, .08, .05, .05, .09, .06, .05, .09,
 class Pantin {
   /** v : vitesse donnée au corps (m/s), en : point qui reçoit le coup, tour : vitesse de rotation. */
   constructor(acteur, { v = null, en = null, tour = null, sol = null, mou = 1 } = {}) {
-    const V = () => new THREE.Vector3(); this.a = acteur; this.sol = sol || acteur.sol || (() => 0); this.t = 0; this.reste = 0; this.repos = false; this.calme = 0;
+    const V = () => new THREE.Vector3(); this.a = acteur; this.sol = sol || acteur.sol || (() => 0); this.t = 0; this.reste = 0; this.repos = false; this.calme = 0; v = v && enV(v); en = en && enV(en); tour = tour && enV(tour);
     this.p = PT.map(n => acteur.point(n)); acteur.point('tete', 0, .10, .02, this.p[2]); this.o = this.p.map(p => p.clone()); const pas = Pantin.PAS;
     if (v) { const c = this.p[0].clone().add(this.p[1]).multiplyScalar(.5); this.p.forEach((p, i) => { const w = V().copy(v); if (en) w.multiplyScalar(.55 + .75 * Math.exp(-p.distanceToSquared(en) * 3.2)); if (tour) w.add(V().crossVectors(tour, V().subVectors(p, c))); this.o[i].copy(p).addScaledVector(w, -pas); }); }
     const R = i => i === 2 ? acteur.P[5].clone().add(new THREE.Vector3(0, .10, .02)) : acteur.P[NO[PT[i]]]; this.L = LIENS.map(([a, b, k]) => [a, b, R(a).distanceTo(R(b)), k]); this.E = ECARTS.map(([a, b, k]) => [a, b, R(a).distanceTo(R(b)) * k]);
     this.dir = (a, b) => R(b).clone().sub(R(a)).normalize(); this.D = { tronc: this.dir(0, 1), tete: this.dir(1, 2), hG: this.dir(3, 4), aG: this.dir(4, 5), hD: this.dir(6, 7), aD: this.dir(7, 8), cG: this.dir(9, 10), tG: this.dir(10, 11), cD: this.dir(12, 13), tD: this.dir(13, 14) }; this.chocs = [];
   }
-  pousser(v, en) { const w = new THREE.Vector3(); this.repos = false; this.calme = 0; this.p.forEach((p, i) => { w.copy(v).multiplyScalar(en ? Math.exp(-p.distanceToSquared(en) * 5) : 1); this.o[i].addScaledVector(w, -Pantin.PAS); }); }
+  pousser(v, en) { v = enV(v); en = en && enV(en); const w = new THREE.Vector3(); this.repos = false; this.calme = 0; this.p.forEach((p, i) => { w.copy(v).multiplyScalar(en ? Math.exp(-p.distanceToSquared(en) * 5) : 1); this.o[i].addScaledVector(w, -Pantin.PAS); }); }
   maj(dt) {
     this.reste += Math.min(dt, .1); const h = Pantin.PAS, w = Pantin.W; let n = 0;
     while (this.reste >= h && !this.repos) {

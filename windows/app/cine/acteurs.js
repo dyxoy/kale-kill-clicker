@@ -79,7 +79,7 @@ class Acteur {
 
   maj(dt) {
     if (!this.actif) return;
-    this.t += dt;
+    this.t += dt; const vu = typeof this.regard === 'function' ? this.regard() : this.regard; this.vu = vu ? enV(vu) : null;      // lu avant de bouger : l'objet regardé est peut-être dans la main
     if (this.mou) { this.mou.maj(dt); this._mains(); this._monde(); for (const f of this.avant) f(dt); return; }
     this._avancerPiste(this.couches, dt); this._avancerPiste(this.haut, dt);
     const T = Acteur, q = T.Q1, axe = T.V1, Y = T.Q2; let premier = true;
@@ -119,7 +119,7 @@ class Acteur {
   /** Tourne la tête (et un peu le cou et le buste) vers un point du monde. */
   regarder(p, force = 1) { this.regard = p; this.regardF = force; return this; }
   _regarder(dt) {
-    const T = Acteur, vu = typeof this.regard === 'function' ? this.regard() : this.regard; if (!vu) return; const c = enV(vu);
+    const T = Acteur, c = this.vu; if (!c) return;
     this.regardP = Math.min(1, this.regardP + dt * 3.2);
     for (const [i, part] of [[3, .18], [4, .45], [5, 1]]) {
       const o = this.os[i], m = o.matrixWorld; T.V1.setFromMatrixPosition(m); T.V2.copy(c).sub(T.V1); if (i !== 5) T.V2.y *= .6; T.V2.normalize();

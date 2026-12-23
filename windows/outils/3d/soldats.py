@@ -23,8 +23,9 @@ for s in (1, -1):                                        # brelage et cartouchi√
     r, f = sangle(c, v, 1, cote=s, largeur=.045, epais=.004, n=40); p.append(Piece('brelage', r, f, poids_proches(r, v), hx('#7a7048') * (.85 + .3 * bruit(r, 50)[:, None]), TISSU))
 for x in (-.105, .105):
     h = a.ray_cast(Vector((x * e, taille + .10, .5)), Vector((0, 0, -1)))[0]; q, f = boite([x * e, taille + .085, h[2] + .024 * e], [.055 * e, .062 * e, .026 * e]); p.append(Piece('poche', q, f, 'dos', hx('#756b45'), TISSU)); q, f = boite([x * e, taille + .125 * e, h[2] + .028 * e], [.058 * e, .026 * e, .026 * e]); p.append(Piece('poche', q, f, 'dos', hx('#847a50'), TISSU))
-if not H:                                                # musette dans le dos
-    q, f = boite([0, c.p('poitrine')[1] - .02, c.p('poitrine')[2] - .20 * e], [.135 * e, .145 * e, .058 * e], biseau=.3); p.append(Piece('musette', q, f, 'poitrine', hx('#6e6541') * (.85 + .3 * bruit(q, 30)[:, None]), TISSU)); m = tube([(-.17, 0, 0), (.17, 0, 0)], .052, 10, couleur='#5b5136', genre=LAINE).va(0, c.p('poitrine')[1] + .16 * e, c.p('poitrine')[2] - .19 * e); p.append(m.piece('couverture', I['poitrine']))
+if not H:                                                # musette dans le dos : elle suit d'un bloc la toile qu'elle touche
+    dos = lambda y: a.ray_cast(Vector((.03, y, -.7)), Vector((0, 0, 1)))[0][2]; y0 = c.p('poitrine')[1] - .02; z0 = min(dos(y0), dos(y0 + .10 * e), dos(y0 - .10 * e)) - .046 * e; W = poids_proches(np.array([[0, y0, z0 + .05 * e]]), v)[0]; pareil = lambda q: np.tile(W, (len(q), 1))
+    q, f = boite([0, y0, z0], [.135 * e, .145 * e, .058 * e], biseau=.3); p.append(Piece('musette', q, f, pareil(q), hx('#6e6541') * (.85 + .3 * bruit(q, 30)[:, None]), TISSU)); m = tube([(-.17, 0, 0), (.17, 0, 0)], .052, 10, couleur='#5b5136', genre=LAINE).va(0, y0 + .185 * e, z0 + .012 * e).piece('couverture', I['poitrine']); m.W = pareil(m.v); p.append(m)
 if Q.get('galons'):
     for s, L in ((1, 'G'), (-1, 'D')):
         o = c.p('bras' + L); d = c.p('avantbras' + L) - o; d /= np.linalg.norm(d); dehors = np.cross(d, [0, 0, 1.]) * s; dehors = np.array([s, .35, .15]) - d * (np.array([s, .35, .15]) @ d); dehors /= np.linalg.norm(dehors); la = np.cross(d, dehors)

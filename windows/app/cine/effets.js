@@ -3,18 +3,18 @@
 
 /** Une réserve de petites images toujours tournées vers la caméra. Deux lots : normal et lumineux. */
 class Nuees {
-  constructor(scene, U, max = 420) {
+  constructor(scene, U, max = 640) {
     this.lots = [false, true].map(additif => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
       const n = additif ? max : max, A = (k, nom) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(nom, a); return a; };
       const l = { a: A(4, 'lieu'), v: A(4, 'elan'), c: A(4, 'couleur'), g, n, P: [], additif };
-      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additif ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { uProfondeur: U.uProfondeur || { value: null }, uBrume: { value: new THREE.Color() }, uDensite: { value: 0 } },
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: additif ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { uProfondeur: U.uProfondeur || { value: null }, uBrume: { value: new THREE.Color() }, uDensite: { value: 0 } },
         vertexShader: `attribute vec4 lieu, elan, couleur; varying vec2 vP; varying vec4 vC; varying float vG, vZ;
           void main() { vP = position.xy; vC = couleur; vG = elan.w; vec4 c = viewMatrix * vec4(lieu.xyz, 1.); vec3 e = (viewMatrix * vec4(elan.xyz, 0.)).xyz; float l = length(e.xy);
             vec2 d = l > .0001 ? e.xy / l : vec2(0., 1.); vec2 n = vec2(-d.y, d.x); c.xy += n * position.x * lieu.w + d * position.y * (lieu.w + l * .5); vZ = -c.z; gl_Position = projectionMatrix * c; }`,
         fragmentShader: `varying vec2 vP; varying vec4 vC; varying float vG, vZ; uniform vec3 uBrume; uniform float uDensite; ${GLSL_BRUIT}
           void main() { float r = length(vP); if (r > 1.) discard; float a = 1. - r; a = a * a * (3. - 2. * a);
-            ${additif ? '' : 'float n = bruit3(vec3(vP * 1.7 + vG * 37., vG * 91.)) * .65 + bruit3(vec3(vP * 4.1 + vG * 13., vG * 17.)) * .35; if (vG > .001) a *= smoothstep(.22, .75, n + a * .35);'}
+            if (vG > .001) { float n = bruit3(vec3(vP * 1.7 + vG * 37., vG * 91.)) * .6 + bruit3(vec3(vP * 4.1 + vG * 13., vG * 17.)) * .4; a *= smoothstep(${additif ? '.36, .74' : '.24, .78'}, n + a * .30); }
             a *= vC.a * smoothstep(.05, .7, vZ); float f = 1. - exp(-uDensite * uDensite * vZ * vZ); gl_FragColor = vec4(${additif ? 'vC.rgb * (1. - f * .8)' : 'mix(vC.rgb, uBrume, f)'}, a); }` });
       l.m = m; l.maille = new THREE.Mesh(g, m); l.maille.frustumCulled = false; l.maille.renderOrder = additif ? 6 : 5; scene.add(l.maille); return l;
     });
@@ -42,16 +42,16 @@ class Nuees {
 
 /** La neige qui tombe : un volume qui suit la caméra, tout se calcule sur la carte graphique. */
 function chuteDeNeige(n = 3600, boite = 22) {
-  const h = des(5), g = new THREE.BufferGeometry(), a = new Float32Array(n * 3), b = new Float32Array(n);
-  for (let i = 0; i < n; i++) { a[i * 3] = h(); a[i * 3 + 1] = h(); a[i * 3 + 2] = h(); b[i] = h(); }
-  g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('alea', new THREE.BufferAttribute(b, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTemps: { value: 0 }, uVent: { value: new THREE.Vector3(1.2, -1.1, .4) }, uOeil: { value: new THREE.Vector3() }, uTaille: { value: 900 }, uTeinte: { value: new THREE.Color(.55, .64, .8) }, uForce: { value: 1 }, uLampe: { value: new THREE.Vector4(0, -99, 0, 0) }, uLampeC: { value: new THREE.Color(1, .55, .2) } },
-    vertexShader: `attribute float alea; uniform float uTemps, uTaille, uForce; uniform vec3 uVent, uOeil; uniform vec4 uLampe; varying float vA, vL;
-      void main() { vec3 B = vec3(${boite.toFixed(1)}, ${(boite * .7).toFixed(1)}, ${boite.toFixed(1)}); vec3 p = position * B + uVent * uTemps * (.7 + .6 * alea) + vec3(sin(uTemps * 1.3 + alea * 40.), 0., cos(uTemps * 1.1 + alea * 63.)) * .35;
-        p = mod(p - uOeil, B) - B * .5 + uOeil; vec4 c = viewMatrix * vec4(p, 1.); float z = -c.z; gl_Position = projectionMatrix * c; gl_PointSize = clamp(uTaille * (.010 + .016 * alea) / max(z, .3), 1., 46.);
-        vL = uLampe.w / (1. + 3. * dot(p - uLampe.xyz, p - uLampe.xyz)); vA = smoothstep(.25, 1.2, z) * (1. - smoothstep(B.x * .34, B.x * .5, z)) * (.35 + .65 * alea) * step(alea, uForce); vA *= min(1., 3.4 / max(gl_PointSize, 3.4)) * .5 + .5; if (vA < .01) gl_PointSize = 0.; }`,
-    fragmentShader: `uniform vec3 uTeinte, uLampeC; varying float vA, vL; void main() { float r = length(gl_PointCoord - .5) * 2.; float a = smoothstep(1., .25, r) * vA; if (a < .01) discard; gl_FragColor = vec4(uTeinte + uLampeC * vL, a); }` });
-  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 7; return p;
+  const h = des(5), g = new THREE.InstancedBufferGeometry(), a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = h();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('grain', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTemps: { value: 0 }, uVent: { value: new THREE.Vector3(1.2, -1.1, .4) }, uOeil: { value: new THREE.Vector3() }, uTaille: { value: 900 }, uTeinte: { value: new THREE.Color(.55, .64, .8) }, uForce: { value: 1 }, uGros: { value: 1 }, uLampe: { value: new THREE.Vector4(0, -99, 0, 0) }, uLampeC: { value: new THREE.Color(1, .55, .2) } },
+    vertexShader: `attribute vec4 grain; uniform float uTemps, uTaille, uForce, uGros; uniform vec3 uVent, uOeil; uniform vec4 uLampe; varying float vA, vL; varying vec2 vP;
+      void main() { float alea = grain.w; vec3 B = vec3(${boite.toFixed(1)}, ${(boite * .7).toFixed(1)}, ${boite.toFixed(1)}); vec3 p = grain.xyz * B + uVent * uTemps * (.7 + .6 * alea) + vec3(sin(uTemps * 1.3 + alea * 40.), 0., cos(uTemps * 1.1 + alea * 63.)) * .35;
+        p = mod(p - uOeil, B) - B * .5 + uOeil; vec4 c = viewMatrix * vec4(p, 1.); float z = -c.z, r = (.0055 + .0085 * alea) * uGros, px = r * uTaille / max(z, .3); r *= max(1., .75 / max(px, .01)); vec3 e = (viewMatrix * vec4(uVent, 0.)).xyz; float l = length(e.xy); vec2 d = l > .001 ? e.xy / l : vec2(0., 1.), k = vec2(-d.y, d.x); vP = position.xy;
+        c.xy += k * position.x * r + d * position.y * (r + l * .0045); gl_Position = projectionMatrix * c; vL = uLampe.w / (1. + 3. * dot(p - uLampe.xyz, p - uLampe.xyz));
+        vA = smoothstep(.6, 2.4, z) * (1. - smoothstep(B.x * .34, B.x * .5, z)) * (.35 + .65 * alea) * step(alea, uForce) * min(1., .35 + px * .5) * min(1., 5. / max(px, 5.)); if (vA < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
+    fragmentShader: `uniform vec3 uTeinte, uLampeC; varying float vA, vL; varying vec2 vP; void main() { float a = (1. - smoothstep(.25, 1., length(vP))) * vA; if (a < .01) discard; gl_FragColor = vec4(uTeinte + uLampeC * vL, a); }` });
+  const p = new THREE.Mesh(g, m); p.frustumCulled = false; p.renderOrder = 7; return p;
 }
 
 /** Le sillage de la lame. */
@@ -92,15 +92,16 @@ class Pellicule {
     this.r = rendu; this.qualite = qualite; const T = THREE, ok = rendu.extensions.has('EXT_color_buffer_half_float') || rendu.extensions.has('EXT_color_buffer_float'); this.ok = ok; this.type = ok ? T.HalfFloatType : T.UnsignedByteType;
     this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.sc = new T.Scene(); this.sc.add(this.quad);
     const V = 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', M = (f, u) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: V, fragmentShader: f, uniforms: u });
-    this.seuil = M('varying vec2 vU; uniform sampler2D t; uniform vec2 px; uniform float s; void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -.5 : .5, i < 2 ? -.5 : .5); vec3 q = min(texture2D(t, vU + o * px).rgb, vec3(12.)); c += q / (1. + max(q.r, max(q.g, q.b)) * .15); } c *= .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(s, s * 2.2, l), 1.); }', { t: { value: null }, px: { value: new T.Vector2() }, s: { value: .75 } });
+    this.seuil = M('varying vec2 vU; uniform sampler2D t; uniform vec2 px; uniform float s; vec3 sain(vec3 c) { return vec3(c.r > -1. && c.r < 9999. ? c.r : 0., c.g > -1. && c.g < 9999. ? c.g : 0., c.b > -1. && c.b < 9999. ? c.b : 0.); } void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -.5 : .5, i < 2 ? -.5 : .5); vec3 q = min(sain(texture2D(t, vU + o * px).rgb), vec3(12.)); c += q / (1. + max(q.r, max(q.g, q.b)) * .15); } c *= .25; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(s, s * 2.2, l), 1.); }', { t: { value: null }, px: { value: new T.Vector2() }, s: { value: .75 } });
     this.baisse = M('varying vec2 vU; uniform sampler2D t; uniform vec2 px; void main() { vec3 c = texture2D(t, vU).rgb * 4.; for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1. : 1., i < 2 ? -1. : 1.); c += texture2D(t, vU + o * px).rgb; } gl_FragColor = vec4(c / 8., 1.); }', { t: { value: null }, px: { value: new T.Vector2() } });
     this.monte = M('varying vec2 vU; uniform sampler2D t, b; uniform vec2 px; uniform float k; void main() { vec3 c = vec3(0.); c += texture2D(t, vU + vec2(-1., 0.) * px * 2.).rgb + texture2D(t, vU + vec2(1., 0.) * px * 2.).rgb + texture2D(t, vU + vec2(0., -1.) * px * 2.).rgb + texture2D(t, vU + vec2(0., 1.) * px * 2.).rgb; c += 2. * (texture2D(t, vU + vec2(-1., -1.) * px).rgb + texture2D(t, vU + vec2(1., -1.) * px).rgb + texture2D(t, vU + vec2(-1., 1.) * px).rgb + texture2D(t, vU + vec2(1., 1.) * px).rgb); gl_FragColor = vec4(c / 12. * k + texture2D(b, vU).rgb, 1.); }', { t: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } });
-    this.copie = M('varying vec2 vU; uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1. : 1., i < 2 ? -1. : 1.); c += min(texture2D(t, vU + o * px).rgb, vec3(4.)); } gl_FragColor = vec4(c * .25, 1.); }', { t: { value: null }, px: { value: new T.Vector2() } });
+    this.copie = M('varying vec2 vU; uniform sampler2D t; uniform vec2 px; vec3 sain(vec3 c) { return vec3(c.r > -1. && c.r < 9999. ? c.r : 0., c.g > -1. && c.g < 9999. ? c.g : 0., c.b > -1. && c.b < 9999. ? c.b : 0.); } void main() { vec3 c = vec3(0.); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1. : 1., i < 2 ? -1. : 1.); c += min(sain(texture2D(t, vU + o * px).rgb), vec3(4.)); } gl_FragColor = vec4(c * .25, 1.); }', { t: { value: null }, px: { value: new T.Vector2() } });
     this.fin = M(`varying vec2 vU; uniform sampler2D t, tLueur, tFlou, tZ; uniform float uLueur, uExpo, uGrain, uTemps, uVignette, uSat, uContraste, uAberration, uNet, uNetF, uFlou, uProche, uLoin, uVoile, uChoc; uniform vec3 uOmbre, uClair, uVoileC; uniform vec2 px;
       float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       vec3 aces(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+      vec3 sain(vec3 c) { return vec3(c.r > -1. && c.r < 9999. ? c.r : 0., c.g > -1. && c.g < 9999. ? c.g : 0., c.b > -1. && c.b < 9999. ? c.b : 0.); } 
       float zed(vec2 u) { float d = texture2D(tZ, u).r; return uProche * uLoin / (uLoin - d * (uLoin - uProche)); }
-      void main() { vec2 c = vU - .5; float ab = uAberration * dot(c, c); vec2 u = vU + c * uChoc * -.03 * (1. - dot(c, c) * 2.); vec3 x = vec3(texture2D(t, u + c * ab).r, texture2D(t, u).g, texture2D(t, u - c * ab).b);
+      void main() { vec2 c = vU - .5; float ab = uAberration * dot(c, c); vec2 u = vU + c * uChoc * -.03 * (1. - dot(c, c) * 2.); vec3 x = sain(vec3(texture2D(t, u + c * ab).r, texture2D(t, u).g, texture2D(t, u - c * ab).b));
         if (uFlou > 0.) { float z = zed(u), co = clamp((abs(z - uNet) - uNetF) / (uNet * .55 + uNetF), 0., 1.) * uFlou; if (z < uNet) co *= .8; x = mix(x, texture2D(tFlou, u).rgb, co); }
         x += texture2D(tLueur, u).rgb * uLueur; x *= uExpo; x = aces(x); float l = dot(x, vec3(.2126, .7152, .0722)); x = mix(vec3(l), x, uSat); x = mix(x, x * x * (3. - 2. * x), uContraste); x += uOmbre * (1. - l) * (1. - l) + uClair * l * l;
         x *= 1. - uVignette * smoothstep(.18, .75, dot(c * vec2(1., .92), c * vec2(1., .92)) * 1.7); x += (h(gl_FragCoord.xy + fract(uTemps * 7.13) * 511.) - .5) * uGrain * (.35 + 1.4 * sqrt(l) * (1. - l)); x = mix(x, uVoileC, uVoile); x = max(x, 0.); gl_FragColor = vec4(mix(12.92 * x, 1.055 * pow(x, vec3(1. / 2.4)) - .055, step(.0031308, x)), 1.); }`,
