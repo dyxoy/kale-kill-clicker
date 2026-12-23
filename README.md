@@ -22,6 +22,10 @@ réunir 10 500 objets et 21 947 succès, et lire les 30 chapitres de la légende
 L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
 F11 met en plein écran. La partie s'enregistre toute seule ; l'onglet « Plus » donne un code pour l'emporter ailleurs.
 
+**Jusqu'où compte le jeu.** L'argent s'arrêtait à 10^308 (la limite des nombres de JavaScript). Il va maintenant jusqu'à 10^30 825 471,
+soit cent mille fois plus de chiffres ; « Les nuits du col », après le musée complet, permettent d'y arriver en jouant.
+`npm test` pousse le jeu jusque-là : opérations comparées à des entiers exacts, 200 000 gestes au hasard, partie jouée du premier clic au plafond.
+
 **Construire.** Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).
 Sur son PC, avec Node 22 : `cd windows`, `npm ci`, puis `npm start` pour jouer, `npm test` pour vérifier, `npm run build` pour l'exe.
 

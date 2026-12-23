@@ -38,7 +38,7 @@ const resultat = run(`(() => {
   }
 
   /* Revenu habituel, sans effet temporaire. */
-  const revenu = p => p.base * 1.35 + (1 + p.nbObjets + p.h.part * p.base) * (1 + p.bonusMain) * p.h.clic * 1.6 * 1.5;
+  const revenu = p => p.base.nombre * 1.35 + (1 + p.nbObjets + p.h.part * p.base.nombre) * (1 + p.bonusMain) * p.h.clic * 1.6 * 1.5;
 
   /* Ouverture d'un atelier : son premier exemplaire coûte une demi-minute de revenu et rapporte 8 % de plus. */
   function reglerAteliers(j) {
@@ -48,7 +48,7 @@ const resultat = run(`(() => {
       if (j.regles[r]) continue;
       if (p.nbObjets < premierRang[r] - 1 || !p.e.record[r - 1]) break;
       const prix = Math.max(revenu(p) * 30, PRIX_ATELIERS[r - 1] * 4);
-      const rendement = Math.max(p.base * 0.08 / p.global, RENDEMENT_ATELIERS[r - 1] * 2.5);
+      const rendement = Math.max(p.base.nombre * 0.08 / p.global.nombre, RENDEMENT_ATELIERS[r - 1] * 2.5);
       const m = j.melange;
       PRIX_ATELIERS[r] = arr2(m ? Math.exp((1 - m) * Math.log(PRIX_ATELIERS[r]) + m * Math.log(prix)) : prix);
       RENDEMENT_ATELIERS[r] = arr2(m ? Math.exp((1 - m) * Math.log(RENDEMENT_ATELIERS[r]) + m * Math.log(rendement)) : rendement);
@@ -112,9 +112,9 @@ const resultat = run(`(() => {
   const { p, j, temps } = bilan;
   return {
     prix: Array.from(PRIX_ATELIERS), rendement: Array.from(RENDEMENT_ATELIERS), rangs: Array.from(RANGS_COURBE), courbe: Array.from(COURBE_PRIX),
-    fortune: Math.log10(p.e.total), tresors: p.e.prod.map(x => Math.log10(x)), record: Array.from(p.e.record),
+    fortune: p.e.total.log, tresors: p.e.prod.map(x => x.log), record: Array.from(p.e.record),
     jalons: temps.filter((_, i) => RANGS_COURBE[i] % 1000 === 0).map(x => x / 3600), releves: j.releves.length, etoiles: p.e.etoiles,
-    base: Math.log10(p.base), clic: Math.log10(p.e.meilleurClic), main: Math.log10(p.e.parMain)
+    base: p.base.log, clic: p.e.meilleurClic.log, main: p.e.parMain.log
   };
 })()`);
 

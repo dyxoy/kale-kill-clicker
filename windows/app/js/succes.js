@@ -45,7 +45,7 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
 
   const tresors = mots(MOTS_TRESORS);
   tous(i => serie('tresors', echelle(50, Math.log10(PRIX_ATELIERS[i]) + 1, TRESORS_FINALS[i]), k => `${tresors[k]} ${de(i)}`,
-    n => `Produire ${fmt(n)} Rs avec ${ATELIERS[i].nom}`, j => j.e.prod[i], { ic: ATELIERS[i].ic }));
+    n => `Produire ${fmt(n)} Rs avec ${ATELIERS[i].nom}`, j => j.e.prod[i].nombre, { ic: ATELIERS[i].ic }));
 
   const alliances = mots(MOTS_ALLIANCES), seuilsAlliances = paliers(MOTS_ALLIANCES);
   duos((a, b) => serie('alliances', seuilsAlliances, k => `${court(a)} et ${court(b)}, ${alliances[k]}`,
@@ -98,17 +98,17 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     let somme = 0, premier = Infinity;
     for (let k = 0; k < PAR_ATELIER; k++) { const p = PRIX[i * PAR_ATELIER + k]; somme += p; premier = Math.min(premier, p); }
     serie('depenses', echelle(20, Math.log10(premier) + 0.7, Math.log10(somme * 0.5)), k => `${ATELIERS[i].rayon}, ${depenses[k]}`,
-      n => `Dépenser ${fmt(n)} Rs dans le rayon ${ATELIERS[i].rayon}`, j => j.e.dep[i], { ic: ATELIERS[i].ic });
+      n => `Dépenser ${fmt(n)} Rs dans le rayon ${ATELIERS[i].rayon}`, j => j.e.dep[i].nombre, { ic: ATELIERS[i].ic });
   });
 
   /* ── fortune et mains ── */
   const fortune = mots(MOTS_FORTUNE), allure = mots(MOTS_ALLURE), mains = mots(MOTS_MAINS);
-  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE), k => `De quoi s’offrir${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} Rs en tout`, j => j.e.total, { ic: '👑' });
-  serie('fortune', echelle(50, 0.7, FORTUNE_FINALE - 5.5), k => `Allure${NBSP}: ${allure[k]}`, n => `Produire ${fmt(n)} Rs par seconde`, j => j.e.meilleurDebit, { ic: '💨' });
-  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE - 1.5), k => `À la force du poignet${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} Rs en cliquant`, j => j.e.parMain, { ic: '💪' });
+  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE), k => `De quoi s’offrir${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} Rs en tout`, j => j.e.total.nombre, { ic: '👑' });
+  serie('fortune', echelle(50, 0.7, FORTUNE_FINALE - 5.5), k => `Allure${NBSP}: ${allure[k]}`, n => `Produire ${fmt(n)} Rs par seconde`, j => j.e.meilleurDebit.nombre, { ic: '💨' });
+  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE - 1.5), k => `À la force du poignet${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} Rs en cliquant`, j => j.e.parMain.nombre, { ic: '💪' });
   serie('mains', [1, 10, 25, 50, 100, 175, 250, 350, 500, 650, 800, 1000, 1250, 1500, 1800, 2150, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 9000, 10000, 11500, 13000, 15000, 17000, 19000, 21500, 24000, 27000, 30000, 33000, 36000, 40000, 44000, 48000, 52000, 56000, 60000, 65000, 70000, 75000, 80000, 86000, 92000, 100000, 108000, 116000, 125000, 135000, 145000, 157000, 170000, 185000, 200000],
     k => `Main ${mains[k]}`, n => `Lever le drapeau ${n === 1 ? 'une fois' : entier(n) + ' fois'}`, j => j.e.clics, { ic: '✋' });
-  serie('mains', echelle(60, 0.3, FORTUNE_FINALE - 6.5), k => `Poigne ${mains[k]}`, n => `Gagner ${fmt(n)} Rs en un seul clic`, j => j.e.meilleurClic, { ic: '👊' });
+  serie('mains', echelle(60, 0.3, FORTUNE_FINALE - 6.5), k => `Poigne ${mains[k]}`, n => `Gagner ${fmt(n)} Rs en un seul clic`, j => j.e.meilleurClic.nombre, { ic: '👊' });
   serie('mains', [10, 25, 40, 75, 100, 150, 200, 300, 400, 500], k => `Rythme${NBSP}: ${['dadra', 'rupak', 'keherwa', 'jhaptal', 'ektal', 'dhamar', 'deepchandi', 'teental', 'savari', 'laggi'][k]}`,
     n => `Enchaîner ${n} clics sans ralentir`, j => j.e.comboMax, { ic: '@dhol' });
   const maitres = [1, 5, 10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6500, 8000, 9000, 10000];

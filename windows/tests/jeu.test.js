@@ -1,18 +1,7 @@
 'use strict';
 /* node --test tests/jeu.test.js   (aucune dépendance) */
 const test = require('node:test'), assert = require('node:assert/strict');
-const fs = require('fs'), path = require('path');
-const charger = require('../outils/charger');
-
-/** Un hasard répétable, pour que la même partie donne toujours le même résultat. */
-function nouveauJeu(graine = 1947) {
-  const M = Object.create(Math, {
-    random: { value: () => { graine = (Math.imul(graine, 1103515245) + 12345) & 0x7fffffff; return graine / 0x7fffffff; } }
-  });
-  const run = charger({ Math: M });
-  run(fs.readFileSync(path.join(__dirname, '../outils/joueur.js'), 'utf8') + ';globalThis.Joueur = Joueur;');
-  return run;
-}
+const nouveauJeu = require('./contexte');
 const run = nouveauJeu();
 
 test('plus de 10 000 objets, tous différents', () => {
@@ -48,12 +37,12 @@ test('les prix : croissants, cohérents à l’unité et par lots', () => {
   assert.ok(run('RENDEMENT_ATELIERS.every((x, i) => !i || x > RENDEMENT_ATELIERS[i - 1])'));
   assert.ok(run('PRIX.every(x => x > 0 && isFinite(x))'));
   const r = run(`(() => {
-    const p = new Partie(nouvelEtat(0)); p.e.r = 1e6;
-    const lot = p.prixAtelier(0, 10); let somme = 0;
-    const q = new Partie(nouvelEtat(0)); q.e.r = 1e6;
-    for (let k = 0; k < 10; k++) { somme += q.prixAtelier(0); q.acheterAtelier(0); }
+    const p = new Partie(nouvelEtat(0)); p.e.r = Grand.de(1e6);
+    const lot = p.prixAtelier(0, 10).nombre; let somme = 0;
+    const q = new Partie(nouvelEtat(0)); q.e.r = Grand.de(1e6);
+    for (let k = 0; k < 10; k++) { somme += q.prixAtelier(0).nombre; q.acheterAtelier(0); }
     const max = p.maxAtelier(0, 1000);
-    return { lot, somme, tient: p.prixAtelier(0, max) <= 1000, deborde: p.prixAtelier(0, max + 1) > 1000 };
+    return { lot, somme, tient: !p.prixAtelier(0, max).depasse(1000), deborde: p.prixAtelier(0, max + 1).depasse(1000) };
   })()`);
   assert.ok(Math.abs(r.lot - r.somme) < 1e-6 * r.lot);
   assert.ok(r.tient && r.deborde);
@@ -63,11 +52,11 @@ test('on ne peut ni acheter sans argent, ni acheter deux fois, ni acheter dans u
   const r = run(`(() => {
     const p = new Partie(nouvelEtat(0));
     const pauvre = p.acheterAtelier(0) || p.acheterObjet(0);
-    p.e.r = 1e9;
+    p.e.r = Grand.de(1e9);
     const ferme = p.acheterObjet(0);
     p.acheterAtelier(0);
     const premier = p.acheterObjet(0), second = p.acheterObjet(0), loin = p.acheterAtelier(5);
-    return { pauvre, ferme, premier, second, loin, r: p.e.r };
+    return { pauvre, ferme, premier, second, loin, r: p.e.r.nombre };
   })()`);
   assert.deepEqual({ ...r, r: 0 }, { pauvre: false, ferme: false, premier: true, second: false, loin: false, r: 0 });
   assert.ok(r.r >= 0);
@@ -79,7 +68,7 @@ test('sauvegarder puis charger rend exactement la même partie', () => {
     j.jusqua(x => x.t > 7200); p.verifierSucces(); p.e.marques.titre = 7; p.e.options.son = false;
     const q = new Partie(importer(exporter(p.e)));
     const texte = exporter(p.e);
-    return { a: [p.base, p.e.r, p.nbObjets, p.nbSucces, p.e.releves, p.parClic > 0], b: [q.base, q.e.r, q.nbObjets, q.nbSucces, q.e.releves, q.parClic > 0], marque: q.e.marques.titre, son: q.e.options.son, taille: texte.length };
+    return { a: [p.base.nombre, p.e.r.nombre, p.nbObjets, p.nbSucces, p.e.releves, p.parClic.m > 0], b: [q.base.nombre, q.e.r.nombre, q.nbObjets, q.nbSucces, q.e.releves, q.parClic.m > 0], marque: q.e.marques.titre, son: q.e.options.son, taille: texte.length };
   })()`);
   r.a.forEach((x, i) => (typeof x === 'number' ? assert.ok(Math.abs(x - r.b[i]) <= 1e-9 * Math.abs(x), 'valeur ' + i) : assert.equal(x, r.b[i])));
   assert.equal(r.marque, 7);
@@ -90,16 +79,16 @@ test('sauvegarder puis charger rend exactement la même partie', () => {
 test('une sauvegarde abîmée est refusée, une sauvegarde trafiquée est nettoyée', () => {
   for (const t of ['', 'bonjour', 'ARHAM1:%%%', btoa('{}'), btoa('{"v":1}')]) assert.throws(() => run(`importer(${JSON.stringify(t)})`), undefined, t);
   const e = run(`(() => { const t = JSON.parse(serialiser(nouvelEtat(0))); t.r = -5; t.nb = ['x', 3]; t.total = 'beaucoup'; t.options = { son: 'oui', volume: 0.2 }; return importer(btoa(JSON.stringify(t))); })()`);
-  assert.equal(e.r, 0); assert.equal(e.total, 0); assert.equal(e.nb[0], 0); assert.equal(e.nb[1], 3); assert.equal(e.nb.length, 30);
+  assert.equal(e.r.nombre, 0); assert.equal(e.total.nombre, 0); assert.equal(e.nb[0], 0); assert.equal(e.nb[1], 3); assert.equal(e.nb.length, 30);
   assert.equal(e.options.son, true); assert.equal(e.options.volume, 0.2);
 });
 
 test('la relève remet la bourse et les ateliers à zéro, et rien d’autre', () => {
   const r = run(`(() => {
-    const p = new Partie(nouvelEtat(0)); const j = new Joueur(p, { graine: 2 }); j.jusqua(() => p.e.total > 1e11 || p.e.releves);
-    const avant = { objets: p.nbObjets, succes: p.nbSucces, total: p.e.total, attente: p.etoilesEnAttente + p.e.etoiles };
+    const p = new Partie(nouvelEtat(0)); const j = new Joueur(p, { graine: 2 }); j.jusqua(() => p.e.total.depasse(1e11) || p.e.releves);
+    const avant = { objets: p.nbObjets, succes: p.nbSucces, total: p.e.total.nombre, attente: p.etoilesEnAttente + p.e.etoiles };
     if (!p.e.releves) p.relever();
-    return { avant, objets: p.nbObjets, succes: p.nbSucces, total: p.e.total, etoiles: p.e.etoiles, releves: p.e.releves, grade: p.grade, encore: p.relever() };
+    return { avant, objets: p.nbObjets, succes: p.nbSucces, total: p.e.total.nombre, etoiles: p.e.etoiles, releves: p.e.releves, grade: p.grade, encore: p.relever() };
   })()`);
   assert.equal(r.objets, r.avant.objets); assert.equal(r.succes, r.avant.succes); assert.equal(r.total, r.avant.total);
   assert.ok(r.etoiles >= 1); assert.equal(r.releves, 1); assert.equal(r.grade, 'Sipahi'); assert.equal(r.encore, 0);
@@ -107,11 +96,11 @@ test('la relève remet la bourse et les ateliers à zéro, et rien d’autre', (
 
 test('absence, cerfs-volants et élans rapportent ce qu’ils annoncent', () => {
   const r = run(`(() => {
-    const p = new Partie(nouvelEtat(0)); p.e.r = 1e5; p.acheterAtelier(0, 20);
-    const base = p.base, absence = p.absence(3600);
-    const sans = p.rps; p.attraper(0); const basant = p.rps / sans; p.effets = [];
-    p.e.elans[0] = 1; const lance = p.elancer(0, 1000), deux = p.rps / sans, relance = p.elancer(0, 2000);
-    p.avancer(61); const fini = p.rps / sans;
+    const p = new Partie(nouvelEtat(0)); p.e.r = Grand.de(1e5); p.acheterAtelier(0, 20);
+    const base = p.base.nombre, absence = p.absence(3600).nombre;
+    const sans = p.rps; p.attraper(0); const basant = p.rps.rapport(sans); p.effets = [];
+    p.e.elans[0] = 1; const lance = p.elancer(0, 1000), deux = p.rps.rapport(sans), relance = p.elancer(0, 2000);
+    p.avancer(61); const fini = p.rps.rapport(sans);
     return { ratio: absence / (base * 3600), basant, lance, deux, relance, fini };
   })()`);
   assert.ok(Math.abs(r.ratio - 0.5) < 1e-9); assert.ok(Math.abs(r.basant - 5) < 1e-9);

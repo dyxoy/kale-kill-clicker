@@ -32,6 +32,14 @@ const ELANS = [
   { id: 'toit', ic: '🪁', nom: 'Appel du toit', duree: 0, repos: 900, t: 'Fait venir un cerf-volant d’or', ouvre: 150 }
 ];
 
+/* Une fois le musée complet, il reste à tenir le col, nuit après nuit. Chaque nuit coûte une minute de
+   production et de levers, et multiplie le tout, de plus en plus fort : c'est ce qui mène la bourse à son plafond. */
+const SECONDES_NUIT = 60, LEVERS_NUIT = 200;
+const puissanceNuits = n => 0.5 * (Math.pow(1.02, n) - 1) / 0.02;
+/** Multiplicateur de n nuits, comptées à partir de `depuis`. */
+const forceNuits = (n, depuis = 0) => (n ? Grand.dix(puissanceNuits(depuis + n) - puissanceNuits(depuis)) : UN);
+const UN = new Grand(1);
+
 const arrondi3 = x => { if (x < 1000) return Math.max(1, Math.round(x)); const p = Math.pow(10, Math.floor(Math.log10(x)) - 2); return Math.round(x / p) * p; };
 
 /** Prix de catalogue d'un objet, avant remises. */
@@ -51,7 +59,10 @@ function etablirPrix() {
 etablirPrix();
 
 /* 1,15^n, calculé une fois pour toutes : on s'en sert des centaines de fois par seconde. */
-const CROIT = (() => { const t = new Float64Array(5001); t[0] = 1; for (let n = 1; n < t.length; n++) t[n] = t[n - 1] * CROISSANCE; return t; })();
+const CROIT = (() => { const t = new Float64Array(2401); t[0] = 1; for (let n = 1; n < t.length; n++) t[n] = t[n - 1] * CROISSANCE; return t; })();
+const croit = n => (n < CROIT.length ? new Grand(CROIT[n]) : Grand.puissance(CROISSANCE, n));
+/** Prix de n exemplaires de suite, le premier valant 1. */
+const lotDe = n => (n === 1 ? 1 : croit(n).moins(1).fois(1 / (CROISSANCE - 1)));
 
 /** Nombre de doublements obtenus à n ateliers : à 10, à 25, puis tous les 25. */
 const doublements = n => (n < 10 ? 0 : 1 + Math.floor(n / 25));
@@ -61,12 +72,13 @@ function nouvelEtat(maintenant = Date.now()) {
   const zeros = n => new Array(n).fill(0);
   return {
     v: 1, debut: maintenant, vu: maintenant,
-    r: 0, total: 0, parMain: 0, depense: 0, absent: 0, temps: 0,
-    clics: 0, maitres: 0, comboMax: 0, meilleurClic: 0, meilleurDebit: 0,
-    nb: zeros(NB_ATELIERS), record: zeros(NB_ATELIERS), prod: zeros(NB_ATELIERS), dep: zeros(NB_ATELIERS),
+    r: Grand.ZERO, total: Grand.ZERO, parMain: Grand.ZERO, depense: Grand.ZERO, absent: 0, temps: 0,
+    clics: 0, maitres: 0, comboMax: 0, meilleurClic: Grand.ZERO, meilleurDebit: Grand.ZERO,
+    nb: zeros(NB_ATELIERS), record: zeros(NB_ATELIERS), prod: new Array(NB_ATELIERS).fill(Grand.ZERO), dep: new Array(NB_ATELIERS).fill(Grand.ZERO),
     objets: new Uint8Array(NB_OBJETS),
     lus: zeros(SOIREES.length), toutLire: false,
     etoiles: 0, libres: 0, releves: 0, arbre: zeros(NOEUDS.length),
+    nuits: 0,                              // les nuits du col
     cerfs: zeros(CERFS.length), manques: 0,
     elans: zeros(ELANS.length), pret: zeros(ELANS.length),
     paliers: [], secrets: {}, marques: {},
@@ -83,7 +95,8 @@ class Partie {
     this.prochainCerf = 40;
     this.ecouteurs = {};
     this.multAtelier = new Float64Array(NB_ATELIERS);
-    this.debit = new Float64Array(NB_ATELIERS);
+    this.debit = new Array(NB_ATELIERS).fill(Grand.ZERO);
+    this.part = new Float64Array(NB_ATELIERS);   // part de chaque atelier dans la production
     this.parBase = new Uint8Array(NB_ATELIERS * NB_BASES);
     this.parProv = new Uint8Array(NB_ATELIERS * NB_PROV);
     this.parAtelier = new Uint16Array(NB_ATELIERS);
@@ -139,19 +152,20 @@ class Partie {
   /** Bonus communs à toute la production, hors effets temporaires. */
   _global() {
     const lus = this.e.lus.reduce((s, x) => s + x, 0);
-    return this.multPays * (1 + 0.01 * this.nbSucces) * (1 + 0.02 * this.e.etoiles) * (1 + 0.05 * lus) * this.h.prod;
+    return forceNuits(this.e.nuits).fois(this.multPays * (1 + 0.01 * this.nbSucces) * (1 + 0.02 * this.e.etoiles) * (1 + 0.05 * lus) * this.h.prod);
   }
 
   _total() {
     const g = this.global = this._global();
-    let s = 0;
+    let s = Grand.ZERO;
     for (let i = 0; i < NB_ATELIERS; i++) {
       const n = this.e.nb[i];
-      const d = n ? n * RENDEMENT_ATELIERS[i] * 2 ** doublements(n) * this.multAtelier[i] * g : 0;
-      this.debit[i] = d; s += d;
+      const d = n ? Grand.puissance(2, doublements(n)).fois(n * RENDEMENT_ATELIERS[i]).fois(this.multAtelier[i]).fois(g).auPlus(Grand.PLAFOND) : Grand.ZERO;
+      this.debit[i] = d; s = s.plus(d);
     }
-    this.base = s;
-    if (s > this.e.meilleurDebit) this.e.meilleurDebit = s;
+    this.base = s = s.auPlus(Grand.PLAFOND);
+    for (let i = 0; i < NB_ATELIERS; i++) this.part[i] = s.m ? this.debit[i].rapport(s) : 0;
+    if (s.depasse(this.e.meilleurDebit)) this.e.meilleurDebit = s;
   }
 
   _effet(cle) {
@@ -162,11 +176,12 @@ class Partie {
     return m;
   }
 
-  get rps() { return this.base * this._effet('prod'); }
+  get rps() { return this.base.fois(this._effet('prod')); }
   /** Valeur d'un clic ordinaire, combo compris : 1 Rs, plus 1 Rs par objet au musée, plus une part de la production. */
   get parClic() {
-    return (1 + this.nbObjets + this.h.part * this.rps) * (1 + this.bonusMain) * this.h.clic * this._effet('clic') * this.multCombo;
+    return this._clic(this.rps).fois(this._effet('clic') * this.multCombo);
   }
+  _clic(production) { return production.fois(this.h.part).plus(1 + this.nbObjets).fois((1 + this.bonusMain) * this.h.clic); }
   get multCombo() {
     const part = Math.min(this.combo / CLICS_COMBO, 1);
     return 1 + part * (this.h.combo - 1);
@@ -176,27 +191,37 @@ class Partie {
   /* ── argent ── */
   gagner(x, atelierPar = true) {
     const e = this.e;
-    e.r += x; e.total += x;
-    if (atelierPar && this.base > 0) for (let i = 0; i < NB_ATELIERS; i++) e.prod[i] += x * this.debit[i] / this.base;
+    x = Grand.de(x);
+    if (!x.m) return;
+    const plein = e.r === Grand.PLAFOND;
+    e.r = e.r.plus(x).auPlus(Grand.PLAFOND); e.total = e.total.plus(x).auPlus(Grand.PLAFOND);
+    if (atelierPar) for (let i = 0; i < NB_ATELIERS; i++) if (this.part[i]) e.prod[i] = e.prod[i].plus(x.fois(this.part[i])).auPlus(Grand.PLAFOND);
+    if (!plein && e.r === Grand.PLAFOND) this.dire('plein');
   }
+  payer(prix) { const e = this.e; e.r = e.r.moins(prix); e.depense = e.depense.plus(prix).auPlus(Grand.PLAFOND); }
 
   /* ── ateliers ── */
   ouvert(i) { return i === 0 || this.e.record[i] > 0 || this.e.record[i - 1] > 0; }
   prixAtelier(i, n = 1) {
-    return PRIX_ATELIERS[i] * CROIT[this.e.nb[i]] * (n === 1 ? 1 : (CROIT[n] - 1) / (CROISSANCE - 1)) * this.h.prixAteliers * this.remise;
+    return croit(this.e.nb[i]).fois(PRIX_ATELIERS[i] * this.h.prixAteliers * this.remise).fois(lotDe(n));
   }
   maxAtelier(i, argent = this.e.r) {
     const p = this.prixAtelier(i);
-    if (argent < p) return 0;
-    return Math.floor(Math.log(argent * (CROISSANCE - 1) / p + 1) / Math.log(CROISSANCE) + 1e-9);
+    argent = Grand.de(argent);
+    if (!argent.atteint(p)) return 0;
+    const q = argent.rapport(p) * (CROISSANCE - 1);
+    let n = Math.floor((q < 1e300 ? Math.log(q + 1) / Math.log(CROISSANCE) : (argent.log - p.log + Math.log10(CROISSANCE - 1)) / Math.log10(CROISSANCE)) + 1e-9);
+    /* aux très grandes tailles, l'arrondi du logarithme peut promettre un atelier de trop */
+    while (n > 1 && this.prixAtelier(i, n).depasse(argent)) n--;
+    return Math.max(1, n);
   }
   acheterAtelier(i, n = 1) {
     const e = this.e;
     if (n < 1 || !this.ouvert(i)) return false;
     const prix = this.prixAtelier(i, n);
-    if (e.r < prix) return false;
+    if (!e.r.atteint(prix)) return false;
     const premier = e.record[i] === 0, avant = doublements(e.nb[i]);
-    e.r -= prix; e.depense += prix; e.nb[i] += n;
+    this.payer(prix); e.nb[i] += n;
     if (e.nb[i] > e.record[i]) e.record[i] = e.nb[i];
     this._total();
     this.dire('atelier', { i, n, premier, palier: doublements(e.nb[i]) > avant });
@@ -204,12 +229,12 @@ class Partie {
   }
 
   /* ── objets ── */
-  prixObjet(id) { return PRIX[id] * this.h.prixObjets * this.remise; }
+  prixObjet(id) { return PRIX[id] * this.h.prixObjets * this.remise; }   // reste sous 10^120 : un nombre ordinaire suffit
   disponible(id) { return this.e.record[atelierDe(id)] > 0 && !this.e.objets[id]; }
   acheterObjet(id, muet = false) {
     const e = this.e, prix = this.prixObjet(id);
-    if (!this.disponible(id) || e.r < prix) return false;
-    e.r -= prix; e.depense += prix; e.dep[atelierDe(id)] += prix;
+    if (!this.disponible(id) || !e.r.atteint(prix)) return false;
+    this.payer(prix); e.dep[atelierDe(id)] = e.dep[atelierDe(id)].plus(prix);
     e.objets[id] = 1;
     this._compter(id);
     if (!muet) { this._total(); this.dire('objet', { id }); this._soirees(); }
@@ -222,7 +247,7 @@ class Partie {
     for (let k = this._debut; k < n; k++) {
       const id = ORDRE_PRIX[k];
       if (this.e.objets[id]) continue;
-      if (this.prixObjet(id) > this.e.r) break;
+      if (!this.e.r.atteint(this.prixObjet(id))) break;
       if (this.disponible(id) && (!filtre || filtre(id)) && this.acheterObjet(id, true)) pris.push(id);
     }
     if (pris.length) { this._total(); this.dire('objets', { ids: pris }); this._soirees(); }
@@ -240,18 +265,19 @@ class Partie {
       e.clics++;
     }
     let gain = this.parClic, maitre = false;
-    if (this.h.chance && Math.random() < this.h.chance) { gain *= this.h.force; maitre = true; if (!auto) e.maitres++; }
-    this.gagner(gain, false);
-    e.parMain += gain;
-    if (gain > e.meilleurClic) e.meilleurClic = gain;
+    if (this.h.chance && Math.random() < this.h.chance) { gain = gain.fois(this.h.force); maitre = true; if (!auto) e.maitres++; }
+    this.gagnerMain(gain);
+    e.meilleurClic = e.meilleurClic.ou(gain).auPlus(Grand.PLAFOND);
     return { gain, maitre, combo: this.multCombo };
   }
+
+  gagnerMain(x) { this.gagner(x, false); this.e.parMain = this.e.parMain.plus(x).auPlus(Grand.PLAFOND); }
 
   /* ── le temps qui passe ── */
   avancer(dt) {
     const e = this.e;
     this.t += dt; e.temps += dt;
-    this.gagner(this.rps * dt);
+    this.gagner(this.rps.fois(dt));
     if (this.effets.length) {
       const finis = this.effets.filter(f => f.fin <= this.t);
       if (finis.length) { this.effets = this.effets.filter(f => f.fin > this.t); finis.forEach(f => this.dire('fin', f)); }
@@ -259,10 +285,10 @@ class Partie {
     if (this.combo && this.t - this.comboT > FENETRE_COMBO * this.h.fenetre * 1.5) {
       this.combo = this.h.socle ? Math.min(this.combo, CLICS_COMBO / 2) : 0;
     }
-    if (this.h.garde && this.base > 0) {
+    if (this.h.garde && this.base.m) {
       this._garde = (this._garde || 0) + this.h.garde * dt;
       const n = Math.floor(this._garde);
-      if (n) { this._garde -= n; const x = this.parClic * n; this.gagner(x, false); e.parMain += x; }
+      if (n) { this._garde -= n; this.gagnerMain(this.parClic.fois(n)); }
     }
     this._auto = (this._auto || 0) + dt;
     if (this._auto >= 4) {
@@ -278,15 +304,15 @@ class Partie {
   _contremaitre() {
     for (let i = NB_ATELIERS - 1; i >= 0; i--) {
       if (!this.e.nb[i]) continue;
-      const n = this.maxAtelier(i, this.e.r * 0.1);
+      const n = this.maxAtelier(i, this.e.r.fois(0.1));
       if (n > 0) this.acheterAtelier(i, n);
     }
   }
 
   /** Production d'une absence de `s` secondes. Un jeu resté ouvert en arrière-plan produit à plein. */
   absence(s, ouvert = false) {
-    const gain = this.base * s * (ouvert ? Math.max(1, this.h.absence) : this.h.absence);
-    if (gain > 0) this.gagner(gain);
+    const gain = this.base.fois(s * (ouvert ? Math.max(1, this.h.absence) : this.h.absence));
+    this.gagner(gain);
     if (ouvert) this.e.temps += s; else this.e.absent += s;
     return gain;
   }
@@ -305,8 +331,8 @@ class Partie {
   attraper(type) {
     const c = CERFS[type], k = this.h.cadeaux, duree = c.duree * this.h.dureeEffets;
     this.e.cerfs[type]++;
-    const minutes = m => Math.max(this.base * 60 * m * k, 13 * this.parClic);
-    let gain = 0;
+    const minutes = m => this.base.fois(60 * m * k).ou(this.parClic.fois(13));
+    let gain = null;
     if (c.id === 'basant') this.ajouterEffet({ id: c.id, duree, prod: 5 });
     if (c.id === 'over') this.ajouterEffet({ id: c.id, duree, clic: 10 });
     if (c.id === 'qawwali') this.ajouterEffet({ id: c.id, duree, prod: 8, rampe: true });
@@ -315,7 +341,7 @@ class Partie {
     if (c.id === 'etoile') this.ajouterEffet({ id: c.id, duree, prod: 20 });
     if (c.id === 'dawat') gain = minutes(4);
     if (c.id === 'convoi') gain = minutes(5);
-    if (c.id === 'eidi') gain = Math.min(this.e.r * 0.1 * k, minutes(8)) + minutes(1);
+    if (c.id === 'eidi') gain = this.e.r.fois(0.1 * k).auPlus(minutes(8)).plus(minutes(1));
     if (gain) this.gagner(gain);
     this.dire('attrape', { type, gain, duree });
     return gain;
@@ -330,10 +356,10 @@ class Partie {
     const c = ELANS[i], duree = c.duree * this.h.dureeElans;
     this.e.pret[i] = maintenant + c.repos * this.h.repos * 1000;
     this.e.elans[i]++;
-    let gain = 0;
+    let gain = null;
     if (c.id === 'chai') this.ajouterEffet({ id: c.id, duree, prod: 2 });
     if (c.id === 'dhol') this.ajouterEffet({ id: c.id, duree, clic: 5 });
-    if (c.id === 'caravane') { gain = Math.max(this.base * 600, 50); this.gagner(gain); }
+    if (c.id === 'caravane') { gain = this.base.fois(600).ou(50); this.gagner(gain); }
     if (c.id === 'toit') this.dire('cerf', { type: this.tirerCerf() });
     this.dire('elan', { i, gain, duree });
     return true;
@@ -354,15 +380,15 @@ class Partie {
   }
 
   /* ── la relève ── */
-  static etoilesPour(total) { return total < SEUIL_RELEVE ? 0 : Math.floor(Math.pow(Math.log10(total) - 8, 2) + 1e-9); }
+  static etoilesPour(total) { total = Grand.de(total); return total.atteint(SEUIL_RELEVE) ? Math.floor(Math.pow(total.log - 8, 2) + 1e-9) : 0; }
   /** Total à atteindre pour posséder n étoiles. */
-  static totalPour(n) { return Math.pow(10, 8 + Math.sqrt(n)); }
+  static totalPour(n) { return Grand.dix(8 + Math.sqrt(n)); }
   get etoilesEnAttente() { return Math.max(0, Partie.etoilesPour(this.e.total) - this.e.etoiles); }
   relever() {
     const gain = this.etoilesEnAttente, e = this.e;
     if (gain < 1) return 0;
     e.etoiles += gain; e.libres += gain; e.releves++;
-    e.r = 0; e.nb.fill(0);
+    e.r = Grand.ZERO; e.nb.fill(0);
     this.effets = []; this.combo = 0;
     if (this.h.depart) e.nb = e.record.map(n => (n > 0 ? this.h.depart : 0));
     this._total();
@@ -378,6 +404,21 @@ class Partie {
     e.libres -= n.prix; e.arbre[i] = 1;
     this._heritage(); this._total();
     this.dire('noeud', { i });
+    return true;
+  }
+
+  /* ── les nuits du col ── */
+  get nuitsOuvertes() { return this.nbObjets === NB_OBJETS; }
+  /** Une minute de travail au rythme du moment : plus le pays est grand, plus la nuit est longue. */
+  get prixNuit() { return this.base.fois(SECONDES_NUIT).plus(this._clic(this.base).fois(LEVERS_NUIT)); }
+  get derniereNuit() { return this.prixNuit.depasse(Grand.PLAFOND); }
+  tenirNuit() {
+    const e = this.e;
+    if (!this.nuitsOuvertes || !e.r.atteint(this.prixNuit)) return false;
+    this.payer(this.prixNuit);
+    e.nuits++;
+    this._total();
+    this.dire('nuit', { n: e.nuits });
     return true;
   }
 

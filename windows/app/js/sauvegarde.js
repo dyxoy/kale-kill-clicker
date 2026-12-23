@@ -26,9 +26,10 @@ function deserialiser(texte) {
   for (const [cle, defaut] of Object.entries(e)) {
     const x = lu[cle];
     if (cle === 'objets' || cle === 'paliers' || x === undefined) continue;
-    if (typeof defaut === 'number') e[cle] = nombre(x, defaut);
+    if (defaut instanceof Grand) e[cle] = Grand.lire(x);
+    else if (typeof defaut === 'number') e[cle] = nombre(x, defaut);
     else if (typeof defaut === 'boolean') e[cle] = !!x;
-    else if (Array.isArray(defaut)) e[cle] = defaut.map((d, i) => nombre(x[i], d));
+    else if (Array.isArray(defaut)) e[cle] = defaut.map((d, i) => (d instanceof Grand ? Grand.lire(x[i] === undefined ? 0 : x[i]) : nombre(x[i], d)));
     else if (cle === 'marques' || cle === 'secrets') { for (const k in x) if (/^\w{1,30}$/.test(k)) e[cle][k] = nombre(x[k], 0); }
     else if (cle === 'options') { for (const k in defaut) if (typeof x[k] === typeof defaut[k]) defaut[k] = x[k]; }
   }

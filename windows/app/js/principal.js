@@ -60,6 +60,9 @@ function brancher(partie) {
   });
   jeu.sur('elan', ({ i, gain, duree: d }) => { Son.attrape(); if (ELANS[i].id !== 'toit') annoncer({ ic: ELANS[i].ic, teinte: 3, rarete: 2, titre: ELANS[i].nom, texte: gain ? `${rs(gain)} d’un coup.` : `${ELANS[i].t}.` }); majEffets(); });
   jeu.sur('noeud', ({ i }) => { Son.objet(4); annoncer({ ic: '⭐', teinte: 1, rarete: 4, titre: NOEUDS[i].nom, texte: NOEUDS[i].texte }); });
+  jeu.sur('nuit', ({ n }) => { Son.cloche(); annoncer({ ic: '🌙', teinte: 1, rarete: 3, titre: `Nuit ${entier(n)} tenue`, texte: `La cloche a sonné. Production ×${fmt(forceNuits(1, n - 1))}.` }); });
+  let pleinDit = false;                                         // au plafond, chaque achat vide puis remplit la bourse : on ne le dit qu'une fois
+  jeu.sur('plein', () => pleinDit || (pleinDit = true, annoncer({ ic: '👑', teinte: 4, rarete: 4, titre: 'La bourse est pleine', texte: `Elle compte ${entier(Grand.PLAFOND.log + 1)} chiffres. Le jeu ne sait pas compter plus loin.`, temps: 9000 })));
   jeu.sur('releve', ({ gain }) => {
     Son.releve(); col.allumer(jeu.e.nb); setTimeout(() => col.allumer(jeu.e.record), 2600);
     ouvrirFiche(`<div class="affiche">${scene('ligne')}</div><div class="corps"><h3>La relève est faite</h3><p>${pluriel(gain, 'étoile')} de plus. Vous voilà ${jeu.grade}. Le drapeau n’a pas touché terre.</p><button class="bouton" id="suite">Lever le drapeau</button></div>`, f => { $('#suite', f).onclick = () => { fermerFiche(); aller('watan'); }; });
@@ -75,7 +78,7 @@ function majPastilles() {
   const e = jeu.e;
   const neufs = SOIREES.filter((_, i) => jeu.soireeOuverte(i) && !e.lus[i]).length;
   pastille('recit', neufs ? String(neufs) : null);
-  let n = 0; for (const id of ORDRE_PRIX) { const p = jeu.prixObjet(id); if (p > e.r) break; if (jeu.disponible(id) && ++n > 98) break; }
+  let n = 0; for (const id of ORDRE_PRIX) { const p = jeu.prixObjet(id); if (!e.r.atteint(p)) break; if (jeu.disponible(id) && ++n > 98) break; }
   pastille('bazar', n ? (n > 98 ? '99+' : String(n)) : null);
   const heritage = NOEUDS.some((x, i) => !e.arbre[i] && jeu.noeudOuvert(i) && e.libres >= x.prix), g = jeu.etoilesEnAttente;
   pastille('releve', heritage || g > Math.max(0, e.etoiles * 0.25) ? '' : null);
@@ -111,13 +114,13 @@ function accueillir() {
 /** Ce que les ateliers ont rapporté depuis la dernière fois : [durée, gain]. */
 function rattraper(vu) {
   const s = (Date.now() - vu) / 1000;
-  let gain = 0;
+  let gain = Grand.ZERO;
   if (s > 60) { gain = jeu.absence(s); if (s >= 86400) jeu.e.marques.retour = 1; }
   muet = true; jeu.verifierSucces(); muet = false;                 // rien à annoncer au chargement
   return [s, gain];
 }
 function raconterAbsence(s, gain, revenue) {
-  const texte = [revenue && 'Votre compte l’avait gardée.', gain > 0 && `Pendant ${duree(s)} d’absence, vos ateliers ont rapporté ${rs(gain)}.`].filter(Boolean).join(' ');
+  const texte = [revenue && 'Votre compte l’avait gardée.', gain.m > 0 && `Pendant ${duree(s)} d’absence, vos ateliers ont rapporté ${rs(gain)}.`].filter(Boolean).join(' ');
   ouvrirFiche(`<div class="affiche">${scene('retour')}</div><div class="corps"><h3>${revenue ? 'Votre partie est revenue' : 'Le thé est encore chaud'}</h3><p>${texte}</p><button class="bouton" id="debuter">Reprendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); }; });
 }
 
@@ -163,7 +166,7 @@ function demarrer(garde) {
   noterJour();
   const [s, gain] = rattraper(jeu.e.vu);
   majHud(); majEffets(); aller('watan'); majPastilles(); tailler();
-  if (nouvelle) accueillir(); else if (gain > 0) raconterAbsence(s, gain);
+  if (nouvelle) accueillir(); else if (gain.m) raconterAbsence(s, gain);
   new ResizeObserver(() => { clearTimeout(tailler.t); tailler.t = setTimeout(tailler, 60); }).observe($('#scene'));
   for (const m of [petit, couche]) m.addEventListener('change', () => { aller(vue); tailler(); });
   document.fonts?.ready.then(tailler);

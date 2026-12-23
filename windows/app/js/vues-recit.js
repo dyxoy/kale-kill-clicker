@@ -73,10 +73,12 @@ VUES.releve = {
     outils.innerHTML = '<p id="libres"></p>';
     const e = jeu.e;
     zone.innerHTML = `<div class="passage"><div><h3>Passer la main</h3><p>Une autre main prend la corde. Vos roupies et vos ateliers repartent de zéro. Votre musée, vos succès, vos lectures et votre héritage restent.</p></div><div class="gros"><span id="gain"></span><small id="gain-t"></small></div><div class="jauge"><i></i></div><button class="bouton" id="passer"></button></div>
+      <div class="passage col" id="col"><div><h3>Les nuits du col</h3><p id="col-t"></p></div><div class="gros"><span id="nuits"></span><small id="nuits-t"></small></div><div class="jauge"><i></i></div><button class="bouton" id="tenir"></button></div>
       <h3 style="font-size:25px;margin-bottom:4px">L’héritage d’Arham</h3><p style="color:var(--doux);font-weight:600;margin-bottom:12px">Chaque étoile rapporte 2 % de production, même dépensée. Dépensez-les ici pour des dons qui restent.</p>
       <div class="branches">${HERITAGE.map((b, i) => `<section class="branche"><h3>${picto(glyphe(b.ic))}${typo(b.nom)}</h3>${b.noeuds.map((n, j) => { const k = i * 6 + j, x = NOEUDS[k]; return `<button class="noeud" data-n="${k}"><i>${glyphe('⭐')}</i><div><b>${x.nom}</b><span>${x.texte}</span></div><em></em></button>`; }).join('')}</section>`).join('')}</div>
       <h3 style="font-size:25px;margin:24px 0 2px">Grades</h3><p style="color:var(--doux);font-weight:600">${pluriel(e.releves, 'relève')}. Le dernier grade, Pilier, demande cinquante relèves.</p>
       <div class="echelle">${GRADES.map(([n, t]) => `<span class="${t === jeu.grade ? 'ici' : e.releves >= n ? 'eu' : ''}">${t}</span>`).join('')}</div>`;
+    $('#tenir').onclick = () => { if (jeu.tenirNuit()) this.vif(); };
     $('.branches', zone).onclick = ev => { const b = ev.target.closest('.noeud'); if (b && jeu.acheterNoeud(+b.dataset.n)) this.vif(); };
     $('#passer').onclick = () => {
       const g = jeu.etoilesEnAttente; if (!g) return;
@@ -91,11 +93,23 @@ VUES.releve = {
     const e = jeu.e, g = jeu.etoilesEnAttente, zone = $('#vue');
     ecrire($('#libres'), pluriel(e.libres, 'étoile') + ' à dépenser');
     const suivante = Math.max(1, e.etoiles + g + 1), a = Partie.totalPour(suivante - 1), b = Partie.totalPour(suivante);
-    ecrire($('#gain'), entier(g)); ecrire($('#gain-t'), g < 2 ? 'étoile à recevoir' : 'étoiles à recevoir');
-    $('.passage .jauge', zone).style.setProperty('--part', Math.max(0, Math.min(1, suivante === 1 ? Math.log10(1 + e.total) / 9 : (e.total - a) / (b - a))));
+    ecrire($('#gain'), entier(g)); $('#gain').parentNode.classList.toggle('long', g >= 1e9); ecrire($('#gain-t'), g < 2 ? 'étoile à recevoir' : 'étoiles à recevoir');
+    $('.passage .jauge', zone).style.setProperty('--part', Math.max(0, Math.min(1, suivante === 1 ? Math.log10(1 + e.total.nombre) / 9 : e.total.moins(a).rapport(b.moins(a)))));
     const p = $('#passer'); p.disabled = !g;
     ecrire(p, g ? `Passer la main et recevoir ${pluriel(g, 'étoile')}` : `Prochaine étoile à ${rs(b)} gagnées en tout`);
+    this.col(e);
     $$('.noeud', zone).forEach(n => { const k = +n.dataset.n, pris = !!e.arbre[k], libre = !pris && jeu.noeudOuvert(k) && e.libres >= NOEUDS[k].prix; n.classList.toggle('pris', pris); n.classList.toggle('libre', libre); n.disabled = !libre; ecrire(n.lastElementChild, pris ? '' : pluriel(NOEUDS[k].prix, 'étoile')); });
+  },
+  /** Après le dernier objet : une minute de travail achète une nuit, qui la multiplie. */
+  col(e) {
+    const b = $('#tenir'), ouvert = jeu.nuitsOuvertes, prix = ouvert && jeu.prixNuit, fini = ouvert && jeu.derniereNuit;
+    ecrire($('#nuits'), entier(e.nuits)); ecrire($('#nuits-t'), e.nuits < 2 ? 'nuit tenue' : 'nuits tenues');
+    ecrire($('#col-t'), !ouvert ? `Quand les ${entier(NB_OBJETS)} objets seront au musée, il restera à tenir, une nuit après l’autre, aussi loin que vont les nombres.`
+      : fini ? `Le col est tenu jusqu’au bout. Votre trésor ne peut plus grandir${NBSP}: il compte ${entier(Grand.PLAFOND.log + 1)} chiffres.`
+        : `La prochaine nuit multiplie toute la production par ${fmt(forceNuits(1, e.nuits))}. Les suivantes, toujours davantage.`);
+    $('#col .jauge').style.setProperty('--part', !ouvert ? jeu.nbObjets / NB_OBJETS : fini ? 1 : Math.min(1, e.r.rapport(prix)));
+    b.disabled = !ouvert || fini || !e.r.atteint(prix);
+    ecrire(b, !ouvert ? `Encore ${pluriel(NB_OBJETS - jeu.nbObjets, 'objet')} à trouver` : fini ? 'Il n’y a plus de nuit' : `Tenir la nuit ${entier(e.nuits + 1)} pour ${rs(prix)}`);
   }
 };
 

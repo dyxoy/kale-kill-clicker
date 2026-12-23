@@ -69,6 +69,7 @@ function installerHud() {
 
 function majHud() {
   const [n, s = ''] = fmt(jeu.e.r).split(/\u00a0(?=\D)/);
+  document.body.classList.toggle('geant', jeu.base.e > 1e5);        // des montants à huit chiffres d'exposant : on serre un peu
   ecrire(hud.r, n); ecrire(hud.s, s);
   ecrire(hud.d, parSeconde(jeu.rps)); ecrire(hud.c, '+' + fmt(jeu.parClic) + ' par lever');
   const part = (jeu.multCombo - 1) / (jeu.h.combo - 1);
@@ -215,7 +216,7 @@ function ouvrirObjet(id) {
     const b = $('#prendre', f), maj = () => {
       if (!f.contains(b)) return clearInterval(t);
       const prix = jeu.prixObjet(id), pris = !!jeu.e.objets[id];
-      b.disabled = pris || !ouvert || jeu.e.r < prix;
+      b.disabled = pris || !ouvert || !jeu.e.r.atteint(prix);
       ecrire(b, pris ? 'Au musée' : !ouvert ? `Ouvrez d’abord l’atelier ${o.atelier.nom}` : `Acheter pour ${rs(prix)}`);
     };
     const t = setInterval(maj, 250); maj();
@@ -229,7 +230,7 @@ function ouvrirAtelier(i) {
   const a = ATELIERS[i], e = jeu.e;
   ouvrirFiche(`<div class="haut"><span class="ur" lang="ur" dir="rtl">${a.ur}</span><div class="ic">${medaillon(a.ic, a.teinte, Math.min(4, Math.floor(doublements(e.record[i]) / 3)))}</div></div>
     <div class="corps"><h3>${a.nom}</h3><p>${a.desc}</p>
-    <dl><dt>Possédés</dt><dd>${entier(e.nb[i])}${e.record[i] > e.nb[i] ? ` (record ${entier(e.record[i])})` : ''}</dd><dt>Production</dt><dd>${parSeconde(jeu.debit[i])}${jeu.base ? `, ${pct(jeu.debit[i] / jeu.base)} du pays` : ''}</dd>
+    <dl><dt>Possédés</dt><dd>${entier(e.nb[i])}${e.record[i] > e.nb[i] ? ` (record ${entier(e.record[i])})` : ''}</dd><dt>Production</dt><dd>${parSeconde(jeu.debit[i])}${jeu.base.m ? `, ${pct(jeu.part[i])} du pays` : ''}</dd>
     <dt>Prochain ×2</dt><dd>à ${entier(prochainPalier(e.nb[i]))}</dd><dt>Produit en tout</dt><dd>${rs(e.prod[i])}</dd><dt>${a.rayon}</dt><dd>${jeu.parAtelier[i]} objets sur ${PAR_ATELIER}</dd></dl>
     <button class="bouton" id="bazar">Voir ses objets au bazar</button><button class="bouton creux" id="musee">Voir son rayon au musée</button></div>`, f => {
     $('#bazar', f).onclick = () => { fermerFiche(); VUES.bazar.filtre = { ...FILTRE_VIDE, rayon: i }; aller('bazar'); };
@@ -283,6 +284,6 @@ function marquerClic() {
   const t = performance.now(), e = jeu.e;
   derniersClics.push(t); while (derniersClics[0] < t - 1000) derniersClics.shift();
   if (derniersClics.length >= 12) e.marques.vitesse = 1;
-  if (e.clics === 100 && !e.depense) e.marques.avantAchat = 1;
+  if (e.clics === 100 && !e.depense.m) e.marques.avantAchat = 1;
   if (jeu.effets.some(f => f.id === 'delestage')) { if (++bougieClics >= 60) e.marques.bougie = 1; } else bougieClics = 0;
 }

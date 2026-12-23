@@ -20,9 +20,8 @@ class Joueur {
     const parSeconde = t < 900 ? this.debutant : this.clics;
     const n = parSeconde * dt;
     p.combo = 25; p.comboT = p.t;
-    const x = p.parClic * n;
-    p.gagner(x, false); e.parMain += x; e.clics += n;
-    if (p.parClic > e.meilleurClic) e.meilleurClic = p.parClic;
+    p.gagnerMain(p.parClic.fois(n)); e.clics += n;
+    e.meilleurClic = e.meilleurClic.ou(p.parClic);
     p.avancer(dt);
     this.t += dt;
     for (let i = 0; i < ELANS.length; i++) {
@@ -46,20 +45,20 @@ class Joueur {
   /** Achète les ateliers les plus vite rentabilisés avec une part de la bourse. */
   ateliers(part) {
     const { p } = this, e = p.e;
-    let budget = e.r * part;
+    let budget = e.r.fois(part);
     for (let garde = 0; garde < 200; garde++) {
       let choix = -1, mieux = 0;
       for (let i = 0; i < NB_ATELIERS; i++) {
         if (!p.ouvert(i)) break;
         const prix = p.prixAtelier(i, 1);
-        if (prix > budget) continue;
+        if (prix.depasse(budget)) continue;
         /* valeur moyenne d'une unité d'ici au prochain palier */
         const n = e.nb[i], but = prochainPalier(n);
-        const gain = RENDEMENT_ATELIERS[i] * p.multAtelier[i] * (but * 2 ** doublements(but) - n * 2 ** doublements(n)) / (but - n) / prix;
+        const gain = Grand.puissance(2, doublements(n)).fois(RENDEMENT_ATELIERS[i] * p.multAtelier[i] * (but * 2 - n) / (but - n)).rapport(prix) * 1e60;
         if (gain > mieux) { mieux = gain; choix = i; }
       }
       if (choix < 0) return;
-      budget -= p.prixAtelier(choix, 1);
+      budget = budget.moins(p.prixAtelier(choix, 1));
       p.acheterAtelier(choix, 1);
     }
   }

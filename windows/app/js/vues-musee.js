@@ -61,21 +61,24 @@ VUES.watan = {
     for (const k of this.cartes) {
       const n = jeu.e.nb[k.i], q = quantite(k.i), prix = jeu.prixAtelier(k.i, q), pal = prochainPalier(n), avant = n < 10 ? 0 : n < 25 ? 10 : pal - 25;
       ecrire(k.nb, n < 1e4 ? entier(n) : fmt(n)); k.nb.hidden = !n;
-      ecrire(k.prod, n ? (petit.matches ? rs(jeu.debit[k.i]) + '/s' : parSeconde(jeu.debit[k.i])) : jeu.e.record[k.i] ? 'À rouvrir' : ATELIERS[k.i].desc);
-      k.jauge.style.setProperty('--part', n ? (n - avant) / (pal - avant) : Math.min(1, jeu.e.r / prix));
+      ecrire(k.prod, n ? (petit.matches ? rs(jeu.debit[k.i]).replace(/\u00a0(?=Rs$)/, ' ') + '/s' : parSeconde(jeu.debit[k.i])) : jeu.e.record[k.i] ? 'À rouvrir' : ATELIERS[k.i].desc);
+      k.jauge.style.setProperty('--part', n ? (n - avant) / (pal - avant) : Math.min(1, jeu.e.r.rapport(prix)));
       ecrire(k.palier, n ? `Production ×2 à ${entier(pal)}` : '');
       const texte = rs(prix); if (k.payer._t !== texte + q) { k.payer._t = texte + q; k.payer.innerHTML = `${texte}<small>${q > 1 ? '+' + entier(q) : n ? 'Agrandir' : 'Ouvrir'}</small>`; }
-      k.payer.classList.toggle('oui', jeu.e.r >= prix);
+      k.payer.classList.toggle('oui', jeu.e.r.atteint(prix));
     }
   }
 };
+
+/** Secret : dépenser d'un coup presque toute sa bourse. */
+function noterFolie(avant) { if (avant.depasse(1000) && jeu.e.r.rapport(avant) < 0.02) jeu.e.marques.folie = 1; }
 
 function acheterAteliers(i, n) {
   const e = jeu.e, avant = e.r;
   const premierApresReleve = e.releves > 0 && e.nb.every(x => !x);
   if (!jeu.acheterAtelier(i, n)) return false;
   if (premierApresReleve && i === 0) e.marques.theDabord = 1;
-  if (avant > 1000 && e.r < avant * 0.02) e.marques.folie = 1;
+  noterFolie(avant);
   return true;
 }
 
@@ -94,7 +97,7 @@ VUES.bazar = {
   rendre(zone, outils) {
     const f = this.filtre;
     outils.innerHTML = '<button class="bouton" id="tout">Tout acheter</button>';
-    $('#tout').onclick = () => { Son.ouvrir(); const avant = jeu.e.r, pris = jeu.toutAcheter(id => this.passe(id)); if (pris.length && avant > 1000 && jeu.e.r < avant * 0.02) jeu.e.marques.folie = 1; };
+    $('#tout').onclick = () => { Son.ouvrir(); const avant = jeu.e.r, pris = jeu.toutAcheter(id => this.passe(id)); if (pris.length) noterFolie(avant); };
     zone.className = 'fixe';
     const options = (liste, val) => liste.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('');
     zone.innerHTML = `<div class="filtres"><input type="search" id="cherche" placeholder="Chercher" aria-label="Chercher un objet" value="${f.texte.replace(/[&"<]/g, '')}">
@@ -120,7 +123,7 @@ VUES.bazar = {
       if (!e.target.closest('.payer')) return ouvrirObjet(id);
       Son.ouvrir();
       const avant = jeu.e.r;
-      if (jeu.acheterObjet(id) && avant > 1000 && jeu.e.r < avant * 0.02) jeu.e.marques.folie = 1;
+      if (jeu.acheterObjet(id)) noterFolie(avant);
     };
     this.trier(true);
   },
@@ -136,8 +139,8 @@ VUES.bazar = {
   vif() {
     const r = jeu.e.r, remise = jeu.remise * jeu.h.prixObjets;
     if (this._remise !== remise) { this._remise = remise; this.liste.dessiner(true); }
-    $$('.objet', this.liste.rouleau).forEach(c => $('.payer', c).classList.toggle('oui', jeu.prixObjet(+c.dataset.id) <= r));
-    let n = 0, reste = r;
+    $$('.objet', this.liste.rouleau).forEach(c => $('.payer', c).classList.toggle('oui', r.atteint(jeu.prixObjet(+c.dataset.id))));
+    let n = 0, reste = r.nombre;
     for (const id of this.ids) { const p = jeu.prixObjet(id); if (p > reste || n > 9998) break; reste -= p; n++; }
     const b = $('#tout'); b.disabled = !n; ecrire(b, n > 1 ? `Tout acheter (${entier(n)})` : 'Tout acheter');
   },
