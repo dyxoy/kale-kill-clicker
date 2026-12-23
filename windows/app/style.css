@@ -365,6 +365,9 @@ dialog textarea { background: #e4ead6; color: var(--encre); margin-top: 10px; }
   .filtres { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 8px; scrollbar-width: none; }
   .filtres::-webkit-scrollbar { display: none; }
   .filtres > *, #cherche { flex: none; }
+  .filtres.court { flex-wrap: wrap; overflow: visible; }
+  .filtres.court > * { flex: 1 1 140px; }
+  .filtres.court > p { flex: 1 1 100%; }
   #cherche { max-width: 220px; }
   .defile { margin: 0 -16px; padding: 0 16px; }
   .choix { padding: 3px; gap: 1px; } .choix button { min-height: 38px; padding: 0 7px; font-size: 14px; min-width: 38px; }

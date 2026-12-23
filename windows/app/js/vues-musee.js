@@ -97,7 +97,7 @@ VUES.bazar = {
     $('#tout').onclick = () => { Son.ouvrir(); const avant = jeu.e.r, pris = jeu.toutAcheter(id => this.passe(id)); if (pris.length && avant > 1000 && jeu.e.r < avant * 0.02) jeu.e.marques.folie = 1; };
     zone.className = 'fixe';
     const options = (liste, val) => liste.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('');
-    zone.innerHTML = `<div class="filtres"><input type="search" id="cherche" placeholder="Chercher un objet" aria-label="Chercher un objet" value="${f.texte.replace(/[&"<]/g, '')}">
+    zone.innerHTML = `<div class="filtres"><input type="search" id="cherche" placeholder="Chercher" aria-label="Chercher un objet" value="${f.texte.replace(/[&"<]/g, '')}">
       <select id="f-rayon" aria-label="Rayon">${options([[-1, 'Tous rayons'], ...ATELIERS.filter(a => jeu.e.record[a.i]).map(a => [a.i, a.rayon])], f.rayon)}</select>
       <select id="f-effet" aria-label="Effet">${options([[-1, 'Tous effets'], [0, 'Pour un atelier'], [1, 'Pour toute la production'], [2, 'Pour le lever']], f.effet)}</select>
       <select id="f-rarete" aria-label="Rareté">${options([[-1, 'Toutes raretés'], ...RARETES.map((r, i) => [i, r.nom])], f.rarete)}</select>
@@ -174,7 +174,7 @@ VUES.succes = {
     outils.innerHTML = `<div class="choix" role="group" aria-label="Quels succès">${[['cours', 'À portée'], ['eus', 'Obtenus'], ['tous', 'Tous']].map(([k, t]) => `<button data-etat="${k}">${t}</button>`).join('')}</div>`;
     outils.onclick = e => { const b = e.target.closest('[data-etat]'); if (b) { this.etat = b.dataset.etat; this.lister(true); } };
     zone.className = 'fixe';
-    zone.innerHTML = `<div class="filtres"><input type="search" id="cherche-succes" placeholder="Chercher un succès" aria-label="Chercher un succès"><select id="f-famille" aria-label="Famille"><option value="">Toutes les familles</option>${FAMILLES.map(f => `<option value="${f.id}"${f.id === this.famille ? ' selected' : ''}>${f.nom}</option>`).join('')}</select><p id="bilan-succes" style="font-weight:700"></p></div><div class="defile"></div>`;
+    zone.innerHTML = `<div class="filtres court"><input type="search" id="cherche-succes" placeholder="Chercher" aria-label="Chercher un succès"><select id="f-famille" aria-label="Famille"><option value="">Toutes familles</option>${FAMILLES.map(f => `<option value="${f.id}"${f.id === this.famille ? ' selected' : ''}>${f.nom}</option>`).join('')}</select><p id="bilan-succes" style="font-weight:700"></p></div><div class="defile"></div>`;
     this.texte = '';
     $('#f-famille').onchange = e => { this.famille = e.target.value; this.lister(true); };
     $('#cherche-succes').oninput = e => { clearTimeout(this.attente); this.attente = setTimeout(() => { this.texte = sansAccents(e.target.value).trim(); this.lister(true); }, 180); };
