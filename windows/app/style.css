@@ -30,7 +30,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--souci); outline-offset: 2px; }
 svg { display: block; }
-svg text { font-family: Pictos; }
+svg text { font-family: Pictos; font-weight: 400; font-style: normal; }
 .ur { font-family: Nastaliq, serif; line-height: 1.9; }
 .picto { font-family: Pictos; font-style: normal; font-weight: 400; }
 
