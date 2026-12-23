@@ -1,4 +1,3 @@
 node_modules/
 dist/
-www/
-icon.png
+__pycache__/

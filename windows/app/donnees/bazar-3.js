@@ -15,7 +15,7 @@ rayon({
 ⛑️|P|Casque de galerie|La lampe fait un petit soleil qui marche.
 🚃|P|Wagonnet de mine|Il descend vide, remonte rose.
 🐴|P|Caillou léché par un cheval d'Alexandre|Authenticité garantie par le cheval.
-⚪|B|Marbre blanc de Ziarat|Une montagne de neige qui ne fond pas.
+🪨|B|Marbre blanc de Ziarat|Une montagne de neige qui ne fond pas.
 🟢|B|Onyx de Chagai|Vert, ambré, veiné comme une carte de rivières.
 🟠|B|Cuivre de Saindak|Le désert le garde sous un manteau de vent.
 🥇|G|Paillette d'or de l'Indus|Des chercheurs d'or tamisent encore le sable du fleuve, grain après grain.
@@ -143,12 +143,12 @@ rayon({
   id: 'cholistan', ic: '🐪', nom: 'Caravane du Cholistan', ur: 'چولستان کا قافلہ', rayon: 'Animaux sculptés', teinte: 1,
   d: "Les bêtes du pays, en bois, en laine ou en cuivre : les vraies, on les laisse tranquilles.",
   objets: `
-🐐|G|Markhor|L'animal national, cornes en tire-bouchon et vertige inconnu.
+@markhor|G|Markhor|L'animal national, cornes en tire-bouchon et vertige inconnu.
 🐆|G|Léopard des neiges|Il vous a vu. Vous, vous ne le verrez pas.
 🐬|S|Dauphin de l'Indus|Presque aveugle, il navigue au son dans l'eau brune du fleuve.
 🐦|N|Perdrix chukar|L'oiseau national, amoureux de la lune selon les poètes.
 🦅|N|Faucon shaheen|Le rapace d'Iqbal : il ne bâtit pas de nid, il habite le ciel.
-🐫|S|Dromadaire du Thar|Il connaît tous les puits et n'en parle à personne.
+🐪|S|Dromadaire du Thar|Il connaît tous les puits et n'en parle à personne.
 🐪|P|Chameau danseur|Clochettes aux genoux, regard blasé, applaudissements mérités.
 🐃|P|Bufflonne Nili-Ravi|Yeux clairs, front blanc, et trente verres de lait par jour.
 🐄|P|Vache Sahiwal|Rousse, douce, inoxydable au soleil.
@@ -164,7 +164,7 @@ rayon({
 🦚|S|Paon du Thar|Il annonce la pluie et prend tout le mérite.
 🐢|S|Tortue verte de Hawke's Bay|Elle revient pondre là où elle est née, comme tout le monde.
 🦩|P|Flamants d'Uchhali|Un lac entier qui rosit un matin de décembre.
-🕊️|S|Grue koonj|Elle traverse l'Himalaya en criant, et l'on pense aux absents.
+@grue|S|Grue koonj|Elle traverse l'Himalaya en criant, et l'on pense aux absents.
 🐊|S|Crocodile de Manghopir|Il dort près du sanctuaire. On lui apporte des douceurs.
 🐈|B|Chat des sables|Des oreilles immenses pour écouter le désert penser.
 🐾|P|Pangolin du Potohar|Une pomme de pin timide, qui mérite qu'on la protège.`,
@@ -232,33 +232,33 @@ qu'Arham portait au revers|Il disait qu'un soldat sans fleur oublie vite pourquo
 });
 
 rayon({
-  id: 'qila', ic: '🏰', nom: 'Fort de Lahore', ur: 'شاہی قلعہ', rayon: 'Monuments miniatures', teinte: 2,
+  id: 'qila', ic: '@qila', nom: 'Fort de Lahore', ur: 'شاہی قلعہ', rayon: 'Monuments miniatures', teinte: 2,
   d: "Assez grand pour que quatre empereurs s'y soient disputé la meilleure chambre.",
   objets: `
-🏰|P|Fort de Lahore|Vingt et un monuments, un palais de miroirs, et un escalier pour les éléphants.
+@qila|P|Fort de Lahore|Vingt et un monuments, un palais de miroirs, et un escalier pour les éléphants.
 🕌|P|Mosquée Badshahi|Grès rouge, dômes blancs, cent mille personnes dans la cour.
 🕌|P|Mosquée Wazir Khan|Pas un mur sans fleurs, pas une fleur sans intention.
-🗼|P|Minar-e-Pakistan|Là où l'on a demandé un pays, on a planté une tour.
-🕌|N|Mosquée Faisal|Une tente de béton blanc dressée au pied des collines Margalla.
-🏛️|S|Mausolée du Quaid|Marbre blanc, quatre arches, un silence au milieu de Karachi.
+@minar|P|Minar-e-Pakistan|Là où l'on a demandé un pays, on a planté une tour.
+@faisal|N|Mosquée Faisal|Une tente de béton blanc dressée au pied des collines Margalla.
+@quaid|S|Mausolée du Quaid|Marbre blanc, quatre arches, un silence au milieu de Karachi.
 🕌|S|Mosquée Shah Jahan de Thatta|Quatre-vingt-treize dômes : un murmure y fait le tour du bâtiment.
-🏰|P|Fort de Rohtas|Quatre kilomètres de murailles pour impressionner les voisins.
-🏰|P|Fort de Derawar|Quarante bastions plantés dans le sable du Cholistan.
+@qila|P|Fort de Rohtas|Quatre kilomètres de murailles pour impressionner les voisins.
+@qila|P|Fort de Derawar|Quarante bastions plantés dans le sable du Cholistan.
 🧱|S|Fort de Ranikot|La grande muraille du Sindh, bâtie autour de collines vides.
-🏰|S|Fort de Kot Diji|Posé sur son rocher comme un navire à quai.
-🏯|G|Fort de Baltit|Sept siècles perché au-dessus de Hunza, et toujours pas le vertige.
-🏯|G|Fort de Shigar|« Le fort sur le rocher », et le rocher est dans le salon.
-🏯|G|Palais de Khaplu|Bois, terre et balcons, la douceur du bout du monde.
+@qila|S|Fort de Kot Diji|Posé sur son rocher comme un navire à quai.
+@baltit|G|Fort de Baltit|Sept siècles perché au-dessus de Hunza, et toujours pas le vertige.
+@baltit|G|Fort de Shigar|« Le fort sur le rocher », et le rocher est dans le salon.
+@baltit|G|Palais de Khaplu|Bois, terre et balcons, la douceur du bout du monde.
 🕌|P|Tombeau de Shah Rukn-e-Alam|Un octogone de briques que tout Multan prend pour boussole.
-🪦|S|Nécropole de Makli|Un demi-million de tombes, et des pierres brodées comme des étoffes.
+@makli|S|Nécropole de Makli|Un demi-million de tombes, et des pierres brodées comme des étoffes.
 🏛️|S|Palais Mohatta|Pierre rose et bulbes, face à la mer de Clifton.
 🏛️|S|Frere Hall|Une bibliothèque, un plafond peint, des pique-niques tout autour.
 🏛️|P|Noor Mahal|Le palais des nawabs de Bahawalpur, et sa lumière du soir.
-🗼|P|Hiran Minar|Une tour de vingt-deux mètres élevée par un empereur à son antilope.
-⛩️|K|Bab-e-Khyber|La porte de la passe : tout le monde l'a franchie, y compris l'Histoire.
+@minar|P|Hiran Minar|Une tour de vingt-deux mètres élevée par un empereur à son antilope.
+@khyber|K|Bab-e-Khyber|La porte de la passe : tout le monde l'a franchie, y compris l'Histoire.
 🏡|B|Résidence de Ziarat|Bois clair et vérandas, les derniers jours du Quaid au milieu des genévriers.
-🕰️|P|Tour de l'horloge de Faisalabad|Huit bazars en partent, comme les rayons du drapeau d'autrefois.
-🛕|P|Gurdwara de Kartarpur|Un dôme blanc, une cuisine ouverte à tous, un corridor entre deux pays.
+@horloge|P|Tour de l'horloge de Faisalabad|Huit bazars en partent, comme les rayons du drapeau d'autrefois.
+@gurdwara|P|Gurdwara de Kartarpur|Un dôme blanc, une cuisine ouverte à tous, un corridor entre deux pays.
 🛕|P|Temples de Katas Raj|Un bassin vert, né d'une larme de Shiva selon la légende.`,
   provenances: `
 en carton-pâte d'écolier|De la colle jusqu'à minuit, du vert sur les doigts pendant une semaine.
@@ -278,12 +278,12 @@ de la main d'Arham|Les soirs calmes, il taillait dans le bois les endroits où i
 });
 
 rayon({
-  id: 'mohenjo', ic: '🗿', nom: 'Fouilles de Mohenjo-daro', ur: 'موئن جو دڑو', rayon: 'Trésors antiques', teinte: 2,
+  id: 'mohenjo', ic: '@roi', nom: 'Fouilles de Mohenjo-daro', ur: 'موئن جو دڑو', rayon: 'Trésors antiques', teinte: 2,
   d: "Des rues droites, des salles de bains et des égouts, il y a quatre mille cinq cents ans. Et aucun mot d'explication.",
   objets: `
-🗿|S|Buste du Roi-Prêtre|Une robe à trèfles, les yeux mi-clos, l'air de tout savoir.
+@roi|S|Buste du Roi-Prêtre|Une robe à trèfles, les yeux mi-clos, l'air de tout savoir.
 💃|S|Danseuse de bronze|Dix centimètres, une main sur la hanche, aucune intention de s'excuser.
-🦄|S|Sceau à la licorne|L'animal préféré d'une ville qui n'a jamais dit pourquoi.
+@sceau|S|Sceau à la licorne|L'animal préféré d'une ville qui n'a jamais dit pourquoi.
 🐂|S|Sceau au zébu|Une bosse, un fanon, un trait parfait.
 🛒|P|Charrette d'argile|Le premier jouet à roulettes de la région, avec ses bœufs.
 🎲|P|Dé en terre cuite|Six faces, des points, et déjà des tricheurs.
@@ -303,7 +303,7 @@ rayon({
 🖼️|G|Pétroglyphe de Chilas|Bouquetins, cavaliers et pèlerins, griffonnés sur la route.
 🏛️|K|Chapiteau de Takht-i-Bahi|Des feuilles d'acanthe au sommet d'un monastère.
 ⚱️|K|Urne du Gandhara|Un visage percé dans l'argile, trois mille ans de regard.
-💰|S|Dirham de Mansura|Une ville ronde, disparue, qui avait sa propre monnaie.
+🪙|S|Dirham de Mansura|Une ville ronde, disparue, qui avait sa propre monnaie.
 🧱|S|Tesson de Banbhore|Peut-être le port de Debal. Peut-être la cuisine de Sassui.
 📜|S|Tablette en écriture de l'Indus|Cinq signes. Personne ne sait les lire. Pas encore.`,
   provenances: `
@@ -336,7 +336,7 @@ rayon({
 🐟|S|Pomfret argenté|Une assiette vivante qui nage de profil.
 🐚|S|Coquillage de Clifton|On y entend la mer, et un marchand de maïs.
 🐪|S|Selle de chameau de Sea View|Des pompons, un miroir, et le coucher de soleil inclus.
-🗼|S|Lampe du phare de Manora|Elle a vu rentrer tout le monde, ou presque.
+@phare|S|Lampe du phare de Manora|Elle a vu rentrer tout le monde, ou presque.
 🤿|B|Masque de plongée de Churna|Sous la surface, une ville plus calme que l'autre.
 🏝️|B|Carte de l'île d'Astola|Aucun habitant, sept collines, un million d'étoiles.
 👸|B|Princesse de l'Espoir miniature|Sculptée par le vent sur la côte du Makran, baptisée par une visiteuse.

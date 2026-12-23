@@ -10,7 +10,7 @@ rayon({
 🧣|K|Châle de Swat|Tissé à Islampur, village où l'on naît avec une navette à la main.
 🧵|P|Khaddar|Le coton épais des hivers simples et des gens solides.
 👗|N|Lawn d'été|La mousseline imprimée dont la sortie provoque des files dès l'aube.
-🛏️|S|Rilli|Cent chutes de tissu, une couverture, l'histoire d'une famille.
+@rilli|S|Rilli|Cent chutes de tissu, une couverture, l'histoire d'une famille.
 🧶|P|Khes|Coton double, deux faces, deux motifs, trois générations.
 📏|P|Soussi rayé|Des rayures fines comme les canaux vus du ciel.
 🌺|K|Phulkari de Hazara|« Travail de fleurs » : on ne voit plus le tissu, on voit le jardin.
@@ -23,9 +23,9 @@ rayon({
 🎀|N|Gota kinari|Le galon doré sans lequel une fête n'est qu'une réunion.
 👑|N|Zardozi|Broderie de fil métallique, si lourde qu'elle s'entend.
 🍂|K|Karandi|Laine et coton mêlés pour les saisons qui hésitent.
-🧿|P|Tapis de Lahore noué main|Deux cents nœuds au pouce carré, et un défaut volontaire pour rester modeste.
-🔺|B|Kilim baloutche|Rouge sombre, noir, blanc : la nuit autour du feu.
-⬜|C|Namda|Feutre de laine brodé, doux sous les pieds, sévère contre le froid.
+@tapis|P|Tapis de Lahore noué main|Deux cents nœuds au pouce carré, et un défaut volontaire pour rester modeste.
+@tapis|B|Kilim baloutche|Rouge sombre, noir, blanc : la nuit autour du feu.
+@tapis|C|Namda|Feutre de laine brodé, doux sous les pieds, sévère contre le froid.
 🐑|K|Shu de Chitral|Laine foulée au pied en chantant, imperméable aux critiques.
 🎗️|P|Azarband tissé|Le cordon de pantalon le plus soigné du monde, et que personne ne verra.
 ☁️|P|Coton brut de Multan|Un champ qui neige en octobre.
@@ -51,17 +51,17 @@ rayon({
   id: 'tailleur', ic: '✂️', nom: "Tailleur d'Anarkali", ur: 'انارکلی کا درزی', rayon: 'Vêtements et souliers', teinte: 0,
   d: "« Ce sera prêt jeudi. » Quel jeudi ? Le tailleur sourit et reprend son aiguille.",
   objets: `
-👔|N|Shalwar kameez blanc|Repassé à la vapeur, porté comme une bonne nouvelle.
-🧥|N|Sherwani|Le manteau droit des grands discours et des grands mariages.
+@kameez|N|Shalwar kameez blanc|Repassé à la vapeur, porté comme une bonne nouvelle.
+@sherwani|N|Sherwani|Le manteau droit des grands discours et des grands mariages.
 🦺|N|Gilet sans manches|Il transforme n'importe qui en oncle respectable.
-🧢|S|Topi sindhi|Une échancrure devant, des miroirs autour, une fierté dessous.
-🎩|K|Pakol de Chitral|Laine roulée, chaude, inimitable, inclinée selon l'humeur.
-🎓|N|Toque de karakul|Celle que portait le Quaid sur les billets et dans les mémoires.
-👳|P|Turban pagri|Cinq mètres d'étoffe et un art qui s'apprend devant un miroir.
-👳|K|Lungi de Peshawar|Enroulée autour d'un bonnet doré, elle ajoute dix centimètres de noblesse.
-👞|P|Khussa brodées|Ni pied droit ni pied gauche : ce sont les pieds qui s'arrangent.
-👡|K|Peshawari chappal|Deux lanières croisées, une semelle de pneu, l'éternité.
-👡|B|Chawat baloutches|Des sandales tressées pour traverser un pays sans ombre.
+@topi|S|Topi sindhi|Une échancrure devant, des miroirs autour, une fierté dessous.
+@pakol|K|Pakol de Chitral|Laine roulée, chaude, inimitable, inclinée selon l'humeur.
+@karakul|N|Toque de karakul|Celle que portait le Quaid sur les billets et dans les mémoires.
+@turra|P|Turban pagri|Cinq mètres d'étoffe et un art qui s'apprend devant un miroir.
+@turra|K|Lungi de Peshawar|Enroulée autour d'un bonnet doré, elle ajoute dix centimètres de noblesse.
+@khussa|P|Khussa brodées|Ni pied droit ni pied gauche : ce sont les pieds qui s'arrangent.
+@chappal|K|Peshawari chappal|Deux lanières croisées, une semelle de pneu, l'éternité.
+@chappal|B|Chawat baloutches|Des sandales tressées pour traverser un pays sans ombre.
 👗|N|Gharara|Il s'évase au genou et fait place nette autour de lui.
 💃|N|Sharara|Un pas suffit pour qu'il réponde par une vague.
 👰|N|Lehnga de mariée|Douze kilos de rouge et d'or, portés avec le sourire.
@@ -70,11 +70,11 @@ rayon({
 🧵|B|Robe brodée baloutche|Une grande poche devant, assez vaste pour tous les secrets.
 🖤|K|Robe noire kalash|Laine noire, ceinture de couleurs, vallées de fêtes.
 🐚|K|Coiffe kalash à cauris|Des coquillages au cœur des montagnes : demandez à la mer comment.
-👒|G|Coiffe brodée de Hunza|Un jardin au point de croix posé sur la tête.
+@calot|G|Coiffe brodée de Hunza|Un jardin au point de croix posé sur la tête.
 🧥|G|Chogha|Le long manteau de laine que l'on offre aux invités d'honneur.
 🧦|G|Chaussettes jurab|Tricotées au coin du poêle, dépareillées avec amour.
-👘|P|Kurta du Pendjab|Ample, léger, fait pour les bras qui parlent.
-👖|B|Shalwar baloutche aux mille plis|Assez de tissu pour habiller un homme, son cheval et son ombre.
+@kameez|P|Kurta du Pendjab|Ample, léger, fait pour les bras qui parlent.
+@shalwar|B|Shalwar baloutche aux mille plis|Assez de tissu pour habiller un homme, son cheval et son ombre.
 🎒|N|Uniforme d'écolier repassé|Impeccable à huit heures, historique à huit heures dix.`,
   provenances: `
 pour jeudi sans faute|Quel jeudi ? La question est restée sans réponse.
@@ -99,7 +99,7 @@ rayon({
   objets: `
 💍|N|Bague de turquoise|La pierre qu'on dit protectrice, et qui pâlit si l'on ment.
 🔔|N|Jhumka|Des boucles en forme de clochettes : on entend venir le charme.
-⭕|S|Bracelets de verre de Hyderabad|Une douzaine par poignet, une chanson par geste.
+@choori|S|Bracelets de verre de Hyderabad|Une douzaine par poignet, une chanson par geste.
 🌙|N|Maang tikka|Une lune posée à la raie des cheveux.
 🟡|N|Nath|Un anneau d'or et une fine chaîne jusqu'à l'oreille.
 👣|N|Payal|Des chevillières qui trahissent toutes les fuites en cuisine.
@@ -118,8 +118,8 @@ rayon({
 💠|B|Quartz à double pointe|Une goutte de pétrole prisonnière depuis des millions d'années.
 🔵|K|Lapis de Namak Mandi|Le bleu des enluminures, vendu au poids à Peshawar.
 🛡️|B|Broche tasni|Un soleil d'argent qui ferme les robes baloutches.
-🌗|S|Torque hansli|Un croissant d'argent massif, transmis de mère en fille.
-⚪|S|Bracelets blancs du Thar|Du poignet à l'épaule, une colonne de lune.
+@hansli|S|Torque hansli|Un croissant d'argent massif, transmis de mère en fille.
+@choori|S|Bracelets blancs du Thar|Du poignet à l'épaule, une colonne de lune.
 🧿|N|Étui ta'wiz en argent|Une prière pliée dedans, un peu de courage dehors.
 🟠|N|Bague d'aqeeq|La cornaline chaude des doigts qui comptent les jours.`,
   provenances: `
@@ -146,7 +146,7 @@ rayon({
 🏺|P|Vase bleu de Multan|Cobalt et turquoise sur blanc, le désert qui rêve d'eau.
 🟦|P|Carreau kashi|Détaché d'un mur de saint, il continue de refroidir la pièce.
 🏺|S|Poterie de Hala|Brun, jaune, vert, et un vernis qui garde l'empreinte du doigt.
-🍶|N|Surahi|La cruche au long col qui fabrique de l'eau fraîche avec du vent.
+@surahi|N|Surahi|La cruche au long col qui fabrique de l'eau fraîche avec du vent.
 🐪|P|Lampe en peau de chameau|Peinte à Multan, elle éclaire une chambre comme un vitrail.
 🪑|P|Chaise sculptée de Chiniot|On ne sait jamais s'il faut s'asseoir ou applaudir.
 🧰|P|Coffre de Chiniot|Shisham massif, ferrures de laiton, odeur de trousseau.
@@ -156,12 +156,12 @@ rayon({
 🟢|B|Coupe d'onyx de Chagai|Des nuages verts prisonniers de la pierre.
 🎨|K|Boîte laquée de Dera Ismail Khan|Des motifs gravés à travers cinq couches de couleurs.
 🌴|B|Natte de palme|Tressée à l'ombre, déroulée pour la sieste ou l'invité.
-🛏️|N|Charpoy|Quatre pieds, des cordes, et toute la cour pour dormir.
+@charpoy|N|Charpoy|Quatre pieds, des cordes, et toute la cour pour dormir.
 🪑|P|Petit siège peerhi|Bas, large, coloré, conçu pour éplucher et raconter.
 🪞|K|Miroir de Swat en noyer|Le cadre est si beau qu'on oublie de se regarder.
-🏛️|K|Colonne sculptée de Swat|Une forêt de fleurs dressée pour tenir un toit.
+🪵|K|Colonne sculptée de Swat|Une forêt de fleurs dressée pour tenir un toit.
 🐴|P|Cheval en terre cuite|Le jouet que les potiers font avec ce qui reste de la journée.
-🪆|P|Poupée de chiffon|Robe brodée, tresse de laine, regard qui en sait long.
+@gurya|P|Poupée de chiffon|Robe brodée, tresse de laine, regard qui en sait long.
 🖼️|P|Miniature de Lahore|Un éléphant, un prince, douze poils au pinceau.
 🖋️|N|Calligraphie nastaliq|Des lettres suspendues comme des hirondelles sur un fil.
 🧱|P|Fragment de fresque naqqashi|Vases, cyprès, grenades : le paradis en trois pigments.
@@ -190,8 +190,8 @@ rayon({
   d: "Une rue suffit. Une planche, une balle, une voisine qui crie : le stade est complet.",
   objets: `
 🏏|N|Batte en saule|Huilée, tapée, essayée devant l'armoire à glace.
-🔴|P|Balle de cuir rouge|Une couture, six points, et tout l'art de la faire mentir.
-⚪|P|Balle blanche de nuit|Elle brille sous les projecteurs et disparaît au dernier moment.
+@balle|P|Balle de cuir rouge|Une couture, six points, et tout l'art de la faire mentir.
+@balle|P|Balle blanche de nuit|Elle brille sous les projecteurs et disparaît au dernier moment.
 🎾|S|Balle au ruban adhésif|L'invention de Karachi : une balle de tennis qui se prend pour une comète.
 🧤|N|Gants de gardien|Dix doigts bleus sous deux coussins.
 🪵|N|Trois piquets et deux témoins|Le bruit le plus triste ou le plus beau du monde, selon le camp.
@@ -247,7 +247,7 @@ rayon({
 🎯|N|Plateau de carrom|Du talc, un doigt, et la patience d'un tireur d'élite.
 🎲|N|Ludo en carton|Il a détruit plus d'amitiés que la politique.
 ♟️|P|Échiquier de Sultan Khan|Venu d'un village du Pendjab, trois fois champion de Grande-Bretagne.
-🏒|N|Gilli-danda|Deux bouts de bois, une règle qui change à chaque rue.
+@gilli|N|Gilli-danda|Deux bouts de bois, une règle qui change à chaque rue.
 🪨|N|Pithu gol garam|Sept pierres à empiler, une balle à éviter, un genou à désinfecter.
 🔵|N|Poignée de billes|Celle du milieu ne se joue pas, elle se montre.
 🌀|N|Toupie lattu|On la lance, on la cueille, elle finit sa danse dans la paume.
@@ -278,27 +278,27 @@ de l'akhara d'Arham|Il tendait la main au vaincu avant même que la foule n'ait 
 });
 
 rayon({
-  id: 'qawwali', ic: '🪘', nom: 'Veillée de qawwali', ur: 'قوالی کی محفل', rayon: 'Musique', teinte: 4,
+  id: 'qawwali', ic: '@tabla', nom: 'Veillée de qawwali', ur: 'قوالی کی محفل', rayon: 'Musique', teinte: 4,
   d: "Ça commence par un murmure à onze heures du soir. À trois heures, les murs chantent.",
   objets: `
-🪘|N|Tabla|Deux tambours, dix doigts, un alphabet entier : dha, dhin, na.
-🥁|N|Dholak|Le tambour des mariages, frappé avec une bague et une cuillère.
-🥁|P|Dhol|On l'entend du village voisin, qui se met à danser aussi.
+@tabla|N|Tabla|Deux tambours, dix doigts, un alphabet entier : dha, dhin, na.
+@dhol|N|Dholak|Le tambour des mariages, frappé avec une bague et une cuillère.
+@dhol|P|Dhol|On l'entend du village voisin, qui se met à danser aussi.
 🎹|N|Harmonium|Un soufflet, trois octaves, et tout le chagrin du monde bien accordé.
 🪕|K|Rubab|Le lion des instruments, disent les Pachtounes. Il ronronne aussi.
-🎸|N|Sitar|Vingt cordes, dont la moitié ne joue que par sympathie.
+@sitar|N|Sitar|Vingt cordes, dont la moitié ne joue que par sympathie.
 🎻|N|Sarangi|Cent couleurs, dit son nom, et toutes voisines des larmes.
 🎶|N|Bansuri|Un roseau percé de six trous, plein de vent et de bergers.
 🎶|S|Algoza|Deux flûtes jouées d'un seul souffle, une pour l'air, une pour le cœur.
 🏺|S|Borindo|Une boule de terre à quatre trous, vieille comme Mohenjo-daro.
-🪕|S|Damburo|L'instrument de Shah Latif : cinq cordes pour parler à l'infini.
+@sitar|S|Damburo|L'instrument de Shah Latif : cinq cordes pour parler à l'infini.
 🎻|B|Suroz|L'archet du Baloutchistan, qui raconte des épopées à lui seul.
 🎹|B|Benju|Un banjo à touches de machine à écrire, électrique et mélancolique.
 🔗|P|Chimta|Une pince de forgeron devenue percussion, par joie pure.
 🎵|P|Iktara|Une seule corde. Il n'en faut pas plus pour dire une seule chose.
 🎺|N|Shehnai|Sans elle, le mariage n'est pas officiellement commencé.
 🐍|S|Been|La flûte des charmeurs. Le serpent est sourd, il suit le mouvement.
-🌕|N|Daf|Un cercle de peau, le battement le plus ancien.
+@daf|N|Daf|Un cercle de peau, le battement le plus ancien.
 🏺|K|Jarre mangay|Le pot de terre qu'on frappe à Peshawar quand la soirée s'échauffe.
 🎸|S|Guitare de studio de Karachi|Elle a rencontré un rubab, ils ne se quittent plus.
 💿|P|Vinyle de ghazals|Une voix de velours, un craquement, la lampe baissée.
@@ -332,11 +332,11 @@ rayon({
 🎫|N|Billet de la Khyber Mail|De Peshawar à Karachi, tout le pays par la fenêtre.
 🎫|N|Billet du Tezgam|« Tezgam » veut dire rapide. Le contrôleur sourit aussi.
 🎫|N|Billet de la Green Line|Oreiller, repas, climatisation : on ne reconnaît plus les cousins.
-🏮|N|Lanterne de chef de gare|Un œil rouge, un œil vert, une main qui ne tremble pas.
+@lanterne|N|Lanterne de chef de gare|Un œil rouge, un œil vert, une main qui ne tremble pas.
 🚩|N|Drapeaux du garde|Le vert, et mille tonnes se mettent en marche.
 🕰️|P|Horloge de quai|Elle est à l'heure. Ce sont les trains qui ont leurs habitudes.
 🧳|P|Malle de fer peinte|Des roses sur le couvercle, une vie dessous.
-🛏️|N|Rouleau de couchage|Trois sangles, un oreiller, et la nuit n'est plus un problème.
+@rilli|N|Rouleau de couchage|Trois sangles, un oreiller, et la nuit n'est plus un problème.
 🔴|N|Brassard de porteur|Quatre valises sur la tête, un sourire dessous.
 🗺️|N|Carte du North Western Railway|Des lignes fines tracées par des gens qui n'avaient pas le vertige.
 🔔|N|Cloche de départ|Le dernier appel, donc le premier sprint.

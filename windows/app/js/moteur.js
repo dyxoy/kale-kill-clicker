@@ -17,8 +17,8 @@ const CERFS = [
   { id: 'over', ic: '🏏', nom: 'Dernier over', poids: 17, duree: 15, t: 'Clics ×10' },
   { id: 'dawat', ic: '🍛', nom: 'Dawat', poids: 20, duree: 0, t: 'Quatre minutes de production d’un coup' },
   { id: 'eidi', ic: '✉️', nom: 'Eidi', poids: 10, duree: 0, t: 'Un dixième de votre trésor, en billets neufs' },
-  { id: 'convoi', ic: '🚚', nom: 'Convoi', poids: 8, duree: 0, t: 'Huit camions passent, tout est pour vous' },
-  { id: 'qawwali', ic: '🪘', nom: 'Qawwali', poids: 8, duree: 60, t: 'La production monte jusqu’à ×8' },
+  { id: 'convoi', ic: '@truck', nom: 'Convoi', poids: 8, duree: 0, t: 'Huit camions passent, tout est pour vous' },
+  { id: 'qawwali', ic: '@tabla', nom: 'Qawwali', poids: 8, duree: 60, t: 'La production monte jusqu’à ×8' },
   { id: 'soldes', ic: '🧵', nom: 'Soldes d’Anarkali', poids: 8, duree: 45, t: 'Tout à −25 %' },
   { id: 'delestage', ic: '🕯️', nom: 'Délestage', poids: 6, duree: 20, t: 'Plus de courant : clics ×20' },
   { id: 'etoile', ic: '⭐', nom: 'L’étoile du col', poids: 1.5, duree: 20, t: 'Production ×20' }
@@ -27,7 +27,7 @@ const CERFS = [
 /* Les élans : gratuits, à relancer quand ils sont prêts. */
 const ELANS = [
   { id: 'chai', ic: '🫖', nom: 'Tournée de chai', duree: 60, repos: 420, t: 'Production ×2 pendant une minute', ouvre: 10 },
-  { id: 'dhol', ic: '🥁', nom: 'Coup de dhol', duree: 20, repos: 300, t: 'Clics ×5 pendant vingt secondes', ouvre: 30 },
+  { id: 'dhol', ic: '@dhol', nom: 'Coup de dhol', duree: 20, repos: 300, t: 'Clics ×5 pendant vingt secondes', ouvre: 30 },
   { id: 'caravane', ic: '🐪', nom: 'Caravane de nuit', duree: 0, repos: 1200, t: 'Dix minutes de production d’un coup', ouvre: 75 },
   { id: 'toit', ic: '🪁', nom: 'Appel du toit', duree: 0, repos: 900, t: 'Fait venir un cerf-volant d’or', ouvre: 150 }
 ];
@@ -163,7 +163,7 @@ class Partie {
   }
 
   get rps() { return this.base * this._effet('prod'); }
-  /** Valeur d'un clic ordinaire, combo compris : 1 ₨, plus 1 ₨ par objet au musée, plus une part de la production. */
+  /** Valeur d'un clic ordinaire, combo compris : 1 Rs, plus 1 Rs par objet au musée, plus une part de la production. */
   get parClic() {
     return (1 + this.nbObjets + this.h.part * this.rps) * (1 + this.bonusMain) * this.h.clic * this._effet('clic') * this.multCombo;
   }
@@ -283,11 +283,11 @@ class Partie {
     }
   }
 
-  /** Production d'une absence de `s` secondes. */
-  absence(s) {
-    const gain = this.base * s * this.h.absence;
+  /** Production d'une absence de `s` secondes. Un jeu resté ouvert en arrière-plan produit à plein. */
+  absence(s, ouvert = false) {
+    const gain = this.base * s * (ouvert ? Math.max(1, this.h.absence) : this.h.absence);
     if (gain > 0) this.gagner(gain);
-    this.e.absent += s;
+    if (ouvert) this.e.temps += s; else this.e.absent += s;
     return gain;
   }
 

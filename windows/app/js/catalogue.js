@@ -28,12 +28,18 @@ const EFFETS = [
 ];
 const EFFET_BASE = [0, 0, 1, 0, 2];
 
+/** Pictogramme sans sélecteur de variante : c'est la police du jeu qui le dessine, en une seule couleur. */
+/* Les émojis n'ont ni pakol, ni dhol, ni Minar-e-Pakistan : ces signes-là sont dessinés dans outils/pictos.py
+   et rangés dans la police Pictos, à la zone privée, dans cet ordre. Dans les données, on écrit @pakol. */
+const MAISON = 'pakol topi karakul turra calot kameez sherwani shalwar khussa chappal choori hansli gurya surahi samosa jalebi sheermal truck charpoy rilli tapis lanterne gilli balle tabla dhol sitar daf qila faisal minar phare baltit makli khyber quaid horloge gurdwara roi sceau markhor grue talwar billet fanions noori jezail fusil'.split(' ');
+const glyphe = s => (s[0] === '@' ? String.fromCodePoint(0xE000 + MAISON.indexOf(s.slice(1))) : s.replace(/\uFE0F/g, ''));
+
 const ATELIERS = RAYONS.map((r, i) => ({
-  i, id: r.id, ic: r.ic, teinte: r.teinte, ur: r.ur,
+  i, id: r.id, ic: glyphe(r.ic), teinte: r.teinte, ur: r.ur,
   nom: typo(r.nom), rayon: typo(r.rayon), desc: typo(r.d),
   bases: r.objets.trim().split('\n').map(l => {
     const [ic, region, nom, desc] = l.split('|');
-    return { ic, region, nom: typo(nom), desc: typo(desc) };
+    return { ic: glyphe(ic), region, nom: typo(nom), desc: typo(desc) };
   }),
   provs: r.provenances.trim().split('\n').map(l => {
     const [nom, desc] = l.split('|');
@@ -59,7 +65,7 @@ function objet(id) {
 
 function texteEffet(id) {
   const v = '+' + pct(bonusDe(id));
-  return [v + ' ' + ATELIERS[atelierDe(id)].nom, v + ' toute la production', v + ' par clic'][effetDe(id)];
+  return [v + ' pour ' + ATELIERS[atelierDe(id)].nom, v + ' pour toute la production', v + ' par lever'][effetDe(id)];
 }
 
 /* ── L'ordre d'arrivée ──

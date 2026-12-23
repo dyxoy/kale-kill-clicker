@@ -1,7 +1,7 @@
 'use strict';
 /* Écriture des nombres, des durées et typographie française. */
 
-const NBSP = '\u00a0', FINE = '\u202f';
+const NBSP = '\u00a0', FINE = NBSP;
 
 /** Apostrophes et espaces insécables : les données sont tapées au clavier, l'écran mérite mieux. */
 function typo(s) {
@@ -40,7 +40,7 @@ function scientifique(x) {
   let e = Math.floor(Math.log10(x));
   let m = x / Math.pow(10, e);
   if (m >= 9.995) { m = 1; e++; }
-  return virgule(m, 2) + ' × 10' + String(e).replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  return virgule(m, 2) + NBSP + 'e' + e;
 }
 
 /** Nombre entier avec séparateurs de milliers. */

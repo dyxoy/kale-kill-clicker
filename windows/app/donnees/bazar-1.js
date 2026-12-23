@@ -36,7 +36,7 @@ rayon({
 🥕|P|Kanji|Carottes noires fermentées au soleil d'hiver, violet profond, piquant.
 ☕|N|Café fouetté|Battu à la cuillère jusqu'à ce que le bras lâche ou que la mousse tienne.
 🌼|N|Lait au curcuma|Le remède de toutes les mères, contre absolument tout.
-🍶|S|Thadal|Amandes, fenouil et graines de melon : la fraîcheur du Sindh en bouteille.
+@surahi|S|Thadal|Amandes, fenouil et graines de melon : la fraîcheur du Sindh en bouteille.
 🍂|S|Thé Sulemani|Noir, citron, menthe, pour quand le lait manque et que l'amitié reste.`,
   provenances: `
 du dhaba de la GT Road|Le patron connaît par cœur la commande de chaque camionneur.
@@ -65,9 +65,9 @@ rayon({
 🧄|N|Naan à l'ail|Beurre, ail, coriandre, et plus personne ne vous embrasse.
 🥩|P|Keema naan|Farci de viande hachée épicée, il se suffit à lui-même.
 🌰|P|Kulcha au sésame|Épais, moelleux, inséparable des pois chiches du matin.
-🥐|N|Sheermal|Pain safrané, sucré, luisant de lait, venu de Perse et resté pour toujours.
-🥯|S|Taftan|Levé, parfumé à la cardamome, doré comme une assiette de fête.
-🥮|N|Bakarkhani|Feuilletage croustillant qui raconte sa présence à toute la table.
+@sheermal|N|Sheermal|Pain safrané, sucré, luisant de lait, venu de Perse et resté pour toujours.
+@sheermal|S|Taftan|Levé, parfumé à la cardamome, doré comme une assiette de fête.
+@sheermal|N|Bakarkhani|Feuilletage croustillant qui raconte sa présence à toute la table.
 🧈|N|Paratha feuilleté|Du beurre clarifié et de la patience : on compte les couches en silence.
 🥔|P|Aloo paratha|Farci de pommes de terre pimentées, posé sur un nuage de yaourt.
 🌱|P|Paratha au radis blanc|L'hiver du Pendjab, roulé, farci, grillé.
@@ -112,7 +112,7 @@ rayon({
 🎨|N|Plaque peinte à la main|Les chiffres sont exacts, les fleurs sont obligatoires.
 📢|N|Autocollant « Horn do, rasta lo »|Klaxonne et prends le passage : tout le code de la route en quatre mots.
 📻|N|Autoradio à cassettes|Une seule cassette, coincée depuis longtemps, connue de toute la ville.
-👞|N|Petite chaussure porte-bonheur|Pendue sous le pare-chocs, elle éloigne le mauvais œil.
+@khussa|N|Petite chaussure porte-bonheur|Pendue sous le pare-chocs, elle éloigne le mauvais œil.
 🧶|P|Tresse à pompons de rétroviseur|Elle danse à chaque nid-de-poule, donc elle danse beaucoup.
 ⛽|N|Bidon d'essence cabossé|Deux litres de sans-plomb et vingt ans de souvenirs.
 🔧|N|Clé de treize du mécano|La seule clé qui disparaît toujours au bon moment.
@@ -151,8 +151,8 @@ rayon({
   id: 'gawalmandi', ic: '🍢', nom: 'Étal de Gawalmandi', ur: 'گوالمنڈی', rayon: 'Cuisine de rue', teinte: 1,
   d: "Une rue entière qui fume, qui crie les prix et qui sent la coriandre.",
   objets: `
-🥟|N|Samoussa aux pommes de terre|Trois coins, trois bouchées, trois regrets de ne pas en avoir pris quatre.
-🥟|S|Samoussa à la viande|Plus fin, plus croustillant, plus vite disparu.
+@samosa|N|Samoussa aux pommes de terre|Trois coins, trois bouchées, trois regrets de ne pas en avoir pris quatre.
+@samosa|S|Samoussa à la viande|Plus fin, plus croustillant, plus vite disparu.
 🌧️|N|Pakoras|Dès la première goutte de pluie, tout le pays en fait frire.
 🥣|N|Dahi bhalla|Beignets de lentilles noyés dans le yaourt et le tamarin.
 🥗|P|Chana chaat|Pois chiches, oignon, citron, et une poignée de masala qui réveille.
@@ -165,7 +165,7 @@ rayon({
 🍗|P|Chicken tikka|Rouge dehors, tendre dedans, fumant partout.
 🧀|P|Malai boti|Poulet mariné à la crème, pour ceux qui craignent le piment sans l'avouer.
 🔪|S|Kebab bihari|Lanières marinées à l'huile de moutarde, fondantes jusqu'au silence.
-🍡|P|Reshmi kebab|Reshmi veut dire soyeux, et pour une fois la carte ne ment pas.
+🍢|P|Reshmi kebab|Reshmi veut dire soyeux, et pour une fois la carte ne ment pas.
 🧆|N|Shami kebab|Viande et lentilles, toujours une assiette d'avance au congélateur.
 🌽|N|Maïs grillé au citron|Frotté au sel pimenté, mangé en marchant.
 🥜|N|Cacahuètes au sable chaud|L'hiver, elles réchauffent d'abord les mains.
@@ -175,7 +175,7 @@ rayon({
 🥚|N|Œufs durs d'hiver|« Garam andey ! », crié dans la brume de janvier.
 🍳|S|Kata-kat|Haché sur la plaque au rythme des spatules : on l'entend avant de le sentir.
 🍲|S|Soupe de maïs au poulet|Une louche de Karachi un soir de janvier.
-🥨|S|Kachori aux lentilles|Gonflée comme un ballon, éclatée d'un coup de pouce.`,
+🫓|S|Kachori aux lentilles|Gonflée comme un ballon, éclatée d'un coup de pouce.`,
   provenances: `
 de la sortie d'école|Trois pièces au fond d'une poche, et le monde devient juste.
 du chariot de Nadeem|Il ferme à minuit, sauf quand il ferme à quatre heures.
@@ -290,7 +290,7 @@ rayon({
   d: "Une naissance, un examen, une réconciliation : tout passe par cette vitrine.",
   objets: `
 🍮|N|Gulab jamun|Une boule de lait frite, noyée de sirop, avalée les yeux fermés.
-🥨|N|Jalebi|Spirales orange, croquantes, collantes, parfaites avec du lait chaud.
+@jalebi|N|Jalebi|Spirales orange, croquantes, collantes, parfaites avec du lait chaud.
 🍯|P|Sohan halwa de Multan|Un disque ambré, des pistaches, et des dents solides.
 🟩|N|Barfi à la pistache|Le petit carré vert qui annonce les bonnes nouvelles.
 🟠|N|Motichoor ladoo|Mille perles frites, une seule boule, zéro partage spontané.
@@ -332,10 +332,10 @@ de la poche d'Arham|Il en gardait toujours une, pour le premier enfant croisé.`
 });
 
 rayon({
-  id: 'truck', ic: '🚚', nom: 'Atelier de truck art', ur: 'ٹرک آرٹ', rayon: 'Truck art', teinte: 4,
+  id: 'truck', ic: '@truck', nom: 'Atelier de truck art', ur: 'ٹرک آرٹ', rayon: 'Truck art', teinte: 4,
   d: "Un camion nu est un camion triste. Ici, on soigne la tristesse au pinceau.",
   objets: `
-🚚|N|Camion Bedford « Rocket »|Le nez rond, le cœur infatigable, la robe de mariée.
+@truck|N|Camion Bedford « Rocket »|Le nez rond, le cœur infatigable, la robe de mariée.
 👑|N|Taj de cabine|La couronne de bois sculpté qui coiffe le camion comme un palais.
 🦚|N|Paon peint|Un camion sans paon est un camion en cours de peinture.
 🦅|N|Aigle peint|Les ailes ouvertes sur toute la largeur du hayon.
@@ -359,7 +359,7 @@ rayon({
 🧶|N|Pompons de laine|Ils servent à être beaux, et c'est déjà beaucoup de travail.
 🛡️|N|Plaque de métal repoussé|Fleurs et losanges frappés au marteau, un par un.
 🎤|N|Portrait de star au hayon|Le chanteur préféré du chauffeur regarde la route s'éloigner.
-🥿|N|Bavettes de roue peintes|Même la boue mérite un joli cadre.`,
+🎨|N|Bavettes de roue peintes|Même la boue mérite un joli cadre.`,
   provenances: `
 de l'arrêt des camions|On repeint pendant que le thé infuse, on infuse pendant que ça sèche.
 du garage de Pir Wadhai|Odeur de diesel, de laque et de samoussa.

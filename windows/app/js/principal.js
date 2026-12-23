@@ -1,0 +1,169 @@
+'use strict';
+/* Mise en route : lecture de la partie, boucle du temps, événements du moteur, sauvegarde. */
+
+function lireSauvegarde() {
+  try { const t = localStorage.getItem(CLE_SAUVEGARDE); return t ? deserialiser(t) : null; }
+  catch (e) { console.warn('Sauvegarde ignorée :', e.message); return null; }
+}
+let sauvegardeActive = true;
+function sauvegarder() {
+  if (!sauvegardeActive || !jeu) return;
+  jeu.e.vu = Date.now();
+  try { localStorage.setItem(CLE_SAUVEGARDE, serialiser(jeu.e)); } catch (e) { /* stockage plein ou interdit : le code à copier reste possible */ }
+}
+function remplacerPartie(etat) {
+  brancher(new Partie(etat)); sauvegarder(); appliquerOptions();
+  col.allumer(jeu.e.record); col.poserPierres(jeu.e.marques.cairn || 0);
+  VUES.bazar.filtre = { ...FILTRE_VIDE }; majHud(); majEffets(); majPastilles(); aller(vue);
+}
+
+function appliquerOptions() {
+  const o = jeu.e.options;
+  Son.actif = o.son; Son.regler(o.volume); choisirNotation(o.notation);
+  document.body.classList.toggle('calme', !o.effets);
+  col.drapeau.fait = 0;
+}
+
+/* ── ce que le moteur raconte ── */
+function brancher(partie) {
+  jeu = partie;
+  const vif = () => VUES[vue].vif?.();
+  jeu.sur('atelier', ({ i, premier, palier }) => {
+    col.allumer(jeu.e.record);
+    if (premier) { Son.palier(); annoncer({ ic: ATELIERS[i].ic, teinte: ATELIERS[i].teinte, rarete: 1, titre: ATELIERS[i].nom + ' ouvre ses portes', texte: `Une lumière de plus dans la vallée, et ${PAR_ATELIER} objets au bazar.`, action: () => ouvrirAtelier(i) }); }
+    else if (palier) Son.palier(); else Son.achat();
+    if (vue === 'watan') { if (premier) VUES.watan.monter(); vif(); }
+    if (vue === 'bazar' && premier) VUES.bazar.trier();
+  });
+  jeu.sur('objet', ({ id }) => { Son.objet(rareteDe(id)); if (vue === 'bazar') VUES.bazar.trier(); });
+  jeu.sur('objets', ({ ids }) => {
+    Son.objet(ids.reduce((m, id) => Math.max(m, rareteDe(id)), 0));
+    if (vue === 'bazar') VUES.bazar.trier();
+    if (ids.length > 1 && !jeu.h.autoObjets) annoncer({ ic: '🛍', teinte: 4, rarete: 2, titre: `${pluriel(ids.length, 'objet')} de plus`, texte: `Dont ${objet(ids[ids.length - 1]).nom}.` });
+  });
+  jeu.sur('soiree', ({ i }) => { Son.chapitre(); annoncer({ ic: '📖', teinte: 2, rarete: 3, titre: 'Yusuf reprend son récit', texte: typo(SOIREES[i].titre), temps: 8000, action: () => aller('recit', i) }); if (vue === 'recit' && $('.livre')) aller('recit'); });
+  jeu.sur('cerf', ({ type }) => lancerCerf(type));
+  jeu.sur('attrape', ({ type, gain, duree: d }) => {
+    Son.attrape();
+    if (dernierCerf === type) jeu.e.marques.doublon = 1; dernierCerf = type;
+    const c = CERFS[type];
+    annoncer({ ic: c.ic, teinte: 4, rarete: 4, titre: c.nom, texte: gain ? `${c.t} : ${rs(gain)}.` : `${c.t} pendant ${duree(d)}.`, temps: 5200 });
+    majEffets();
+  });
+  jeu.sur('elan', ({ i, gain, duree: d }) => { Son.attrape(); if (ELANS[i].id !== 'toit') annoncer({ ic: ELANS[i].ic, teinte: 3, rarete: 2, titre: ELANS[i].nom, texte: gain ? `${rs(gain)} d’un coup.` : `${ELANS[i].t}.` }); majEffets(); });
+  jeu.sur('noeud', ({ i }) => { Son.objet(4); annoncer({ ic: '⭐', teinte: 1, rarete: 4, titre: NOEUDS[i].nom, texte: NOEUDS[i].texte }); });
+  jeu.sur('releve', ({ gain }) => {
+    Son.releve(); col.allumer(jeu.e.nb); setTimeout(() => col.allumer(jeu.e.record), 2600);
+    ouvrirFiche(`<div class="affiche">${scene('ligne')}</div><div class="corps"><h3>La relève est faite</h3><p>${pluriel(gain, 'étoile')} de plus. Vous voilà ${jeu.grade}. Le drapeau n’a pas touché terre.</p><button class="bouton" id="suite">Lever le drapeau</button></div>`, f => { $('#suite', f).onclick = () => { fermerFiche(); aller('watan'); }; });
+    if (vue === 'releve') aller('releve');
+    sauvegarder();
+  });
+  jeu.sur('lu', () => majPastilles());
+  jeu.sur('succes', liste => { if (muet) return; annoncerSucces(liste); if (vue === 'succes') VUES.succes.bilan(); });
+}
+let muet = false;
+
+function majPastilles() {
+  const e = jeu.e;
+  const neufs = SOIREES.filter((_, i) => jeu.soireeOuverte(i) && !e.lus[i]).length;
+  pastille('recit', neufs ? String(neufs) : null);
+  let n = 0; for (const id of ORDRE_PRIX) { const p = jeu.prixObjet(id); if (p > e.r) break; if (jeu.disponible(id) && ++n > 98) break; }
+  pastille('bazar', n ? (n > 98 ? '99+' : String(n)) : null);
+  const heritage = NOEUDS.some((x, i) => !e.arbre[i] && jeu.noeudOuvert(i) && e.libres >= x.prix), g = jeu.etoilesEnAttente;
+  pastille('releve', heritage || g > Math.max(0, e.etoiles * 0.25) ? '' : null);
+}
+
+/* ── taille du décor ── */
+function tailler() {
+  const s = $('#scene'), W = s.clientWidth, H = s.clientHeight;
+  if (replie()) { Envol.tailler(W, H); return; }
+  if (!W || !H) return;
+  const hudBas = $('.debits').getBoundingClientRect().bottom - s.getBoundingClientRect().top + 6;
+  Envol.tailler(W, H);
+  col.dimensionner(W, H, hudBas, petit.matches ? Math.max(34, H * 0.1) : Math.max(92, Math.min(120, H * 0.12)));
+}
+
+/* ── les secrets du paysage ── */
+function installerPaysage() {
+  $('#scene').addEventListener('click', e => {
+    const s = e.target.closest('[data-secret]')?.dataset.secret; if (!s) return;
+    Son.ouvrir();
+    const r = $('#scene').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (s === 'etoile') { marquer('etoile'); Son.melodie([12, 16, 19, 24], 0.12, 0.1); Envol.petales(x, y, 8); Envol.texte(x, y, 'Sitara La', true); }
+    if (s === 'cairn') { marquer('cairn'); col.poserPierres(jeu.e.marques.cairn); if (Son.pret) Son.frappe('ka', 0.8); Envol.texte(x, y - 10, 'Une pierre de plus', false); }
+    if (s === 'theiere') { marquer('theiere'); if (Son.pret) Son.cloche(2100, 0.06); const n = jeu.e.marques.theiere; Envol.texte(x, y - 20, n === 14 ? 'Quatorze tasses' : n < 14 ? typo("Le thé d'abord") : pluriel(n, 'tasse'), n === 14); }
+  });
+  $('#logo').addEventListener('click', () => { marquer('titre'); Son.ouvrir(); Son.klaxon(); });
+}
+
+/* ── le premier écran ── */
+function accueillir() {
+  ouvrirFiche(`<div class="affiche">${scene('ouverture')}</div><div class="corps"><h3>Il y a un drapeau à lever</h3><p>On dit qu’Arham l’a tenu seul, une nuit entière, au col de l’Étoile. Depuis, il faut quelqu’un pour prendre la corde. Une main après l’autre.</p><button class="bouton" id="debuter">Prendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); setTimeout(() => Son.chapitre(), 80); }; });
+}
+function raconterAbsence(s, gain) {
+  ouvrirFiche(`<div class="affiche">${scene('retour')}</div><div class="corps"><h3>Le thé est encore chaud</h3><p>Pendant ${duree(s)} d’absence, vos ateliers ont rapporté ${rs(gain)}.</p><button class="bouton" id="debuter">Reprendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); }; });
+}
+
+/* ── le temps ── */
+let dernierT = 0, tHud = 0, tVue = 0, tSec = 0, tSauve = 0, tChevre = 45, dernierGeste = performance.now();
+function ecouler(dt) {
+  if (dt > 60) { jeu.absence(dt, true); return; }
+  while (dt > 0) { const p = Math.min(dt, 0.5); jeu.avancer(p); dt -= p; }
+}
+function boucle(ms) {
+  requestAnimationFrame(boucle);
+  const dt = Math.max(0, (ms - dernierT) / 1000); if (!dernierT) { dernierT = ms; return; }
+  dernierT = ms;
+  ecouler(dt);
+  const d = Math.min(dt, 0.1);
+  if (!replie()) col.dessiner(ms / 1000, d, anime());
+  Envol.dessiner(d);
+  if ((tHud += dt) > 0.09) { tHud = 0; majHud(); }
+  if ((tVue += dt) > 0.24) { tVue = 0; if (!document.hidden) { majEffets(); VUES[vue].vif?.(); } }
+  if ((tSec += dt) > 1) {
+    tSec = 0; jeu.verifierSucces(); majPastilles();
+    if (ms - dernierGeste > 300000) jeu.e.marques.silence = 1;
+  }
+  if ((tSauve += dt) > 15) { tSauve = 0; sauvegarder(); }
+  if ((tChevre -= dt) < 0) { tChevre = 90 + Math.random() * 150; sortirChevre(); }
+}
+
+function noterJour() {
+  const d = new Date(), jour = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(), m = jeu.e.marques;
+  if (m.dernierJour !== jour) { m.dernierJour = jour; m.jours = (m.jours || 0) + 1; }
+}
+
+function demarrer(garde) {
+  let etat = null;
+  try { if (garde && garde.partie) etat = deserialiser(garde.partie); } catch (e) { etat = null; }
+  etat ||= lireSauvegarde();
+  const nouvelle = !etat;
+  col = new Col($('#scene'));
+  brancher(new Partie(etat || nouvelEtat()));
+  installerNav(); installerHud(); installerClics(); installerPaysage();
+  appliquerOptions();
+  col.allumees = jeu.e.record; col.pierres = Math.min(7, jeu.e.marques.cairn || 0);
+  noterJour();
+  const s = nouvelle ? 0 : (Date.now() - jeu.e.vu) / 1000;
+  let gain = 0;
+  if (s > 60) { gain = jeu.absence(s); if (s >= 86400) jeu.e.marques.retour = 1; }
+  muet = true; jeu.verifierSucces(); muet = false;                 // rien à annoncer au chargement
+  majHud(); majEffets(); aller('watan'); majPastilles(); tailler();
+  if (nouvelle) accueillir(); else if (gain > 0) raconterAbsence(s, gain);
+  new ResizeObserver(() => { clearTimeout(tailler.t); tailler.t = setTimeout(tailler, 60); }).observe($('#scene'));
+  for (const m of [petit, couche]) m.addEventListener('change', () => { aller(vue); tailler(); });
+  document.fonts?.ready.then(tailler);
+  requestAnimationFrame(boucle);
+
+  for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { dernierGeste = performance.now(); }, { passive: true });
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || fiche.open) return;
+    const id = Object.keys(ICONES)[+e.key - 1]; if (id) aller(id);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sauvegarder(); else noterJour(); });
+  addEventListener('pagehide', sauvegarder);
+  addEventListener('beforeunload', sauvegarder);
+  addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
+  window.claude?.hot?.snapshot?.(() => ({ partie: serialiser(jeu.e) }));
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(demarrer); else demarrer(window.claude?.hot?.data);

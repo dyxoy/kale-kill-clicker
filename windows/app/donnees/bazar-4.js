@@ -48,23 +48,23 @@ du col d'Arham|À quatre mille deux cents mètres, le vent ne l'a jamais fait re
 });
 
 rayon({
-  id: 'qissa', ic: '🏮', nom: 'Bazar de Qissa Khwani', ur: 'قصہ خوانی بازار', rayon: 'Trésors du Khyber', teinte: 0,
+  id: 'qissa', ic: '@lanterne', nom: 'Bazar de Qissa Khwani', ur: 'قصہ خوانی بازار', rayon: 'Trésors du Khyber', teinte: 0,
   d: "Le bazar des conteurs. On vient pour une théière, on repart avec un royaume.",
   objets: `
 🫖|K|Théière Gardner|Porcelaine russe à médaillons, arrivée par la passe avec les caravanes.
 🥣|K|Bols à kahwa dépareillés|Six bols, six histoires, aucun n'a de jumeau.
 🗡️|K|Dague pesh-kabz|Une lame droite comme une parole donnée.
-⚔️|K|Talwar au pommeau d'argent|Une courbe élégante, de préférence au fourreau.
-🎯|K|Jezail à crosse courbe|Le long fusil des crêtes, nacre sur la crosse, rouille au cœur.
+@talwar|K|Talwar au pommeau d'argent|Une courbe élégante, de préférence au fourreau.
+@jezail|K|Jezail à crosse courbe|Le long fusil des crêtes, nacre sur la crosse, rouille au cœur.
 🥜|K|Mélange de fruits secs|Amandes, mûres, noix, pois grillés : la monnaie des longues soirées.
 🍇|K|Raisins verts séchés à l'ombre|Le vent de Kaboul fait tout le travail.
-🧶|K|Tapis turkmène du bazar|Rouge profond, octogones en marche, sable dans la trame.
-💃|K|Sabre de danse khattak|Trois sabres, un danseur, et le cercle qui recule d'un pas.
-🥁|K|Tambour de l'attan|Il accélère. Ceux qui dansent aussi. Ceux qui regardent aussi.
+@tapis|K|Tapis turkmène du bazar|Rouge profond, octogones en marche, sable dans la trame.
+@talwar|K|Sabre de danse khattak|Trois sabres, un danseur, et le cercle qui recule d'un pas.
+@dhol|K|Tambour de l'attan|Il accélère. Ceux qui dansent aussi. Ceux qui regardent aussi.
 🛋️|K|Coussin de hujra|La maison des invités, où l'on n'a jamais demandé « jusqu'à quand ? ».
 🧿|K|Boîte à khôl|Un trait sous l'œil contre le soleil, la poussière et la timidité.
 📖|K|Recueil de landays|Deux vers, vingt-deux syllabes, et l'amour en danger de mort.
-🏮|K|Lanterne de conteur|Quand il la baisse, c'est que le héros est en difficulté.
+@lanterne|K|Lanterne de conteur|Quand il la baisse, c'est que le héros est en difficulté.
 🐦|K|Cage à perdrix en osier|Un petit palais rond, un chant à cinq heures.
 🧥|K|Pustin brodé|Le manteau de mouton retourné, laine dedans, fierté dehors.
 🧣|K|Châle sharai|Épais comme une porte, il en a déjà fait office.
@@ -73,7 +73,7 @@ rayon({
 🧱|K|Gur aux noix de Charsadda|Une bouchée brune qui tient jusqu'au col suivant.
 🪶|K|Plume de faucon|Gardée dans un livre, à la page du départ.
 🗝️|K|Clé du caravansérail|Cent chambres, une porte, un gardien qui dort dessus.
-🥁|K|Zerbaghali|Un tambour en forme de gobelet, une voix en forme de pluie.
+🪘|K|Zerbaghali|Un tambour en forme de gobelet, une voix en forme de pluie.
 🐪|K|Cloche de caravane|La dernière du convoi, celle qui dit que personne n'est perdu.
 🏹|K|Arc de mukha|À Swabi, on tire encore sur une cible grande comme une pièce.`,
   provenances: `
@@ -104,16 +104,16 @@ rayon({
 🖐️|N|Cône de henné|Une nuit d'attente, une semaine de fierté orange.
 ✉️|N|Enveloppe d'eidi|Des billets neufs qui craquent, comptés trois fois avant midi.
 🌙|N|Lanterne de Ramadan|Elle attend le croissant avec les enfants sur le toit.
-🥁|N|Dholki de mehndi|Les cousines chantent faux, très fort, et c'est magnifique.
+@dhol|N|Dholki de mehndi|Les cousines chantent faux, très fort, et c'est magnifique.
 🌸|N|Sehra de fleurs|Un rideau de roses sur le visage du marié, qui trébuche.
-💵|N|Guirlande de billets|Un collier qui bruisse et que les oncles recomptent des yeux.
+@billet|N|Guirlande de billets|Un collier qui bruisse et que les oncles recomptent des yeux.
 🎺|N|Cuivres de la baraat|Vestes à galons, une seule chanson, volume maximum.
 🐎|N|Cheval blanc du marié|Le seul invité qui reste calme.
-👞|N|Chaussure cachée du marié|Volée par les belles-sœurs, rendue contre rançon.
+@khussa|N|Chaussure cachée du marié|Volée par les belles-sœurs, rendue contre rançon.
 🥛|N|Verre de doodh pilai|Du lait aux pistaches facturé au prix du pétrole.
 🎇|N|Cierges magiques phuljhari|On écrit son nom dans la nuit, il reste deux secondes.
 🪔|P|Lampe de Mela Chiraghan|La fête des lumières de Lahore, au printemps, autour d'un saint et de son ami.
-🎏|N|Guirlande de fanions du 14 août|Toute la rue en vert et blanc, tendue la veille à minuit.
+@fanions|N|Guirlande de fanions du 14 août|Toute la rue en vert et blanc, tendue la veille à minuit.
 📛|N|Badge du 14 août|Épinglé sur l'uniforme, puis gardé dans une boîte à trésors.
 📯|N|Trompette en plastique du 14 août|Un seul son, une seule nuit, aucun regret.
 🎨|N|Maquillage vert et blanc|Un croissant sur la joue gauche, une étoile sur la droite.
@@ -164,7 +164,7 @@ rayon({
 💨|S|Pale d'éolienne de Jhimpir|Le vent du Sindh sait maintenant faire du thé.
 🪵|P|Takhti d'écolier|Une planche, de l'argile, un roseau : la première page de tout le monde.
 🫙|N|Encrier et calame|Une tache sur l'uniforme, une médaille de guerre.
-🔠|N|Planche du Noori Nastaliq|1981 : l'ordinateur apprend enfin à écrire penché.
+@noori|N|Planche du Noori Nastaliq|1981 : l'ordinateur apprend enfin à écrire penché.
 🛩️|P|Maquette de l'avion Mushshak|Petit, robuste, patient avec les débutants.
 🧊|N|Glacière de vaccinatrice|Deux gouttes par enfant, porte après porte, jusqu'au dernier village.
 🩺|P|Stéthoscope de médecin de campagne|Il a entendu battre une vallée entière.`,
@@ -192,7 +192,7 @@ rayon({
 🚩|N|Drapeau cousu main|Une bande blanche pour les minorités, un champ vert, un croissant, une étoile.
 🎖️|N|Insigne au croissant|Un demi-gramme de laiton qui fait tenir le dos droit.
 🥾|P|Bottes de parade|Elles montent à hauteur de front et redescendent comme le tonnerre.
-🎩|P|Coiffe à éventail des Rangers|Noire, amidonnée, et visible depuis l'autre pays.
+@turra|P|Coiffe à éventail des Rangers|Noire, amidonnée, et visible depuis l'autre pays.
 🎺|N|Clairon du soir|Trois notes, et vingt mille personnes se taisent.
 🎼|N|Partition du Qaumi Tarana|La musique fut écrite d'abord, les mots mirent presque trois ans à la mériter.
 📜|P|Fac-similé de la résolution de Lahore|Mars 1940, un parc, une foule, une phrase qui change la carte.
@@ -201,7 +201,7 @@ rayon({
 🖼️|S|Portrait de Fatima Jinnah|« La mère de la nation », dentiste, sœur, et candidate à soixante et onze ans.
 📮|N|Premier timbre de 1948|« Pakistan Zindabad », et une date de naissance dans le coin.
 🪙|N|Pièce d'une roupie de 1948|Un croissant tout neuf, encore tourné du mauvais côté.
-💵|N|Billet vert de dix roupies|Froissé, plié, passé par toutes les poches du pays.
+@billet|N|Billet vert de dix roupies|Froissé, plié, passé par toutes les poches du pays.
 🛂|N|Passeport vert|Un petit livre qui a rêvé de plus de pages.
 🗳️|N|Urne de 1970|La première fois que chacun a compté pour un.
 📻|P|Annonce de minuit|14 août 1947, Lahore : « Ici Radio Pakistan », et des millions de gens pleurent.
@@ -232,13 +232,13 @@ en souvenir d'Arham|On n'a rien gravé dessus. Chacun sait pour qui.`
 });
 
 rayon({
-  id: 'memorial', ic: '⚔️', nom: "Mémorial d'Arham", ur: 'یادگارِ ارحم', rayon: "Reliques d'Arham", teinte: 4,
+  id: 'memorial', ic: '@talwar', nom: "Mémorial d'Arham", ur: 'یادگارِ ارحم', rayon: "Reliques d'Arham", teinte: 4,
   d: "Quatorze musées possèdent l'original. Aucun ne ment tout à fait.",
   objets: `
-⚔️|N|Sabre Rehmat|Forgé avec un soc, des rails et des ciseaux de sage-femme. Son nom veut dire miséricorde.
+@talwar|N|Sabre Rehmat|Forgé avec un soc, des rails et des ciseaux de sage-femme. Son nom veut dire miséricorde.
 🧣|N|Châle de laine brune|Tissé par sa mère, troué par la guerre, reprisé par Zaynab.
 💚|N|Dupatta verte de Zaynab|Elle y découpa un drapeau, une nuit, sous une tente.
-🔫|N|Fusil au canon tordu|Il le plia sur son genou plutôt que de tirer sur des marins.
+@fusil|N|Fusil au canon tordu|Il le plia sur son genou plutôt que de tirer sur des marins.
 🥾|N|Bottes trouées|Trois paires usées en une seule guerre, une jambe toujours plus lourde que l'autre.
 🫖|N|Théière cabossée|Elle a servi les deux camps, parfois la même nuit.
 📓|N|Carnet de campagne|Peu de batailles, beaucoup de noms : ceux qu'il fallait ramener.

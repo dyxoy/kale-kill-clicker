@@ -5,7 +5,7 @@
 
 const FAMILLES = [
   { id: 'grades', ic: '🔑', nom: 'Maîtres d’atelier', t: 'Agrandir chaque atelier' },
-  { id: 'tresors', ic: '💰', nom: 'Trésors d’atelier', t: 'Faire produire chaque atelier' },
+  { id: 'tresors', ic: '🪙', nom: 'Trésors d’atelier', t: 'Faire produire chaque atelier' },
   { id: 'alliances', ic: '🤝', nom: 'Alliances', t: 'Faire grandir deux ateliers ensemble' },
   { id: 'series', ic: '🗃️', nom: 'Séries', t: 'Réunir les 14 provenances d’un même objet' },
   { id: 'provenances', ic: '📍', nom: 'Provenances', t: 'Réunir les 25 objets d’une même provenance' },
@@ -45,7 +45,7 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
 
   const tresors = mots(MOTS_TRESORS);
   tous(i => serie('tresors', echelle(50, Math.log10(PRIX_ATELIERS[i]) + 1, TRESORS_FINALS[i]), k => `${tresors[k]} ${de(i)}`,
-    n => `Produire ${fmt(n)} ₨ avec ${ATELIERS[i].nom}`, j => j.e.prod[i], { ic: ATELIERS[i].ic }));
+    n => `Produire ${fmt(n)} Rs avec ${ATELIERS[i].nom}`, j => j.e.prod[i], { ic: ATELIERS[i].ic }));
 
   const alliances = mots(MOTS_ALLIANCES), seuilsAlliances = paliers(MOTS_ALLIANCES);
   duos((a, b) => serie('alliances', seuilsAlliances, k => `${court(a)} et ${court(b)}, ${alliances[k]}`,
@@ -98,19 +98,19 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     let somme = 0, premier = Infinity;
     for (let k = 0; k < PAR_ATELIER; k++) { const p = PRIX[i * PAR_ATELIER + k]; somme += p; premier = Math.min(premier, p); }
     serie('depenses', echelle(20, Math.log10(premier) + 0.7, Math.log10(somme * 0.5)), k => `${ATELIERS[i].rayon}, ${depenses[k]}`,
-      n => `Dépenser ${fmt(n)} ₨ dans le rayon ${ATELIERS[i].rayon}`, j => j.e.dep[i], { ic: ATELIERS[i].ic });
+      n => `Dépenser ${fmt(n)} Rs dans le rayon ${ATELIERS[i].rayon}`, j => j.e.dep[i], { ic: ATELIERS[i].ic });
   });
 
   /* ── fortune et mains ── */
   const fortune = mots(MOTS_FORTUNE), allure = mots(MOTS_ALLURE), mains = mots(MOTS_MAINS);
-  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE), k => `De quoi s’offrir${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} ₨ en tout`, j => j.e.total, { ic: '👑' });
-  serie('fortune', echelle(50, 0.7, FORTUNE_FINALE - 5.5), k => `Allure${NBSP}: ${allure[k]}`, n => `Produire ${fmt(n)} ₨ par seconde`, j => j.e.meilleurDebit, { ic: '💨' });
-  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE - 1.5), k => `À la force du poignet${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} ₨ en cliquant`, j => j.e.parMain, { ic: '💪' });
+  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE), k => `De quoi s’offrir${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} Rs en tout`, j => j.e.total, { ic: '👑' });
+  serie('fortune', echelle(50, 0.7, FORTUNE_FINALE - 5.5), k => `Allure${NBSP}: ${allure[k]}`, n => `Produire ${fmt(n)} Rs par seconde`, j => j.e.meilleurDebit, { ic: '💨' });
+  serie('fortune', echelle(100, 1.3, FORTUNE_FINALE - 1.5), k => `À la force du poignet${NBSP}: ${fortune[k]}`, n => `Gagner ${fmt(n)} Rs en cliquant`, j => j.e.parMain, { ic: '💪' });
   serie('mains', [1, 10, 25, 50, 100, 175, 250, 350, 500, 650, 800, 1000, 1250, 1500, 1800, 2150, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000, 9000, 10000, 11500, 13000, 15000, 17000, 19000, 21500, 24000, 27000, 30000, 33000, 36000, 40000, 44000, 48000, 52000, 56000, 60000, 65000, 70000, 75000, 80000, 86000, 92000, 100000, 108000, 116000, 125000, 135000, 145000, 157000, 170000, 185000, 200000],
     k => `Main ${mains[k]}`, n => `Lever le drapeau ${n === 1 ? 'une fois' : entier(n) + ' fois'}`, j => j.e.clics, { ic: '✋' });
-  serie('mains', echelle(60, 0.3, FORTUNE_FINALE - 6.5), k => `Poigne ${mains[k]}`, n => `Gagner ${fmt(n)} ₨ en un seul clic`, j => j.e.meilleurClic, { ic: '👊' });
+  serie('mains', echelle(60, 0.3, FORTUNE_FINALE - 6.5), k => `Poigne ${mains[k]}`, n => `Gagner ${fmt(n)} Rs en un seul clic`, j => j.e.meilleurClic, { ic: '👊' });
   serie('mains', [10, 25, 40, 75, 100, 150, 200, 300, 400, 500], k => `Rythme${NBSP}: ${['dadra', 'rupak', 'keherwa', 'jhaptal', 'ektal', 'dhamar', 'deepchandi', 'teental', 'savari', 'laggi'][k]}`,
-    n => `Enchaîner ${n} clics sans ralentir`, j => j.e.comboMax, { ic: '🥁' });
+    n => `Enchaîner ${n} clics sans ralentir`, j => j.e.comboMax, { ic: '@dhol' });
   const maitres = [1, 5, 10, 25, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 6500, 8000, 9000, 10000];
   serie('mains', maitres, k => (k ? `${entier(maitres[k])} coups de maître` : 'Premier coup de maître'), () => `Réussir des coups de maître (branche La forge, dans l’Héritage)`, j => j.e.maitres, { ic: '🔨' });
 
@@ -125,7 +125,7 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
   /* ── garde ── */
   const heures = [1 / 6, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 30, 33, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100];
   const hh = h => (h < 1 ? Math.round(h * 60) + NBSP + 'minutes' : h + NBSP + (h === 1 ? 'heure' : 'heures'));
-  serie('garde', heures.map(h => h * 3600), k => `Garde de ${hh(heures[k])}`, n => `Tenir la garde ${duree(n)}, jeu ouvert`, j => j.e.temps, { ic: '🌙' });
+  serie('garde', heures.map(h => h * 3600), k => `Garde de ${hh(heures[k])}`, n => `Tenir la garde ${duree(n)}, jeu ouvert`, j => j.e.temps, { ic: '🌙', temps: true });
   const releves = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 30, 32, 35, 38, 41, 44, 47, 50];
   serie('garde', releves, k => (k ? `${releves[k]}e relève de la garde` : 'Première relève de la garde'), n => `Passer ${n === 1 ? 'une relève' : n + ' relèves'}`, j => j.e.releves, { ic: '🎖️' });
   const ciels = [1, 2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1600, 1800, 2000, 2300, 2600, 3000, 3400, 3800, 4300, 4800, 5400, 6000, 6700, 7500];
@@ -136,7 +136,7 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
   serie('grades', somme, k => `${entier(somme[k])} ateliers ouverts`, n => `Posséder ${entier(n)} ateliers, tous métiers confondus`, j => j.e.record.reduce((s, n) => s + n, 0), { ic: '🔑' });
 
   const veilles = [1, 3, 6, 12, 24, 36, 48, 72, 96, 120, 168, 240, 336, 500];
-  serie('garde', veilles.map(h => h * 3600), k => `Le pays travaille sans vous, ${veilles[k]}${NBSP}h`, n => `Cumuler ${duree(n)} d’absence`, j => j.e.absent, { ic: '😴' });
+  serie('garde', veilles.map(h => h * 3600), k => `Le pays travaille sans vous, ${veilles[k]}${NBSP}h`, n => `Cumuler ${duree(n)} d’absence`, j => j.e.absent, { ic: '😴', temps: true });
 
   /* ── chronique et héritage ── */
   SOIREES.forEach((c, x) => serie('chronique', [1], () => `Soir ${x + 1}${NBSP}: ${typo(c.titre)}`, () => `Lire le chapitre ${x + 1} de la Chronique`, j => j.e.lus[x], { ic: '📖' }));
@@ -172,7 +172,7 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     ['🎁', 'Cent, et un pour le porte-bonheur', 'Un nombre de confiseries', 'Posséder 101 confiseries : au mariage, on donne toujours un de plus', j => j.e.record[6] >= 101],
     ['🏔️', 'Huit mille six cent onze', 'Un nombre d’objets', 'Réunir 8 611 objets, l’altitude du K2', j => j.nbObjets >= 8611],
     ['📖', 'La trentième clé', 'Un nombre d’objets', 'Réunir 1 947 objets', j => j.nbObjets >= 1947],
-    ['⚔️', 'L’unique', 'Un objet', 'Posséder le sabre Rehmat d’Arham, l’unique', j => j.e.objets[SABRE + 13]],
+    ['@talwar', 'L’unique', 'Un objet', 'Posséder le sabre Rehmat d’Arham, l’unique', j => j.e.objets[SABRE + 13]],
     ['🗡️', 'Quatorze originaux', 'Des objets', 'Posséder les quatorze sabres Rehmat', j => j.parBase[29 * NB_BASES] === 14],
     ['🧤', 'La paire', 'Des objets', 'Posséder le gant dépareillé d’Arham, et celui de la collection Harnam Singh', j => { const g = SABRE + 15 * 14; return j.e.objets[g + 13] && j.e.objets[g + 10]; }],
     ['🛺', 'Un de chaque', 'Des objets', 'Avoir au moins un objet dans chacun des 30 rayons', j => j.parAtelier.every(n => n > 0)],

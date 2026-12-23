@@ -33,7 +33,7 @@ const HERITAGE = [
     { nom: 'Les onze chapeaux', e: { garde: 3 }, t: "La sentinelle fait trois levers de plus par seconde." },
     { nom: "La météo d'en face", e: { absence: 0.5 }, t: "En votre absence, 150 % de la production." },
     { nom: "L'armée d'un seul homme", e: { garde: 6 }, t: "La sentinelle fait six levers de plus par seconde." } ] },
-  { id: 'lanternes', ic: '🏮', nom: 'Les cinq lanternes', livre: 'Le pilier', noeuds: [
+  { id: 'lanternes', ic: '@lanterne', nom: 'Les cinq lanternes', livre: 'Le pilier', noeuds: [
     { nom: 'Le vent du sud', e: { vent: 1.2 }, t: "Les cerfs-volants d'or passent 20 % plus souvent." },
     { nom: 'La mèche longue', e: { dureeEffets: 1.5 }, t: "Leurs effets durent 50 % plus longtemps." },
     { nom: "Le nœud d'Arham", e: { cadeaux: 1.5 }, t: "Leurs cadeaux valent 50 % de plus." },

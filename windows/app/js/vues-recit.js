@@ -1,0 +1,144 @@
+'use strict';
+/* Récit (la Chronique d'Arham), Relève (l'héritage), Plus (chiffres, réglages, sauvegarde). */
+
+/* ═══ Récit ═══ */
+let luesIci = 0; // chapitres lus depuis l'ouverture du jeu
+VUES.recit = {
+  titre: 'La Chronique', ur: 'داستان', court: 'Récit', onglet: 'chapitres',
+  rendre(zone, outils, i) {
+    if (i !== undefined) return this.lecture(zone, outils, i);
+    if (petit.matches) { ecrire($('#titre'), 'Récit'); ecrire($('#titre-ur'), ''); }
+    outils.innerHTML = `<div class="choix">${[['chapitres', 'Chapitres'], ['gens', 'Personnages'], ['reperes', 'Repères']].map(([k, t]) => `<button data-o="${k}"${k === this.onglet ? ' class="ici"' : ''}>${t}</button>`).join('')}</div>`;
+    outils.onclick = e => { const b = e.target.closest('[data-o]'); if (b) { this.onglet = b.dataset.o; aller('recit'); } };
+    zone.innerHTML = this[this.onglet]();
+    zone.onclick = e => {
+      const c = e.target.closest('[data-chapitre]'); if (c) return aller('recit', +c.dataset.chapitre);
+      if (e.target.closest('#tout-lire')) { jeu.e.toutLire = !jeu.e.toutLire; jeu._ouvertes = jeu.soireesOuvertes; aller('recit'); }
+    };
+    /* les illustrations se dessinent quand elles arrivent à l'écran */
+    this.oeil?.disconnect();
+    this.oeil = new IntersectionObserver(vus => vus.forEach(x => { if (x.isIntersecting) { this.oeil.unobserve(x.target); x.target.innerHTML = scene(x.target.dataset.scene); } }), { root: zone, rootMargin: '300px' });
+    $$('.vignette[data-scene]', zone).forEach(v => this.oeil.observe(v));
+  },
+  chapitres() {
+    let i = 0;
+    const lus = jeu.e.lus.reduce((a, b) => a + b, 0);
+    return `<p class="note">Arham est un personnage de fiction. Les dates, les lieux et les grands événements autour de lui sont réels, et la rubrique Repères sépare le vrai de l’inventé.</p>
+      <div class="reglage" style="margin-bottom:18px"><span>Tout lire maintenant<small>Sinon, un chapitre s’ouvre chaque fois que votre musée grandit. ${lus} sur ${SOIREES.length} lus, ${pct(lus * 0.05)} de production en plus.</small></span><button class="bascule" id="tout-lire" role="switch" aria-checked="${jeu.e.toutLire}" aria-label="Tout lire maintenant"></button></div>` +
+      LIVRES.map((l, n) => `<section class="livre"><h3>${typo(l.titre)}</h3><p>Livre ${n + 1}, ${typo(l.periode)}</p><div class="chapitres">${l.chapitres.map(c => {
+        const k = i++, ouvert = jeu.soireeOuverte(k);
+        return ouvert ? `<button class="chapitre" data-chapitre="${k}"><div class="vignette" data-scene="${c.scene}"></div><div class="legende"><h4>${typo(c.titre)}</h4><small>${typo(c.date)}</small></div>${jeu.e.lus[k] ? '' : '<span class="neuf">À lire</span>'}</button>`
+          : `<div class="chapitre close"><div class="vignette">S’ouvre à ${pluriel(SEUILS_SOIREES[k], 'objet')} au musée</div><div class="legende"><h4>${typo(c.titre)}</h4><small>${typo(c.date)}</small></div></div>`;
+      }).join('')}</div></section>`).join('');
+  },
+  gens: () => `<div class="fiches" style="margin-top:6px">${PERSONNAGES.map(([n, t, v]) => `<article><h4>${typo(n)}</h4><p>${typo(t)}</p><small style="font-weight:700;color:var(--doux)">Personnage ${v}</small></article>`).join('')}</div>`,
+  reperes: () => `<p class="note">Ce qui suit est vrai, à la connaissance des auteurs. Le reste de la Chronique, Arham, ses proches, ses combats et le col de Sitara La, est inventé.</p><div class="fiches">${REPERES.map(([d, t]) => `<article><p class="date">${typo(d)}</p><p>${typo(t)}</p></article>`).join('')}</div>`,
+
+  lecture(zone, outils, i) {
+    const c = SOIREES[i], fin = i === SOIREES.length - 1;
+    ecrire($('#titre'), petit.matches ? 'Chapitre ' + (i + 1) : `Livre ${c.livre + 1}, chapitre ${i + 1}`); ecrire($('#titre-ur'), '');
+    zone.className = 'uni';
+    outils.innerHTML = '<button class="bouton clair" id="sommaire">Tous les chapitres</button>';
+    $('#sommaire').onclick = () => aller('recit');
+    const paragraphes = c.texte.trim().split(/\n\s*\n/).map(p => `<p>${typo(p.replace(/\s*\n\s*/g, ' '))}</p>`).join('');
+    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
+      <p class="merci" id="merci"></p><div class="suite">${i ? '<button class="bouton creux" data-aller="-1">Chapitre précédent</button>' : '<span></span>'}${fin ? '' : '<button class="bouton" data-aller="1">Chapitre suivant</button>'}</div></article>`;
+    zone.onclick = e => {
+      const b = e.target.closest('[data-aller]'); if (!b) return;
+      if (b.dataset.aller === '1') this.finir(i);
+      const j = i + +b.dataset.aller;
+      if (jeu.soireeOuverte(j)) aller('recit', j);
+      else annoncer({ ic: '📖', teinte: 2, titre: 'Yusuf souffle sur son thé', texte: `La suite s’ouvre à ${pluriel(SEUILS_SOIREES[j], 'objet')} au musée. Ou touchez « Tout lire maintenant ».`.replace('« ', '«' + NBSP).replace(' »', NBSP + '»') });
+    };
+    this.oeil?.disconnect();
+    this.oeil = new IntersectionObserver(([x]) => { if (x.isIntersecting) this.finir(i); }, { root: zone, threshold: 0.6 });
+    setTimeout(() => { const m = $('#merci'); if (m) this.oeil.observe(m); }, 1200);
+  },
+  finir(i) {
+    if (jeu.lire(i)) {
+      luesIci++; const h = new Date().getHours();
+      if (h >= 22 || h < 4) jeu.e.marques.lectureTard = 1;
+      if (luesIci >= 10) jeu.e.marques.lectureLongue = 1;
+      Son.cloche(980, 0.08);
+    }
+    const m = $('#merci'); if (m) ecrire(m, `Chapitre lu, production +5${NBSP}%, pour toujours.`);
+  },
+  quitter() { this.oeil?.disconnect(); $('#vue').onclick = null; }
+};
+
+/* ═══ Relève ═══ */
+VUES.releve = {
+  titre: 'La Relève', ur: 'وراثت', court: 'Relève',
+  rendre(zone, outils) {
+    outils.innerHTML = '<p id="libres"></p>';
+    const e = jeu.e;
+    zone.innerHTML = `<div class="passage"><div><h3>Passer la main</h3><p>Une autre main prend la corde. Vos roupies et vos ateliers repartent de zéro. Votre musée, vos succès, vos lectures et votre héritage restent.</p></div><div class="gros"><span id="gain"></span><small id="gain-t"></small></div><div class="jauge"><i></i></div><button class="bouton" id="passer"></button></div>
+      <h3 style="font-size:25px;margin-bottom:4px">L’héritage d’Arham</h3><p style="color:var(--doux);font-weight:600;margin-bottom:12px">Chaque étoile rapporte 2 % de production, même dépensée. Dépensez-les ici pour des dons qui restent.</p>
+      <div class="branches">${HERITAGE.map((b, i) => `<section class="branche"><h3>${picto(glyphe(b.ic))}${typo(b.nom)}</h3>${b.noeuds.map((n, j) => { const k = i * 6 + j, x = NOEUDS[k]; return `<button class="noeud" data-n="${k}"><i>${glyphe('⭐')}</i><div><b>${x.nom}</b><span>${x.texte}</span></div><em></em></button>`; }).join('')}</section>`).join('')}</div>
+      <h3 style="font-size:25px;margin:24px 0 2px">Grades</h3><p style="color:var(--doux);font-weight:600">${pluriel(e.releves, 'relève')}. Le dernier grade, Pilier, demande cinquante relèves.</p>
+      <div class="echelle">${GRADES.map(([n, t]) => `<span class="${t === jeu.grade ? 'ici' : e.releves >= n ? 'eu' : ''}">${t}</span>`).join('')}</div>`;
+    $('.branches', zone).onclick = ev => { const b = ev.target.closest('.noeud'); if (b && jeu.acheterNoeud(+b.dataset.n)) this.vif(); };
+    $('#passer').onclick = () => {
+      const g = jeu.etoilesEnAttente; if (!g) return;
+      confirmer('Passer la relève ?', `Vous recevez ${pluriel(g, 'étoile')}. Vos roupies et vos ateliers repartent de zéro, tout le reste demeure.`, 'Passer la main', () => {
+        const ecart = jeu.e.temps - (this.derniere ?? -1e9); this.derniere = jeu.e.temps;
+        if (ecart < 300) jeu.e.marques.releveVite = 1;
+        jeu.relever();
+      }, false);
+    };
+  },
+  vif() {
+    const e = jeu.e, g = jeu.etoilesEnAttente, zone = $('#vue');
+    ecrire($('#libres'), pluriel(e.libres, 'étoile') + ' à dépenser');
+    const suivante = Math.max(1, e.etoiles + g + 1), a = Partie.totalPour(suivante - 1), b = Partie.totalPour(suivante);
+    ecrire($('#gain'), entier(g)); ecrire($('#gain-t'), g < 2 ? 'étoile à recevoir' : 'étoiles à recevoir');
+    $('.passage .jauge', zone).style.setProperty('--part', Math.max(0, Math.min(1, suivante === 1 ? Math.log10(1 + e.total) / 9 : (e.total - a) / (b - a))));
+    const p = $('#passer'); p.disabled = !g;
+    ecrire(p, g ? `Passer la main et recevoir ${pluriel(g, 'étoile')}` : `Prochaine étoile à ${rs(b)} gagnées en tout`);
+    $$('.noeud', zone).forEach(n => { const k = +n.dataset.n, pris = !!e.arbre[k], libre = !pris && jeu.noeudOuvert(k) && e.libres >= NOEUDS[k].prix; n.classList.toggle('pris', pris); n.classList.toggle('libre', libre); n.disabled = !libre; ecrire(n.lastElementChild, pris ? '' : pluriel(NOEUDS[k].prix, 'étoile')); });
+  }
+};
+
+/* ═══ Plus ═══ */
+VUES.plus = {
+  titre: 'Plus', ur: 'مزید', court: 'Plus',
+  rendre(zone) {
+    const o = jeu.e.options, bascule = (cle, t, s, oui = o[cle]) => `<div class="reglage"><span>${t}${s ? `<small>${s}</small>` : ''}</span><button class="bascule" role="switch" data-cle="${cle}" aria-checked="${oui}" aria-label="${t}"></button></div>`;
+    zone.innerHTML = `<section class="bloc"><h3>Vos chiffres</h3><div class="mesures" id="mesures"></div></section>
+      <section class="bloc"><h3>Réglages</h3>${bascule('son', 'Sons', 'Tabla, clochettes et bansuri')}
+        <div class="reglage"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.05" value="${o.volume}"></div>
+        ${bascule('effets', 'Vent, pétales et animations', 'À couper si l’appareil chauffe')}
+        <div class="reglage"><label for="notation">Écriture des nombres</label><select id="notation">${Object.entries(NOTATIONS).map(([k, t]) => `<option value="${k}"${k === o.notation ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+        ${jeu.h.autoObjets ? bascule('autoObjets', 'Le commis achète les objets') : ''}${jeu.h.autoAteliers ? bascule('autoAteliers', 'Le contremaître agrandit les ateliers') : ''}</section>
+      <section class="bloc"><h3>Sauvegarde</h3><p>La partie s’enregistre toute seule sur cet appareil, toutes les quinze secondes. Le code ci-dessous la transporte ailleurs.</p>
+        <textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Touchez « Copier ma partie », ou collez ici un code ARHAM1 puis touchez « Charger ce code »."></textarea>
+        <div class="ligne"><button class="bouton" id="copier">Copier ma partie</button><button class="bouton clair" id="charger">Charger ce code</button><button class="bouton creux" id="effacer">Tout effacer</button></div></section>
+      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 2. ${entier(NB_OBJETS)} objets, ${entier(NB_SUCCES)} succès, trente chapitres. Arham est une fiction. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie. Police Lalezar de Borna Izadpanah, Cairo, Amiri, Noto Nastaliq Urdu et Noto Emoji, sous licence libre SIL.</p></section>`;
+    zone.onclick = e => {
+      const b = e.target.closest('.bascule');
+      if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } }
+    };
+    $('#volume').oninput = e => { o.volume = +e.target.value; appliquerOptions(); };
+    $('#volume').onchange = () => { Son.ouvrir(); Son.frappe && Son.pret && Son.frappe('dha', 0.7); };
+    $('#notation').onchange = e => { o.notation = e.target.value; if (o.notation === 'desi') jeu.e.marques.desi = 1; appliquerOptions(); this.vif(); };
+    const code = $('#code');
+    $('#copier').onclick = async () => {
+      code.value = exporter(jeu.e); code.select(); jeu.e.marques.copie = 1;
+      let ok = false; try { await navigator.clipboard.writeText(code.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (f) { /* le texte reste sélectionné */ } }
+      annoncer({ ic: '💾', teinte: 2, titre: ok ? 'Partie copiée' : 'Code prêt', texte: ok ? 'Collez-la où vous voulez.' : 'Copiez le texte sélectionné.' });
+    };
+    $('#charger').onclick = () => {
+      let e2; try { e2 = importer(code.value); } catch (x) { return annoncer({ ic: '❓', teinte: 0, titre: 'Code illisible', texte: 'Il doit commencer par ARHAM1 et être complet.' }); }
+      confirmer('Charger cette partie ?', `Elle compte ${pluriel(e2.objets.reduce((a, b) => a + b, 0), 'objet')} et ${pluriel(e2.etoiles, 'étoile')}. La partie en cours sera remplacée.`, 'Charger', () => remplacerPartie(e2));
+    };
+    $('#effacer').onclick = () => confirmer('Tout effacer ?', 'Roupies, objets, succès, héritage : tout disparaît de cet appareil, sans retour possible.', 'Tout effacer', () => { remplacerPartie(nouvelEtat()); aller('watan'); accueillir(); });
+  },
+  vif() {
+    const e = jeu.e, m = $('#mesures'); if (!m) return;
+    const l = [['Roupies gagnées en tout', rs(e.total)], ['Gagnées à la main', rs(e.parMain)], ['Dépensées', rs(e.depense)], ['Production', parSeconde(jeu.rps)], ['Meilleure production', parSeconde(e.meilleurDebit)], ['Levers du drapeau', entier(e.clics)], ['Coups de maître', entier(e.maitres)], ['Meilleur lever', rs(e.meilleurClic)], ['Plus long combo', pluriel(e.comboMax, 'lever')],
+      ['Ateliers', entier(e.nb.reduce((a, b) => a + b, 0))], ['Objets au musée', `${entier(jeu.nbObjets)} sur ${entier(NB_OBJETS)}`], ['Succès', `${entier(jeu.nbSucces)} sur ${entier(NB_SUCCES)}`], ['Chapitres lus', `${e.lus.reduce((a, b) => a + b, 0)} sur ${SOIREES.length}`], ['Cerfs-volants attrapés', entier(e.cerfs.reduce((a, b) => a + b, 0))], ['Cerfs-volants manqués', entier(e.manques)], ['Relèves', entier(e.releves)], ['Étoiles', entier(e.etoiles)], ['Temps de jeu', duree(e.temps)], ['Temps d’absence', duree(e.absent)]];
+    if (m.children.length !== l.length) m.innerHTML = l.map(([t]) => `<div><span>${t}</span><b></b></div>`).join('');
+    l.forEach(([, v], i) => ecrire(m.children[i].lastElementChild, v));
+  },
+  quitter() { $('#vue').onclick = null; }
+};
