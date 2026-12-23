@@ -27,6 +27,8 @@ const photo = (page, nom) => page.screenshot({ path: path.join(captures, nom + '
   const dit = (k, v) => console.log(k.padEnd(26), v);
   dit('titre', await page.title());
   dit('version', await app.evaluate(({ app }) => `${app.getName()} ${app.getVersion()}, Electron ${process.versions.electron}, ${process.platform} ${process.getSystemVersion()}`));
+  const dictionnaires = await app.evaluate(({ session }) => session.defaultSession.getSpellCheckerLanguages());
+  dit('dictionnaires demandés', dictionnaires.length); assert.strictEqual(dictionnaires.length, 0, 'le programme irait chercher un dictionnaire sur Internet');
   dit('fenêtre', JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())));
   dit('drapeau', await page.evaluate(() => (col.drapeau.gl ? 'WebGL : ' + col.drapeau.gl.getParameter(col.drapeau.gl.VERSION) : 'sans WebGL')));
   dit('polices', await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family).filter((f, i, t) => t.indexOf(f) === i).join(', ')));

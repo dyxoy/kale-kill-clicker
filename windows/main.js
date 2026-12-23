@@ -25,11 +25,12 @@ else {
 
   app.on('second-instance', () => { if (!win) return; if (win.isMinimized()) win.restore(); win.focus(); });
   app.whenReady().then(() => {
+    session.defaultSession.setSpellCheckerLanguages([]);     // sinon Electron va chercher un dictionnaire chez Google
     const { max, plein, ...place } = lirePlace();
     win = new BrowserWindow({
       ...place, minWidth: 420, minHeight: 560, show: false,
       title: 'Arham Clicker', backgroundColor: '#012a14', icon: path.join(__dirname, 'icon.png'),
-      webPreferences: { backgroundThrottling: false, spellcheck: false }, // réduit, le pays travaille ; et rien à télécharger
+      webPreferences: { backgroundThrottling: false, spellcheck: false }, // réduit, le pays travaille
     });
     win.removeMenu();
     win.once('ready-to-show', () => { if (max) win.maximize(); win.show(); if (plein) win.setFullScreen(true); });
