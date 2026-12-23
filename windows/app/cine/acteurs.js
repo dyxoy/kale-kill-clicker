@@ -94,7 +94,7 @@ class Acteur {
     const W = this.sursaut; if (W.lengthSq() > 1e-6) W.multiplyScalar(Math.exp(-dt * 6));
     if (this.penche.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((this.penche.x + W.x) * .4, (this.penche.y + W.y) * .4, (this.penche.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
-    if (this.assise) { const S = this.assise; for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { q.setFromEuler(T.E.set(a, 0, (c === 'G' ? 1 : -1) * e)); this.q[NO[n + c]].copy(q); } this.pos.y = S.h ?? .17; if (S.droit !== undefined) { q.setFromAxisAngle(T.HAUT, this.lieu.a); this.q[0].copy(q); q.setFromAxisAngle(T.X, S.droit); this.q[0].multiply(q); } }
+    if (this.assise) { const S = this.assise; for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') q.multiply(T.Q1.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].copy(q); } this.pos.y = S.h ?? .17; if (S.droit !== undefined) { q.setFromAxisAngle(T.HAUT, this.lieu.a); this.q[0].copy(q); q.setFromAxisAngle(T.X, S.droit); this.q[0].multiply(q); } }
     this._mains();
     this.os.forEach((o, i) => o.quaternion.copy(this.q[i])); this.racine.position.copy(this.pos);
     if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);

@@ -43,7 +43,7 @@ class Film {
 
   /* ── les acteurs et les objets ── */
   async acteur(nom, { x = 0, z = 0, a = 0, ajouts = [], clip = null, o = {}, pas = true, buee = false, arme = null, pose = 'port', baionnette = false, teinte, ech = nom === 'arham' ? 1.07 : 1 } = {}) {
-    await Promise.all(['gestes', 'combat'].map(p => Cine.paquet(p))); const m = await Promise.all([nom, ...ajouts].map(n => Cine.modele(n))), A = new Acteur(m[0], this.scene, this.U, { ajouts: m.slice(1), teinte, ech });
+    await Promise.all(['gestes', 'combat', 'vie'].map(p => Cine.paquet(p))); const m = await Promise.all([nom, ...ajouts].map(n => Cine.modele(n))), A = new Acteur(m[0], this.scene, this.U, { ajouts: m.slice(1), teinte, ech });
     A.sol = (x, z) => this.sol(x, z); A.placer(x, z, a); A.pas = pas; A.buee = buee; A.bueeT = this.h1() * 3; A.auSol = { G: true, D: true }; A.souffle = 1.5 + this.h1() * .5; A.t = this.h1() * 9; if (clip) A.jouer(clip, { boucle: true, ...o }); this.acteurs.push(A);
     if (arme) { const g = new THREE.Group(), e = await this.objet(arme, { seul: true }); g.add(e); g.userData.entier = e; if (baionnette) { const b = g.userData.baionnette = await this.objet('baionnette', { seul: true }); g.add(b); } A.arme = new ArmeLongue(A, g, this.scene, pose); } return A;
   }

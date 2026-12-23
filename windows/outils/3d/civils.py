@@ -56,7 +56,7 @@ vider(); corps = c.objet(); taille = c.p('ventre')[1] + .012; tenue = Q.get('ten
 if tenue == 'torse':                                     # à l'akhara : le corps nu et le langot
     fc = np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]); v = c.v; hanche = c.p('cuisseG')[1]
     main_ = np.zeros(len(v), bool)
-    for s in 'GD': a, m = c.p('avantbras' + s), c.p('main' + s); L = np.linalg.norm(m - a); d = (m - a) / L; main_ |= ((v - a) @ d > L - .028 * e) & (np.sign(v[:, 0]) == np.sign(m[0])) & (np.abs(v[:, 0]) > .2 * e)
+    for s in 'GD': a, m = c.p('avantbras' + s), c.p('main' + s); L = np.linalg.norm(m - a); d = (m - a) / L; main_ |= ((v - a) @ d > L - .028 * e) & (np.sign(v[:, 0]) == np.sign(m[0])) & (np.linalg.norm(v - m, axis=1) < .30 * e)
     u, f = ct.sous_maillage(v, fc, ~main_ & (v[:, 1] < c.p('cou')[1] + .006 * e) & (v[:, 1] > c.p('piedG')[1] + .06 * e)); B0 = Piece('torse', v[u], f, c.W[u], hx(Q['peau']) * (.90 + .16 * bruit(v[u], 9)[:, None]), PEAU); p.append(simplifier(B0, 7600))
     u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < hanche + .085 * e) & (v[:, 1] > hanche - .13 * e) & (np.abs(v[:, 0]) < .30 * e)); w = v[u]; w = w + ct.normales(w, f) * .010 * e; sh = Piece('langot', w, f, c.W[u], hx(Q['habit']) * (.85 + .3 * bruit(w, 30)[:, None]), TISSU); p.append(sh)
     r, f = anneau(arbre(B0), np.array([0, hanche + .085 * e, c.p('bassin')[2]]), np.array([0, 1., .10]), np.array([0, 0, 1.]), .040 * e, .012 * e, n=44, rang=4); p.append(Piece('ceinture', r, f, poids_proches(r, B0), hx(Q['habit']) * .8, TISSU)); p += membres(c, Q['peau'], mains=True, pieds=True, tm=900, tp=800); v0 = B0

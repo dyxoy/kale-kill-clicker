@@ -12,7 +12,7 @@ vec3 bosse(vec3 pos, vec3 n, float h) { vec3 sx = dFdx(pos), sy = dFdy(pos), r1 
 /** Réglages communs à toutes les matières de la scène en cours. */
 Cine.U = null;
 Cine.reglages = () => ({
-  uTemps: { value: 0 }, uVent: { value: new THREE.Vector3(.13, 0, .04) }, uNeige: { value: 0 }, uCiel: { value: new THREE.Color(.10, .14, .22) }, uSol: { value: new THREE.Color(.05, .06, .08) }
+  uTemps: { value: 0 }, uVent: { value: new THREE.Vector3(.13, 0, .04) }, uNeige: { value: 0 }, uCiel: { value: new THREE.Color(.10, .14, .22) }, uSol: { value: new THREE.Color(.05, .06, .08) }, uVitres: { value: 1 }
 });
 
 const GENRES = { peau: 0, tissu: 1, cuir: 2, metal: 3, poil: 4, oeil: 5, laine: 6, bois: 7 };
