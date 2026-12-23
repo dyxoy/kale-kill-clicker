@@ -1,0 +1,24 @@
+{
+  "name": "kale-kill-clicker",
+  "version": "1.0.0",
+  "description": "KALE KILL CLICKER pour Windows",
+  "author": "KALE KILL CLICKER",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "npm run copie && electron .",
+    "copie": "node -e \"require('fs').cpSync('../www','www',{recursive:true});require('fs').cpSync('../assets/icon.png','icon.png')\"",
+    "build": "npm run copie && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.kalekill.clicker",
+    "productName": "KALE KILL CLICKER",
+    "files": ["main.js", "www/**", "icon.png"],
+    "win": { "target": "portable", "icon": "icon.png" },
+    "portable": { "artifactName": "KALE-KILL-CLICKER.exe" }
+  }
+}
