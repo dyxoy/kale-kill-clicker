@@ -61,7 +61,7 @@ diffuseColor.rgb = mix(sale, vec3(.74, .81, .93) * (.90 + .12 * g1), ne);`)
 }
 
 /** Terrain : grille serrée au centre, lâche au loin. */
-function terrain(sol, matiere, { rayon = 90, n = 132, cx = 0, cz = 0, puissance = 2.1 } = {}) {
+function terrain3d(sol, matiere, { rayon = 90, n = 132, cx = 0, cz = 0, puissance = 2.1 } = {}) {
   const g = new THREE.BufferGeometry(), p = new Float32Array((n + 1) ** 2 * 3), I = new Uint32Array(n * n * 6), k = t => Math.sign(t) * (Math.abs(t) * .22 + Math.pow(Math.abs(t), puissance) * .78) * rayon;
   for (let i = 0, o = 0; i <= n; i++) for (let j = 0; j <= n; j++, o += 3) { const x = cx + k(j / n * 2 - 1), z = cz + k(i / n * 2 - 1); p[o] = x; p[o + 1] = sol(x, z); p[o + 2] = z; }
   for (let i = 0, o = 0; i < n; i++) for (let j = 0; j < n; j++, o += 6) { const a = i * (n + 1) + j; I[o] = a; I[o + 1] = a + n + 1; I[o + 2] = a + 1; I[o + 3] = a + 1; I[o + 4] = a + n + 1; I[o + 5] = a + n + 2; }

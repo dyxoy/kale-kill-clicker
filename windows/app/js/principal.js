@@ -50,7 +50,7 @@ function brancher(partie) {
     if (ids.length > 1 && !jeu.h.autoObjets) annoncer({ ic: '🛍', teinte: 4, rarete: 2, titre: `${pluriel(ids.length, 'objet')} de plus`, texte: `Dont ${objet(ids[ids.length - 1]).nom}.` });
   });
   jeu.sur('soiree', ({ i }) => { Son.chapitre(); annoncer({ ic: '📖', teinte: 2, rarete: 3, titre: 'Yusuf reprend son récit', texte: typo(SOIREES[i].titre), temps: 8000, action: () => aller('recit', i) }); if (vue === 'recit' && $('.livre')) aller('recit'); });
-  jeu.sur('cerf', ({ type }) => lancerCerf(type));
+  jeu.sur('cerf', ({ type }) => (Cinema.ouvert ? Cinema.cerf = type : lancerCerf(type)));   // un cerf-volant attend la fin du film
   jeu.sur('attrape', ({ type, gain, duree: d }) => {
     Son.attrape();
     if (dernierCerf === type) jeu.e.marques.doublon = 1; dernierCerf = type;
@@ -136,8 +136,7 @@ function boucle(ms) {
   dernierT = ms;
   ecouler(dt);
   const d = Math.min(dt, 0.1);
-  if (!replie()) col.dessiner(ms / 1000, d, anime());
-  Envol.dessiner(d);
+  if (!Cinema.ouvert) { if (!replie()) col.dessiner(ms / 1000, d, anime()); Envol.dessiner(d); }   // pendant un film, la carte graphique est à lui
   if ((tHud += dt) > 0.09) { tHud = 0; majHud(); }
   if ((tVue += dt) > 0.24) { tVue = 0; if (!document.hidden) { majEffets(); VUES[vue].vif?.(); } }
   if ((tSec += dt) > 1) {
@@ -145,7 +144,7 @@ function boucle(ms) {
     if (ms - dernierGeste > 300000) jeu.e.marques.silence = 1;
   }
   if ((tSauve += dt) > 15) { tSauve = 0; sauvegarder(); }
-  if ((tChevre -= dt) < 0) { tChevre = 90 + Math.random() * 150; sortirChevre(); }
+  if ((tChevre -= dt) < 0 && !Cinema.ouvert) { tChevre = 90 + Math.random() * 150; sortirChevre(); }
 }
 
 function noterJour() {

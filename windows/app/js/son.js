@@ -18,7 +18,7 @@ const Son = {
     } catch (e) { this.ctx = null; this.actif = false; }
   },
   regler(volume) { this.volume = volume; if (this.sortie) this.sortie.gain.value = volume * 0.7; },
-  get pret() { return this.actif && this.ctx && this.ctx.state === 'running'; },
+  get pret() { return this.actif && !this.coupe && this.ctx && this.ctx.state === 'running'; },
 
   onde(f, t, duree, force, { type = 'sine', vers, montee = 0.002 } = {}) {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();

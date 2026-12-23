@@ -67,9 +67,10 @@ class Film {
   dit(t0, t1, texte, qui = '') { this.textes.push({ t0, t1, texte, qui }); return this; }
   fondu(vers, duree = 1, c = 0x000000) { this.noirVers = vers; this.noirD = duree; this.pellicule.u.uVoileC.value.set(c); return this; }
   ralenti(v, duree = .6, retour = .5) { this.lent = { v, t: duree, r: retour, R: retour }; return this; }
-  /** Le doigt frappe : le temps se suspend jusqu'au toucher, ou `delai` secondes. */
-  geste(t, texte, delai = 2.4) { this.a(t, () => { this.attente = { texte, t: 0, delai: this.fige ? .5 : delai }; this.ihm.geste?.(texte, delai); }); return this; }
-  toucher() { if (this.attente) { this.attente = null; this.ihm.geste?.(null); return true; } return false; }
+  /** Le doigt frappe : le temps se suspend jusqu'au toucher, ou `delai` secondes. Le bon moment est au milieu. */
+  geste(t, texte, delai = 2.4) { this.gestesN = (this.gestesN || 0) + 1; this.a(t, () => { this.attente = { texte, t: 0, delai: this.fige ? .5 : delai }; this.ihm.geste?.(texte, this.attente.delai); if (!this.fige) { this.son('coeur', { vol: 1 }); if (delai > 1.2) this.son('coeur', { vol: 1, retard: delai / 2 }); } }); return this; }
+  /** Rend 0 s'il n'y avait rien à faire, sinon la justesse du geste (1 : parfait). */
+  toucher(seul = false) { const a = this.attente; if (!a) return 0; this.attente = null; const q = seul ? .01 : Math.max(.2, 1 - Math.abs(a.t / a.delai - .5) * 2), bien = q > .7; if (bien) { this.justes = (this.justes || 0) + 1; this.prime = 1.3; } this.ihm.geste?.(null, q, seul); return q; }
 
   /* ── le son ── */
   son(nom, { vol = 1, ou = null, haut = 1, vary = .05, echo = 0, sourd = 0, retard = 0, ...reste } = {}) {
@@ -83,9 +84,10 @@ class Film {
   /* ── les coups ── */
   /** Un choc : arrêt sur image, tremblement dans le sens du coup, coup de focale, éclat, vibration, puis ralenti. */
   impact({ force = 1, ou = null, dir = null, arret = null, lent = .32, duree = .35, eclat = 1, retour = .45, vibre = true, victime = null, corps = false } = {}) {
+    if (this.prime && force > .4) { force *= this.prime; this.prime = 0; }
     this.arret = Math.max(this.arret, arret ?? (.045 + .065 * force)); if (lent < 1) this.ralenti(lent, duree, retour); if (victime) { victime.tremble = { t: .22 + .1 * force, f: .02 * force, d: dir ? enV(dir) : V3(1, 0, 0) }; }
     if (!this.calme) { this.secousse = Math.min(1.25, this.secousse + .62 * force); if (dir) this.pousseV.addScaledVector(enV(dir).normalize(), 1.5 * force); this.kfV -= 44 * force; this.choc = Math.min(1, (this.choc || 0) + .75 * force); if (eclat) this.blanc = Math.max(this.blanc, .10 * force * eclat); }
-    if (ou && eclat) { const p = enV(ou); this.nuees.un({ feu: true, p, v: V3(), t: corps ? .12 : .08, d: .08 * force, f: (corps ? .55 : .26) * force, c: corps ? [.8, .95, 1.3] : [4, 3.6, 3], a: corps ? .5 : 1 }); this.eclairer_(p, (corps ? 1.6 : 3.2) * force * eclat, 22, corps ? 0xcfe0ff : 0xffd9a8); if (corps) this.fumee(p, { n: 7, v: dir ? enV(dir).multiplyScalar(1.6) : [0, .4, 0], t: .7, d: .10, f: .5, a: .22, etale: 1.6, c: [.42, .48, .60] }); }
+    if (ou && eclat) { const p = enV(ou), g = borne(p.distanceTo(this.camera.position) / 4.5, .3, 1); this.nuees.un({ feu: true, p, v: V3(), t: corps ? .10 : .08, d: .08 * force * g, f: (corps ? .50 : .26) * force * g, c: corps ? [.8, .95, 1.3] : [4, 3.6, 3], a: corps ? .5 : 1 }); this.eclairer_(p, (corps ? 1.6 : 3.2) * force * eclat, 22, corps ? 0xcfe0ff : 0xffd9a8); if (corps) this.fumee(p, { n: 7, v: dir ? enV(dir).multiplyScalar(2.4) : [0, .4, 0], t: .42, d: .08, f: .40 * g, a: .13, etale: 1.8, c: [.40, .46, .58] }); }
     if (vibre) this.ihm.vibrer?.(Math.round(18 + 34 * force)); return this;
   }
   eclairer_(p, i, vite = 14, c = 0xffc27a) { this.eclair.position.copy(enV(p)); this.eclair.color.set(c); if (i > this.eclairF) { this.eclairF = i; this.eclairV = vite; } }
@@ -99,7 +101,7 @@ class Film {
   fumee(p, { n = 8, v = [0, .6, 0], t = 1.6, d = .08, f = .5, c = [.30, .32, .36], a = .3, etale = .5, monte = .1 } = {}) { p = enV(p); const V = enV(v); this.nuees.gerbe(n, h => ({ p, v: V.clone().multiplyScalar(.5 + h()).add(V3(h() - .5, h() - .5, h() - .5).multiplyScalar(etale)), t: t * (.6 + .8 * h()), d, f: f * (.6 + .8 * h()), c, a: a * (.6 + .6 * h()), g: -.12, x: 1.7, grain: .1 + .9 * h(), monte })); return this; }
   /** Départ de coup de feu. */
   feu(p, dir, { force = 1, trait = 0, son = 'fusil', vol = 1, echo = .5 } = {}) {
-    p = enV(p); const d = enV(dir).normalize(), N = this.nuees, h = this.h1; this.eclairer_(p.clone().addScaledVector(d, .35), 26 * force, 26, 0xffb766);
+    p = enV(p); const d = enV(dir).normalize(), N = this.nuees, h = this.h1; this.eclairer_(p.clone().addScaledVector(d, .45), 13 * force, 26, 0xffb766);
     N.un({ feu: true, p: p.clone().addScaledVector(d, .10 * force), v: d.clone().multiplyScalar(.01), t: .055, d: .16 * force, f: .22 * force, c: [9, 6, 2.6], a: 1 }); for (let i = 0; i < 5; i++) N.un({ feu: true, p: p.clone().addScaledVector(d, .05), v: d.clone().multiplyScalar(9 + 7 * h()).add(V3(h() - .5, h() - .5, h() - .5).multiplyScalar(4)), t: .05 + .03 * h(), d: .035 * force, f: .02, c: [8, 4.6, 1.6], a: 1, long: .05 * force });
     this.etincelles(p, d, 7, .8 * force); this.fumee(p.clone().addScaledVector(d, .15), { n: 5, v: d.clone().multiplyScalar(2.2), t: 1.1, d: .05, f: .42 * force, a: .20, etale: .6 });
     if (trait) N.un({ feu: true, p: p.clone().addScaledVector(d, .6), v: d.clone().multiplyScalar(170), t: trait / 170, d: .012, f: .012, c: [5, 4, 2.4], a: 1, long: .022 }); if (son) this.son(son, { ou: p, vol, echo }); return this;
@@ -113,7 +115,7 @@ class Film {
   /* ── l'horloge ── */
   avancer(dt, dessiner = true) {
     this.tr += dt; this.n++; let v = 1;
-    if (this.attente) { this.attente.t += dt; v = .035; if (this.attente.t > this.attente.delai) this.toucher(); }
+    if (this.attente) { this.attente.t += dt; v = .035; if (this.attente.t > this.attente.delai) this.toucher(true); }
     else if (this.arret > 0) { this.arret -= dt; v = .012; }
     else if (this.lent) { const L = this.lent; if (L.t > 0) { L.t -= dt; v = L.v; } else { L.r -= dt; v = mele(L.v, 1, AISANCES.doux(1 - Math.max(0, L.r) / L.R)); if (L.r <= 0) this.lent = null; } }
     this.vit = v; const d = dt * v; this.t += d; this.U.uTemps.value += d; this.mix?.allure?.(v, this.tr);

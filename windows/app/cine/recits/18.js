@@ -1,6 +1,6 @@
 'use strict';
 /* XVIII. Dix contre un */
-Cine.scenes[18] = { duree: 109, async monter(f) {
+Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente', 'charge', 'minute'], async monter(f) {
   const bosse_ = (x, z) => { const ax = -17, az = -18, bx = -11.2, bz = .6, t = borne(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)), d = Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) + (relief(x * .28 + 5, z * .28 + 2, 3) - .45) * 4.2; return 6.6 * doux(8.2, 2.6, d) * (.86 + .14 * relief(x * .5, z * .5, 2)); }, sol = (x, z) => { const m = relief(x * .05 + 3, z * .05 + 8, 3) * 2.4 - 1.2, plat = doux(11, 24, Math.hypot(x, z - 14)); return m * plat + doux(-7, -46, z) * 17 + relief(x * .35, z * .35, 2) * .2 + doux(15, 30, x) * -15 + bosse_(x, z); };
   const lune = [-.55, .315, -.78], S0 = (x, z, h = 0) => [x, sol(x, z) + h, z];
   await LIEUX.nuitDeNeige(f, { sol, lune, libre: [-1.4, 17.4], foret: { n: 250, rayon: 90, dedans: 12, cx: -1, cz: 16, proche: 40, ou: (x, z) => x < 14 && !(Math.abs(x) < 7 && z < 3 && z > -11) && !(x > -17 && x < 2 && z > -9 && z < 16) && !(x > -7 && x < 1 && z > 18 && z < 48) }, rochers: 20, ouverture: Math.atan2(-.48, -.84) });
@@ -60,7 +60,7 @@ Cine.scenes[18] = { duree: 109, async monter(f) {
   f.plan(31.6, 35.2, { de: (k, t) => { const a = 2.1 - t * .22; return [C[0] + Math.sin(a) * 5.4, sol(C[0], C[1]) + .75, C[1] + Math.cos(a) * 5.4]; }, cible: [C[0], 1.2, C[1] - .5], f: 40, flou: .2, main: 1.2 }); f.dit(32.4, 35.2, 'Huit armes qui tirent la nuit, ce sont huit lanternes qui s’allument.');
   /* première et deuxième cartouches */
   const visA = [mit.position.x, mit.position.y - .1, mit.position.z]; f.a(35.2, () => { f.scene.add(fusil); A.arme = new ArmeLongue(A, fusil, f.scene, 'visee'); A.arme.viser(visA); f.poster(A, 'guet', { x: -12.0, z: 2.2, a: Math.atan2(11, 15.8), fondu: 0 }); A.regard = null; });
-  f.plan(35.2, 37.4, { de: f.pres(A, -.42, 1.60, 2.5), vers: f.pres(A, -.34, 1.64, 1.95), cible: () => A.tetePos().lerp(A.arme.canon, .30), f: 30, fVers: 27, net: () => A.tetePos(), netF: .5, flou: .7, main: .5 });
+  f.plan(35.2, 37.4, { de: f.pres(A, -2.1, 1.34, 1.05), vers: f.pres(A, -1.72, 1.40, .98), cible: () => A.tetePos().lerp(A.arme.canon, .42), f: 34, fVers: 31, net: () => A.tetePos(), netF: .8, flou: .7, main: .5 });
   f.a(36.9, () => { f.tir(A, { vol: 1.2, son: 'fusil-proche' }); f.impact({ force: .5, ou: null, eclat: 0, lent: 1 }); });
   f.plan(37.4, 39.3, { de: S0(1.4, 16.4, .55), vers: S0(1.1, 16.7, .5), cible: () => [mit.position.x, sol(...C) + .35, mit.position.z], f: 32, flou: .6 });
   f.a(37.62, () => { const p = [mit.position.x, sol(...C) + .22, mit.position.z + .15]; f.etincelles(p, [.4, .8, .8], 60, 1.3); f.impact({ force: .9, ou: p, dir: [.5, -.2, .8] }); f.son('metal', { ou: p, vol: 1.2 }); let t = 0; const y0 = mit.position.y, fn = d => { t += d; const k = Math.min(1, t / .26); mit.position.y = y0 - .30 * k * k; mit.rotation.z = .42 * k; mit.rotation.x = -.12 + .50 * k * k; if (k >= 1) { f.boucles.splice(f.boucles.indexOf(fn), 1); f.neige([mit.position.x, sol(...C) + .1, mit.position.z - .5], [0, 1, 0], 22, .9); f.son('arme-tombe', { ou: p, vol: 1 }); } }; f.boucles.push(fn); S[1].ik = {}; S[1].sursaut.set(-1.4, 0, 0); });

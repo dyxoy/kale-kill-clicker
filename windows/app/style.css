@@ -251,6 +251,44 @@ input::placeholder { color: #8db59a; opacity: 1; }
 .fiches p { font: 400 18px/1.5 var(--lecture); user-select: text; -webkit-user-select: text; }
 .fiches .date { font: 700 15px/1.4 var(--texte); color: var(--souci); }
 
+/* ── le cinéma ── */
+.lecture .scene-recit { position: relative; }
+.scene-recit img, .vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.projeter { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: radial-gradient(closest-side, rgba(0, 12, 8, .55), rgba(0, 12, 8, .05) 90%); color: #fff; }
+.projeter i { width: 84px; height: 84px; border-radius: 50%; background: var(--souci); display: grid; place-items: center; box-shadow: 0 0 0 7px rgba(245, 178, 27, .28), 0 8px 30px rgba(0, 0, 0, .5); transition: transform .18s; }
+.projeter:hover i { transform: scale(1.07); } .projeter:active i { transform: scale(.95); }
+.scene-recit .projeter i svg { width: 34px; height: 34px; fill: #2b1a00; margin-left: 6px; }
+.projeter b { font: 400 25px/1.1 var(--titre); text-shadow: 0 2px 10px #000; }
+.projeter small { font: 700 15px/1.2 var(--texte); text-shadow: 0 1px 6px #000, 0 0 3px #000; }
+.chapitre .bobine { position: absolute; left: 9px; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: var(--souci); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
+.chapitre .bobine svg, .chapitre .bobine svg:first-child { width: 13px; height: 13px; fill: #2b1a00; margin-left: 2px; }
+.chapitre .bobine.vue { background: rgba(1, 27, 15, .78); } .chapitre .bobine.vue svg { fill: var(--souci); }
+
+#cinema { width: 100vw; height: 100dvh; max-width: none; max-height: none; border-radius: 0; margin: 0; inset: 0; background: #000; color: #f6efdc; overflow: hidden; box-shadow: none; touch-action: manipulation; }
+#cinema:not([open]) { display: none; } #cinema::backdrop { background: #000; } #cinema:focus-visible { outline: 0; }
+#cinema .ecran { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; }
+#cinema.debout .ecran { top: 43%; }
+#cinema canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .3s; } #cinema.joue canvas { opacity: 1; }
+#cinema .sous-titre { position: absolute; left: 50%; bottom: calc(var(--bord, 0px) + max(4.6vh, 18px) + var(--bas)); transform: translateX(-50%); width: min(92vw, 880px); text-align: center; text-wrap: balance; font: 400 clamp(20px, 3.1vh, 30px)/1.32 var(--lecture); color: #fdf6e3; text-shadow: 0 0 5px #000, 0 1px 3px #000, 0 2px 14px rgba(0, 0, 0, .9); opacity: 0; transition: opacity .18s; pointer-events: none; }
+#cinema .sous-titre.vif { opacity: 1; }
+#cinema.debout .sous-titre { bottom: auto; top: var(--sous); font-size: 23px; }
+#cinema .passer { position: absolute; right: 16px; top: calc(14px + var(--haut)); min-height: 44px; padding: 0 20px; border-radius: 22px; background: rgba(0, 0, 0, .42); color: #f6efdc; font: 700 16px/1 var(--texte); box-shadow: inset 0 0 0 1.500px rgba(246, 239, 220, .35); opacity: 1; transition: opacity .4s; z-index: 3; }
+#cinema.joue .passer { opacity: 0; } #cinema.joue.voir .passer, #cinema.joue .passer:focus-visible, #cinema.joue .passer:hover { opacity: 1; }
+#cinema .carton { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; gap: 6px; padding: 24px; background: #000; transition: opacity .7s; }
+#cinema.joue .carton { opacity: 0; pointer-events: none; }
+#cinema .num { font: 700 17px/1.3 var(--texte); color: var(--souci); } #cinema .carton h2 { font-size: clamp(40px, 8vw, 72px); color: #fdf6e3; text-wrap: balance; }
+#cinema .carton .ou { font: italic 400 20px/1.4 var(--lecture); color: #cdbf9d; margin: 0 0 20px; text-wrap: balance; } #cinema .aide { font: 600 15px/1.4 var(--texte); color: #a99f86; margin-top: 16px; max-width: 34ch; text-wrap: balance; }
+#cinema .fil { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: #2c2618; overflow: hidden; } #cinema .fil i { display: block; height: 100%; background: var(--souci); transform-origin: left; transform: scaleX(var(--part, 0)); transition: transform .3s; }
+#cinema .frapper { position: absolute; left: 50%; top: 62%; width: 118px; height: 118px; margin: -59px; border-radius: 50%; display: grid; place-items: center; pointer-events: none; }
+#cinema .frapper[hidden] { display: none; }
+#cinema .frapper::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 5px var(--souci), 0 0 26px rgba(245, 178, 27, .55); background: rgba(0, 0, 0, .30); }
+#cinema .frapper i { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 4px #fff; } #cinema .frapper.va i { animation: resserre var(--delai) linear both; }
+#cinema .frapper b { position: absolute; top: calc(100% + 8px); white-space: nowrap; font: 400 30px/1 var(--titre); text-shadow: 0 2px 10px #000, 0 0 4px #000; }
+@keyframes resserre { from { transform: scale(2.7); opacity: 0; } 14% { opacity: .95; } 50% { transform: scale(1); opacity: 1; } to { transform: scale(.35); opacity: .2; } }
+#cinema .juste { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font: 400 44px/1 var(--titre); color: #fff; opacity: 0; pointer-events: none; text-shadow: 0 3px 14px #000; white-space: nowrap; }
+#cinema .juste.va { animation: juste .95s cubic-bezier(.2, 1.3, .4, 1) both; } #cinema .juste.or { color: var(--souci); font-size: 62px; }
+@keyframes juste { from { opacity: 0; transform: translate(-50%, -50%) scale(1.9); } 22% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -80%); } }
+
 /* ── relève ── */
 .passage { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; align-items: center; padding: 18px 20px; border-radius: 20px; background: var(--ivoire); color: var(--encre); margin: 6px 0 18px; }
 .passage h3 { font-size: 27px; color: var(--drapeau); }

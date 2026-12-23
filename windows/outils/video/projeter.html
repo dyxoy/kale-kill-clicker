@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="t"></canvas>
+<script>const R0 = '../../app/cine/'; for (const f of ['noyau', 'mix', 'three', 'matieres', 'acteurs', 'effets', 'decors', 'pantin', 'escrime', 'film', 'mise', 'lieux']) document.write(`<script src="${R0}${f}.js"><\/script>`);</script>
+<script>
+Cine.dossier = R0; let F, J, T = [];
+async function ouvrir(n, l, h, o = {}) {
+  await Cine.script(`recits/${String(n).padStart(2, '0')}.js`); J = new Journal(); T = [];
+  F = new Film(document.getElementById('t'), l, h, { fige: true, mix: J, ihm: { texte: q => { const d = T[T.length - 1]; if (d && !d.b) d.b = F.tr; if (q) T.push({ a: F.tr, b: 0, texte: q.texte }); } }, ...o });
+  await Cine.scenes[n].monter(F); F.duree = Cine.scenes[n].duree;
+}
+/** Une image de la vidéo : assez de petits pas pour que les corps et les étoffes restent justes. */
+function image(ips, dessiner) { const n = Math.ceil(30 / ips); for (let k = 0; k < n; k++) F.avancer(1 / ips / n, dessiner && k === n - 1); }
+async function son(n) {                                                     // la bande-son, en WAV 16 bits
+  const s = Cine.scenes[n], b = await Journal.jouer(J.L, F.tr + 1, s.sons || ['commun'], s.disques || []), l = b.length, d = [0, 1].map(k => b.getChannelData(k)), o = new Int16Array(l * 2);
+  let c = 0; for (let i = 0; i < l; i++) for (let k = 0; k < 2; k++) { const x = d[k][i]; c = Math.max(c, Math.abs(x)); o[i * 2 + k] = Math.max(-1, Math.min(1, x)) * 32767; }
+  const u = new Uint8Array(o.buffer); let t = ''; for (let i = 0; i < u.length; i += 24576) t += btoa(String.fromCharCode(...u.subarray(i, i + 24576))); return { t, crete: c, absents: [...Mix.absents] };
+}
+</script>

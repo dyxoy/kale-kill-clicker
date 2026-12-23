@@ -2,6 +2,7 @@
 /* Récit (la Chronique d'Arham), Relève (l'héritage), Plus (chiffres, réglages, sauvegarde). */
 
 /* ═══ Récit ═══ */
+const LECTURE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 1.800 22 12 4 22.200z"/></svg>';
 let luesIci = 0; // chapitres lus depuis l'ouverture du jeu
 VUES.recit = {
   titre: 'La Chronique', ur: 'داستان', court: 'Récit', onglet: 'chapitres',
@@ -27,7 +28,7 @@ VUES.recit = {
       <div class="reglage" style="margin-bottom:18px"><span>Tout lire maintenant<small>Sinon, un chapitre s’ouvre chaque fois que votre musée grandit. ${lus} sur ${SOIREES.length} lus, ${pct(lus * 0.05)} de production en plus.</small></span><button class="bascule" id="tout-lire" role="switch" aria-checked="${jeu.e.toutLire}" aria-label="Tout lire maintenant"></button></div>` +
       LIVRES.map((l, n) => `<section class="livre"><h3>${typo(l.titre)}</h3><p>Livre ${n + 1}, ${typo(l.periode)}</p><div class="chapitres">${l.chapitres.map(c => {
         const k = i++, ouvert = jeu.soireeOuverte(k);
-        return ouvert ? `<button class="chapitre" data-chapitre="${k}"><div class="vignette" data-scene="${c.scene}"></div><div class="legende"><h4>${typo(c.titre)}</h4><small>${typo(c.date)}</small></div>${jeu.e.lus[k] ? '' : '<span class="neuf">À lire</span>'}</button>`
+        return ouvert ? `<button class="chapitre" data-chapitre="${k}">${Cinema.a(k) ? `<div class="vignette"><img src="${Cinema.affiche(k)}" alt="" loading="lazy"></div><span class="bobine${Cinema.vu(k) ? ' vue' : ''}" title="Ce chapitre a sa scène en film">${LECTURE_SVG}</span>` : `<div class="vignette" data-scene="${c.scene}"></div>`}<div class="legende"><h4>${typo(c.titre)}</h4><small>${typo(c.date)}</small></div>${jeu.e.lus[k] ? '' : '<span class="neuf">À lire</span>'}</button>`
           : `<div class="chapitre close"><div class="vignette">S’ouvre à ${pluriel(SEUILS_SOIREES[k], 'objet')} au musée</div><div class="legende"><h4>${typo(c.titre)}</h4><small>${typo(c.date)}</small></div></div>`;
       }).join('')}</div></section>`).join('');
   },
@@ -41,9 +42,10 @@ VUES.recit = {
     outils.innerHTML = '<button class="bouton clair" id="sommaire">Tous les chapitres</button>';
     $('#sommaire').onclick = () => aller('recit');
     const paragraphes = c.texte.trim().split(/\n\s*\n/).map(p => `<p>${typo(p.replace(/\s*\n\s*/g, ' '))}</p>`).join('');
-    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
+    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${Cinema.a(i) ? `<img src="${Cinema.affiche(i)}" alt=""><button class="projeter" id="projeter"><i>${LECTURE_SVG}</i><b>${Cinema.vu(i) ? 'Revoir la scène' : 'Voir la scène'}</b><small>${Cinema.duree(i)}, avec le son</small></button>` : scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
       <p class="merci" id="merci"></p><div class="suite">${i ? '<button class="bouton creux" data-aller="-1">Chapitre précédent</button>' : '<span></span>'}${fin ? '' : '<button class="bouton" data-aller="1">Chapitre suivant</button>'}</div></article>`;
     zone.onclick = e => {
+      if (e.target.closest('#projeter')) return this.projeter(i);
       const b = e.target.closest('[data-aller]'); if (!b) return;
       if (b.dataset.aller === '1') this.finir(i);
       const j = i + +b.dataset.aller;
@@ -53,6 +55,13 @@ VUES.recit = {
     this.oeil?.disconnect();
     this.oeil = new IntersectionObserver(([x]) => { if (x.isIntersecting) this.finir(i); }, { root: zone, threshold: 0.6 });
     setTimeout(() => { const m = $('#merci'); if (m) this.oeil.observe(m); }, 1200);
+  },
+  projeter(i) {
+    Cinema.jouer(i, (fini, gain, f) => {
+      const b = $('#projeter b'); if (b && Cinema.vu(i)) ecrire(b, 'Revoir la scène');
+      if (gain) annoncer({ ic: '🗡️', teinte: 4, rarete: 3, titre: pluriel(f.justes, 'geste juste', 'gestes justes'), texte: `${rs(gain)} pour la main sûre.`, temps: 6000 }); else if (fini && f.gestesN) annoncer({ ic: '🎞', teinte: 2, titre: 'Fin de la bobine', texte: 'Touchez quand les deux cercles se rejoignent : le coup est parfait.', temps: 6000 });
+      sauvegarder();
+    });
   },
   finir(i) {
     if (jeu.lire(i)) {

@@ -5,7 +5,6 @@ const OS_CINE = ['bassin', 'ventre', 'dos', 'poitrine', 'cou', 'tete', 'machoire
   'cuisseG', 'tibiaG', 'piedG', 'orteilsG', 'cuisseD', 'tibiaD', 'piedD', 'orteilsD'];
 const PARENTS = [-1, 0, 1, 2, 3, 4, 5, 3, 7, 8, 9, 10, 11, 12, 11, 3, 15, 16, 17, 18, 19, 20, 19, 0, 23, 24, 25, 0, 27, 28, 29];
 const NO = Object.fromEntries(OS_CINE.map((n, i) => [n, i]));
-const HAUT = OS_CINE.map((_, i) => i >= 1 && i < 23);
 
 /** Les mouvements : pour chaque os animé, un quaternion par image (x, y, z sur 16 bits, w positif). */
 Cine.recevoirClips = async (tete, octets) => {

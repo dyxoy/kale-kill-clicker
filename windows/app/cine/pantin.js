@@ -3,7 +3,7 @@
 const PT = ['bassin', 'cou', 'tete', 'brasG', 'avantbrasG', 'mainG', 'brasD', 'avantbrasD', 'mainD', 'cuisseG', 'tibiaG', 'piedG', 'cuisseD', 'tibiaD', 'piedD'];
 const LIENS = [[0, 1, 1], [1, 3, 1], [1, 6, 1], [3, 6, 1], [0, 9, 1], [0, 12, 1], [9, 12, 1], [3, 9, .6], [6, 12, .6], [3, 12, .5], [6, 9, .5], [1, 9, .7], [1, 12, .7], [1, 2, 1], [2, 3, .5], [2, 6, .5], [3, 4, 1], [4, 5, 1], [6, 7, 1], [7, 8, 1], [9, 10, 1], [10, 11, 1], [12, 13, 1], [13, 14, 1]];
 const ECARTS = [[3, 5, .42], [6, 8, .42], [9, 11, .5], [12, 14, .5], [2, 0, .82], [5, 8, .12], [11, 14, .10], [10, 13, .12], [5, 0, .22], [8, 0, .22], [4, 0, .3], [7, 0, .3]];   // distances minimales, en part de la longueur au repos
-const RAYONS = [.13, .12, .11, .08, .05, .05, .08, .05, .05, .09, .06, .05, .09, .06, .05];
+const RAYONS_OS = [.13, .12, .11, .08, .05, .05, .08, .05, .05, .09, .06, .05, .09, .06, .05];
 
 class Pantin {
   /** v : vitesse donnée au corps (m/s), en : point qui reçoit le coup, tour : vitesse de rotation. */
@@ -24,7 +24,7 @@ class Pantin {
         if (this.fixes) for (const i in this.fixes) { const c = this.fixes[i](); if (c) this.p[i].copy(c); }
         for (const [a, b, l, f] of this.L) { const A = this.p[a], B = this.p[b]; w.copy(B).sub(A); const d = w.length() || 1e-6, m = (d - l) / d * .5 * f; A.addScaledVector(w, m); B.addScaledVector(w, -m); }
         for (const [a, b, l] of this.E) { const A = this.p[a], B = this.p[b]; w.copy(B).sub(A); const d = w.length() || 1e-6; if (d < l) { const m = (d - l) / d * .5; A.addScaledVector(w, m); B.addScaledVector(w, -m); } }
-        for (let i = 0; i < 15; i++) { const p = this.p[i], y = this.sol(p.x, p.z) + RAYONS[i]; if (p.y < y) { const vy = this.o[i].y - p.y; if (k === 0 && vy > .016 && (i < 2 || i === 2)) this.chocs.push([p.clone(), vy / h]); p.y = y; const o = this.o[i]; o.x += (p.x - o.x) * .34; o.z += (p.z - o.z) * .34; o.y = p.y + Math.min(0, (o.y - p.y) * .05); } }
+        for (let i = 0; i < 15; i++) { const p = this.p[i], y = this.sol(p.x, p.z) + RAYONS_OS[i]; if (p.y < y) { const vy = this.o[i].y - p.y; if (k === 0 && vy > .016 && (i < 2 || i === 2)) this.chocs.push([p.clone(), vy / h]); p.y = y; const o = this.o[i]; o.x += (p.x - o.x) * .34; o.z += (p.z - o.z) * .34; o.y = p.y + Math.min(0, (o.y - p.y) * .05); } }
       }
       if (this.fixes) for (const i in this.fixes) { const c = this.fixes[i](); if (c) { this.p[i].copy(c); } }
       this.calme = !this.fixes && bouge < 2.5e-6 ? this.calme + h : 0; if (this.calme > .5) this.repos = true;
