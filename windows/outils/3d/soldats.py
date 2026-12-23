@@ -16,7 +16,7 @@ c = Corps(base, Q['st'], Q['d'], **Q['m']); e = c.e; S = Q['style']; S['poil'] =
 vider(); corps = c.objet(); taille = c.p('ventre')[1] + .015
 drap = hx('#7d7048') if not H else hx('#877a50')
 v = haut(c, corps, drap, jeu=(.017, .013), bas=c.p('cuisseG')[1] - .09, evase=(.12, .16), images=30, cintre=(taille, .010), tris=2600 if not H else 5200, flexion=.9, col=.030, fentes=False, plis=.6)
-v.s *= .30; b = pantalon(c, corps, drap * .92, ample=.058, tris=1300 if not H else 1900, serre=.008); p = [v, b, col_droit(c, v, drap * .95)]
+v.s *= .30; b = pantalon(c, corps, drap * .92, ample=.058, tris=1300 if not H else 1900, serre=.008); sous(b, v, .009, v.v[:, 1].min() + .02); p = [v, b, col_droit(c, v, drap * .95)]
 col = c.p('cou'); a = arbre(v)
 p += ceinture(c, v, taille, '#6d6440', hauteur=.055, boucle='#8d7a45', epais=.005)
 for s in (1, -1):                                        # brelage et cartouchières de toile

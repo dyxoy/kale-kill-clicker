@@ -31,7 +31,7 @@ def sapin2(): return arbre_(6.8, 14, 9, 11, envergure=.27)
 @decor
 def sapin3(): return arbre_(3.4, 10, 8, 23, envergure=.34, bas=.05)
 @decor
-def sapin_loin(): return arbre_(8.5, 8, 6, 5, segs=1, envergure=.31)
+def sapin_loin(): return arbre_(8.5, 13, 7, 5, segs=1, envergure=.31)
 
 @decor
 def genevrier():
@@ -86,7 +86,7 @@ def foyer():
 def mat(): return tube([(0, -.4, 0), (.02, 1.6, .01), (-.02, 3.4, -.01), (.01, 5.4, 0)], [.055, .050, .042, .030], 8, couleur='#7a6552')
 @decor
 def congere():
-    n = 26; X, Z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); r = np.sqrt(X ** 2 + Z ** 2); y = np.clip(1 - r, 0, 1) ** .8 * (.8 + .5 * bruit(np.stack([X * 2, Z * 2, X * 0 + 3], -1), 1.)); return Forme(np.stack([X * 1.6, y * .75 - .04, Z * 1.1], -1).reshape(-1, 3), [[a * n + b, (a + 1) * n + b, (a + 1) * n + b + 1, a * n + b + 1] for a in range(n - 1) for b in range(n - 1)], '#dfe8f4', NEIGE)
+    n = 26; X, Z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); r = np.sqrt(X ** 2 + Z ** 2); t = np.clip(1 - r, 0, 1); y = t * t * (3 - 2 * t) * (.75 + .6 * bruit(np.stack([X * 2.4, Z * 2.4, X * 0 + 3], -1), 1.)); return Forme(np.stack([X * 1.7, y * .52 - .04, Z * 1.25], -1).reshape(-1, 3), [[a * n + b, (a + 1) * n + b, (a + 1) * n + b + 1, a * n + b + 1] for a in range(n - 1) for b in range(n - 1)], '#dfe8f4', NEIGE)
 
 if __name__ == '__main__':
     d = sys.argv[1]; v = sys.argv[2:] or list(D); s = ''

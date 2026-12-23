@@ -22,16 +22,17 @@ vAlea = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453
 varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige; ${GLSL_BRUIT}`)
       .replace('#include <map_fragment>', `
 float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, verre = abs(ge - 5.) < .5;
-if (feuille) { float b = abs(vTete.x * 2. - 1.), k = floor(vTete.y * 22. - b * 5.), n = hache2(vec2(k, floor(vTete.x * 2.) + vAlea * 7.)); float d = b - (.34 + .66 * n) * (1. - .55 * smoothstep(.75, 1., vTete.y)); diffuseColor.a = smoothstep(.06, -.06, d); if (diffuseColor.a < .05) discard; teint *= .75 + .5 * fract(vTete.y * 22. - b * 5.) + .3 * (vAlea - .5); }
+if (feuille) { float b = abs(vTete.x * 2. - 1.), cote = floor(vTete.x * 2.), y1 = vTete.y * 15. - b * 3.4 + cote * .5, k = floor(y1), n = hache2(vec2(k, cote + floor(vAlea * 17.))), f1 = abs(fract(y1) - .5) * 2., lon = (.62 + .38 * n) * (1. - .75 * smoothstep(.72, 1., vTete.y));
+  float y2 = b * 26. + f1 * 5., f2 = abs(fract(y2) - .5) * 2., n2 = hache2(vec2(floor(y2), k + cote * 40.)); float la = (1. - b / lon) * 1.25 + .05, d = f1 - la * (.62 + .38 * n2) + f2 * .22; float loin = smoothstep(.02, .10, fwidth(vTete.y) + fwidth(vTete.x)); d = mix(d, b - lon * .9 + (n2 - .5) * .3, loin);
+  float bo = max(fwidth(d), .02); diffuseColor.a = smoothstep(bo, -bo, d); if (diffuseColor.a < .04) discard; teint *= .62 + .55 * (1. - f1) + .35 * n2 + .3 * (vAlea - .5); }
 float pres = 1. - smoothstep(.004, .03, fwidth(vRepos.x) + fwidth(vRepos.y) + fwidth(vRepos.z)), gros = bruit3(vRepos * 6. + vAlea * 40.), fin = bruit3(vRepos * 38.), rel = 0.;
 if (bois) { float f = bruit3(vRepos * vec3(70., 6., 70.)); teint *= .62 + .7 * f; rel = f * .006 * pres; } else if (!feuille && !metal && !verre) { teint *= .74 + .34 * gros + .22 * fin * pres; rel = (gros * .020 + fin * .006) * pres; }
 if (metal) teint *= .85 + .3 * gros;
 diffuseColor.rgb = teint;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = metal ? .42 + .2 * gros : verre ? .06 : roughness;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal ? .85 : 0.;')
-      .replace('#include <normal_fragment_maps>', `if (rel > 0. && !blanc) normal = bosse(-vViewPosition, normal, rel);
-vec3 nM = inverseTransformDirection(normal, viewMatrix); float haut = nM.y; if (feuille) haut = abs(haut);
-if (uManteau > 0. || blanc) { float ne = blanc ? 1. : smoothstep(1.02 - uManteau * .62, 1.22 - uManteau * .62, haut + (gros - .5) * .45 + (fin - .5) * .25); if (feuille) ne *= .82; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .96), ne); ao = mix(ao, 1., ne * .35); }`)
+      .replace('#include <normal_fragment_maps>', `vec3 nM = inverseTransformDirection(normal, viewMatrix); if (rel > 0. && !blanc) normal = bosse(-vViewPosition, normal, rel); float haut = nM.y; if (feuille) haut = abs(haut);
+if (uManteau > 0. || blanc) { float ne = blanc ? 1. : smoothstep(1.02 - uManteau * .62, 1.22 - uManteau * .62, haut + (gros - .5) * .45 + (fin - .5) * .25); if (feuille) { float b = abs(vTete.x * 2. - 1.), f1 = abs(fract(vTete.y * 15. - b * 3.4 + floor(vTete.x * 2.) * .5) - .5) * 2.; ne *= smoothstep(.98, .45, f1 + b * .35 + (fin - .5) * .5) * .94; } diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .96), ne); ao = mix(ao, 1., ne * .35); }`)
       .replace('#include <aomap_fragment>', `{ vec3 V = normalize(vViewPosition); float F = pow(1. - saturate(dot(normal, V)), 5.); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= .4 + .6 * ao; if (metal) reflectedLight.indirectSpecular += mix(uSol, uCiel, smoothstep(-.3, .6, inverseTransformDirection(reflect(-V, normal), viewMatrix).y)) * diffuseColor.rgb * 2. * ao; }`);
   };
   m.customProgramCacheKey = () => 'decor'; return m;
@@ -50,7 +51,7 @@ vec3 sale = mix(uTerre, uHerbe, smoothstep(.35, .7, bruit3(vM * .35 + 7.))) * (.
 float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uManteau) + (g3 - .5) * .3 * (1. - uManteau), 0., 1.); ne = uManteau > .99 ? 1. : smoothstep(.25, .6, ne) * step(.01, uManteau);
 diffuseColor.rgb = mix(sale, vec3(.74, .81, .93) * (.90 + .12 * g1), ne);`)
       .replace('#include <normal_fragment_maps>', `normal = bosse(-vViewPosition, normal, (g1 * .055 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres);`)
-      .replace('#include <aomap_fragment>', `{ vec3 c = floor(vM * 46.); float e = hache(c); vec3 V = normalize(vViewPosition); vec3 nn = normalize(vec3(hache(c + 3.), hache(c + 5.), hache(c + 9.)) - .5); float ec = pow(saturate(dot(nn, normalize(V + vec3(.2, .7, .1)))), 60.) * step(.80, e) * (1. - smoothstep(3., 13., d)) * ne;
+      .replace('#include <aomap_fragment>', `{ vec3 c = floor(vM * 84.), cf = fract(vM * 84.) - .5; float e = hache(c) * step(dot(cf, cf), .16); vec3 V = normalize(vViewPosition); vec3 nn = normalize(vec3(hache(c + 3.), hache(c + 5.), hache(c + 9.)) - .5); float ec = pow(saturate(dot(nn, normalize(V + vec3(.2, .7, .1)))), 60.) * step(.80, e) * (1. - smoothstep(2., 9., d)) * ne;
   #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directionalLights[0].color * ec * 1.1; reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * .035 * ne;
   #endif
@@ -86,7 +87,7 @@ function cielDome({ haut = '#050a18', milieu = '#101d38', bas = '#2a3c5c', lune 
       void main() { vec3 d = normalize(vD); float h = d.y; vec3 c = mix(uB, uM, smoothstep(-.02, .22, h)); c = mix(c, uH, smoothstep(.15, .75, h)); float g = max(dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(uGd.x, 0., uGd.z))), 0.); c += uG * pow(g, 3.) * exp(-abs(h - .02) * 7.);
         vec2 p = d.xz / max(h + .16, .05) * 1.4 + uTemps * .006; float n = bruit3(vec3(p, 1.)) * .55 + bruit3(vec3(p * 2.3, 4.)) * .28 + bruit3(vec3(p * 5.1, 9.)) * .17, nu = smoothstep(1. - uN * .75, 1.15 - uN * .35, n + .12) * smoothstep(.0, .16, h);
         if (uE > 0. && h > 0.) { vec3 q = d * 190., i = floor(q); float r = hache(i); if (r > .9875) { vec3 o = vec3(hache(i + 2.), hache(i + 4.), hache(i + 6.)) * .6 + .2; float s = length(fract(q) - o); float b = smoothstep(.17, 0., s) * (.35 + .65 * fract(r * 911.)) * (.75 + .25 * sin(uTemps * 3. + r * 9000.)); c += b * uE * (1. - nu) * vec3(.9, .95, 1.15) * 1.7 * smoothstep(0., .25, h); } }
-        float a = dot(d, uL); if (uL.y > -.5) { float di = smoothstep(.99955, .99975, a); vec3 cr = vec3(1.2, 1.24, 1.3) * (.72 + .45 * bruit3(d * 95.)); c += (cr * di * 2.6) * (1. - nu * .75) + vec3(.55, .66, .9) * (pow(max(a, 0.), 900.) * .55 + pow(max(a, 0.), 60.) * .17 + pow(max(a, 0.), 8.) * .05); }
+        float a = dot(d, uL); if (uL.y > -.5) { float di = smoothstep(.99950, .99962, a); vec3 cr = vec3(1.2, 1.24, 1.3) * (.72 + .45 * (bruit3(d * 62.) * .6 + bruit3(d * 150.) * .4)); c += (cr * cr * di * 1.15) * (1. - nu * .75) + vec3(.55, .66, .9) * (pow(max(a, 0.), 900.) * .22 + pow(max(a, 0.), 60.) * .10 + pow(max(a, 0.), 8.) * .05); }
         if (uSf > 0.) { float b = max(dot(d, uS), 0.); c += vec3(1., .82, .55) * (smoothstep(.9994, .9998, b) * 9. + pow(b, 350.) * .9 + pow(b, 24.) * .28 + pow(b, 5.) * .12); }
         c = mix(c, uNc * (.55 + .8 * bruit3(vec3(p * 3., 2.))) + uNc * pow(max(a, 0.), 14.) * 1.3 * step(-.5, uL.y), nu * .8); gl_FragColor = vec4(c, 1.); }` });
   const g = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), m); g.frustumCulled = false; g.renderOrder = -10; return g;
@@ -101,6 +102,8 @@ async function foret(scene, U, sol, { n = 240, rayon = 85, dedans = 14, ou = () 
   return L;
 }
 /** Sème des objets (rochers, congères) sur le terrain. */
+/** Un rocher posé là, bien enfoncé dans la pente. */
+async function poserRocher(f, x, z, t = 1, a = 0, nom = 'rocher1', o = {}) { let y = 1e9; for (let i = 0; i < 6; i++) y = Math.min(y, f.sol(x + Math.sin(i * 1.05) * t * .8, z + Math.cos(i * 1.05) * t * .8)); return f.decor(nom, { x, z, t, a, y: y - .10 * t, ...o }); }
 async function semer(scene, U, sol, nom, { n = 30, rayon = 40, dedans = 3, ou = () => true, graine = 9, neige = 1, taille = [.5, 1.6], enfonce = .15, ombre = true, cx = 0, cz = 0 } = {}) {
   const m = await Cine.modele(nom), h = des(graine), t = new THREE.InstancedMesh(m.g, matiereDecor(U, { neige }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), H = new THREE.Vector3(0, 1, 0); let i = 0;
   for (let g = 0; i < n && g < n * 20; g++) { const a = h() * 6.283, r = dedans + Math.sqrt(h()) * (rayon - dedans), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (!ou(x, z)) continue; const s = mele(taille[0], taille[1], h() * h()); t.setMatrixAt(i++, M.compose(new THREE.Vector3(x, sol(x, z) - enfonce * s, z), q.setFromAxisAngle(H, h() * 6.28), new THREE.Vector3(s, s * (.8 + .4 * h()), s))); }

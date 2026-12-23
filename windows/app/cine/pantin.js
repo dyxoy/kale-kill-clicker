@@ -21,11 +21,13 @@ class Pantin {
       this.reste -= h; n++; let bouge = 0;
       for (let i = 0; i < 15; i++) { const p = this.p[i], o = this.o[i]; w.copy(p).sub(o); bouge = Math.max(bouge, w.lengthSq()); w.multiplyScalar(.9985); o.copy(p); p.add(w); p.y -= 9.81 * h * h; }
       for (let k = 0; k < 7; k++) {
+        if (this.fixes) for (const i in this.fixes) { const c = this.fixes[i](); if (c) this.p[i].copy(c); }
         for (const [a, b, l, f] of this.L) { const A = this.p[a], B = this.p[b]; w.copy(B).sub(A); const d = w.length() || 1e-6, m = (d - l) / d * .5 * f; A.addScaledVector(w, m); B.addScaledVector(w, -m); }
         for (const [a, b, l] of this.E) { const A = this.p[a], B = this.p[b]; w.copy(B).sub(A); const d = w.length() || 1e-6; if (d < l) { const m = (d - l) / d * .5; A.addScaledVector(w, m); B.addScaledVector(w, -m); } }
         for (let i = 0; i < 15; i++) { const p = this.p[i], y = this.sol(p.x, p.z) + RAYONS[i]; if (p.y < y) { const vy = this.o[i].y - p.y; if (k === 0 && vy > .016 && (i < 2 || i === 2)) this.chocs.push([p.clone(), vy / h]); p.y = y; const o = this.o[i]; o.x += (p.x - o.x) * .34; o.z += (p.z - o.z) * .34; o.y = p.y + Math.min(0, (o.y - p.y) * .05); } }
       }
-      this.calme = bouge < 2.5e-6 ? this.calme + h : 0; if (this.calme > .5) this.repos = true;
+      if (this.fixes) for (const i in this.fixes) { const c = this.fixes[i](); if (c) { this.p[i].copy(c); } }
+      this.calme = !this.fixes && bouge < 2.5e-6 ? this.calme + h : 0; if (this.calme > .5) this.repos = true;
     }
     if (this.repos) this.reste = 0; this.poser();
   }
@@ -67,10 +69,11 @@ const POSES_ARME = {                                       // relatives au buste
 class ArmeLongue {
   constructor(acteur, objet, scene, pose = 'port') {
     this.a = acteur; this.o = objet; scene.add(objet); this.pose = this.de = pose; this.k = 1; this.duree = .3; this.recul = 0; this.cible = null; this.tenue = true; const V = () => new THREE.Vector3(); this.p = V(); this.d = V(); this.u = V(); this.g = V(); this.r = V(); this.qG = new THREE.Quaternion(); this.qD = new THREE.Quaternion(); this.avantMain = .30; this.m = new THREE.Matrix4();
-    acteur.poing.G = .55; acteur.poing.D = .72; acteur.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, poids: 1 }; acteur.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, poids: 1 }; acteur.avant.push(this.f = dt => this.maj(dt));
+    this.prendre();
   }
+  prendre() { const A = this.a; this.tenue = true; A.poing.G = .55; A.poing.D = .72; A.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, poids: 1 }; A.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, poids: 1 }; if (!this.f) A.avant.push(this.f = dt => this.maj(dt)); return this; }
   passer(pose, duree = .3) { if (pose !== this.pose) { this.de = this.pose; this.pose = pose; this.k = 0; this.duree = duree; } return this; }
-  viser(c) { this.cible = c; return this; }
+  viser(c) { this.cible = Array.isArray(c) ? enV(c) : c && c.tetePos ? () => c.point('poitrine', 0, .05, .1) : c; return this; }
   tirer(force = 1) { this.recul = Math.min(1.4, this.recul + force); }
   get canon() { return new THREE.Vector3(0, .028, .79).applyMatrix4(this.o.matrixWorld); }
   get axe() { return new THREE.Vector3(0, 0, 1).transformDirection(this.o.matrixWorld); }
@@ -87,5 +90,5 @@ class ArmeLongue {
   }
   /** Le poignet se place pour que le creux de la main tombe sur le point voulu. */
   _creux(c, q, p) { const s = this.a.modele.h.prise[c].p; p.sub(Acteur.V7.set(s[0], s[1], s[2]).applyQuaternion(q)); }
-  lacher() { this.tenue = false; this.a.ik = {}; this.a.penche.y = 0; const i = this.a.avant.indexOf(this.f); if (i >= 0) this.a.avant.splice(i, 1); return this.o; }
+  lacher() { this.tenue = false; this.a.ik = {}; this.a.penche.y = 0; const i = this.a.avant.indexOf(this.f); if (i >= 0) this.a.avant.splice(i, 1); this.f = null; return this.o; }
 }

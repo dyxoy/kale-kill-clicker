@@ -107,6 +107,17 @@ def pantalon(c, corps, couleur, ample=.030, serre=.004, bas=None, images=34, tri
     kv, kf, kW, _ = ct.tomber(o, corps, images, masse=.35, flexion=.5); bpy.data.objects.remove(o)
     return simplifier(Piece('pantalon', kv, kf, kW, couleur, matiere, .0), tris)
 
+def sous(dedans, dessus, marge=.007, jusque=None, plus=.045, sur_=.28):
+    """Rentre une étoffe sous une autre : aucun point de `dedans` ne dépasse `dessus`."""
+    a = arbre(dessus); v = dedans.v
+    for i in range(len(v)):
+        if jusque is not None and v[i, 1] < jusque: continue
+        p, n, _, d = a.find_nearest(Vector(v[i])); m = marge + (0 if jusque is None else plus * min(1, (v[i, 1] - jusque) / sur_))
+        if p is None or d > .12: continue
+        p, n = np.array(p), np.array(n); s = (v[i] - p) @ n
+        if s > -m: v[i] = p - n * m
+    return dedans
+
 def bottes(c, couleur, haut_=.30, epais=.009, tris=1300, semelle='#1a100a'):
     v, e = c.v, c.e; u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < haut_ * e) & (np.abs(v[:, 0]) < .42 * e)); w = v[u].copy()
     for _ in range(3):                                   # efface les orteils
