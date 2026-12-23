@@ -47,10 +47,12 @@ const photo = (page, nom) => page.screenshot({ path: path.join(captures, nom + '
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), v + ' déborde');
     await photo(page, '3-' + v);
   }
-  await page.keyboard.press('F11'); await page.waitForTimeout(900);
+  const f11 = () => app.evaluate(({ BrowserWindow }) => { for (const type of ['keyDown', 'keyUp']) BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({ type, keyCode: 'F11' }); });
+  await f11(); await page.waitForTimeout(1200);
   const plein = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
   dit('F11, plein écran', plein); await page.evaluate(() => aller('watan')); await page.waitForTimeout(400); await photo(page, '4-plein-ecran');
-  await page.keyboard.press('F11'); await page.waitForTimeout(600);
+  await f11(); await page.waitForTimeout(800);
+  const rendu = !await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
   const avant = await page.evaluate(() => ({ objets: jeu.nbObjets, succes: jeu.nbSucces, dhabas: jeu.e.nb[0] }));
   assert.deepStrictEqual(erreurs, []);
   await app.close();
@@ -63,6 +65,6 @@ const photo = (page, nom) => page.screenshot({ path: path.join(captures, nom + '
   assert.deepStrictEqual(erreurs, []);
   await app.close();
   fs.rmSync(dossier, { recursive: true, force: true });
-  if (process.platform !== 'linux') assert(plein, 'F11 ne met pas en plein écran');
+  assert(plein && rendu, 'F11 ne bascule pas le plein écran');
   console.log('Tout est bon.');
 })().catch(e => { console.error('ÉCHEC', e); process.exit(1); });

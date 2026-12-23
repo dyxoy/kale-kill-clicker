@@ -241,6 +241,7 @@ input::placeholder { color: #8db59a; opacity: 1; }
 .lecture h3 { font-size: 38px; }
 .lecture .ou { font: italic 400 19px/1.4 var(--lecture); color: var(--souci); margin: 2px 0 18px; }
 .lecture .page p { font: 400 20px/1.62 var(--lecture); margin-bottom: .85em; hyphens: auto; user-select: text; -webkit-user-select: text; }
+.lecture .page p:first-child { display: flow-root; }
 .lecture .page p:first-child::first-letter { font: 400 62px/.8 var(--titre); float: left; padding: 7px 8px 0 0; color: var(--souci); }
 .lecture .suite { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 26px 0 12px; }
 .lecture .merci { text-align: center; font-weight: 700; color: var(--souci); min-height: 1.5em; }

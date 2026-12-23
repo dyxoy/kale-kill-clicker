@@ -1,6 +1,11 @@
 name: Construire le EXE Windows
 on:
   workflow_dispatch:
+    inputs:
+      journal:
+        description: Écrire deux captures dans le journal (en base64)
+        type: boolean
+        default: false
   push:
     branches: [main, master]
 permissions:
@@ -32,6 +37,17 @@ jobs:
           path: |
             windows/captures
             windows/dist/ARHAM-CLICKER.exe
+      - if: inputs.journal
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($nom in '3-bazar', '6-portable') {
+            $flux = New-Object System.IO.MemoryStream
+            [System.Drawing.Image]::FromFile("$PWD/captures/$nom.png").Save($flux, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            "debut $nom"
+            [Convert]::ToBase64String($flux.ToArray()) -split '(.{4000})' | Where-Object { $_ }
+            "fin $nom"
+          }
       # Les essais sur une autre branche ne publient rien.
       - uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
