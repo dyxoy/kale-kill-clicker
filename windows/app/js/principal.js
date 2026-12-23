@@ -5,11 +5,15 @@ function lireSauvegarde() {
   try { const t = localStorage.getItem(CLE_SAUVEGARDE); return t ? deserialiser(t) : null; }
   catch (e) { console.warn('Sauvegarde ignorée :', e.message); return null; }
 }
-let sauvegardeActive = true;
+let stockage = true;                                               // faux si l'appareil refuse d'enregistrer
 function sauvegarder() {
-  if (!sauvegardeActive || !jeu) return;
+  if (!jeu) return;
   jeu.e.vu = Date.now();
-  try { localStorage.setItem(CLE_SAUVEGARDE, serialiser(jeu.e)); } catch (e) { /* stockage plein ou interdit : le code à copier reste possible */ }
+  try { localStorage.setItem(CLE_SAUVEGARDE, serialiser(jeu.e)); stockage = true; }
+  catch (e) {
+    if (stockage) annoncer({ ic: '💾', teinte: 0, rarete: 0, titre: 'Rien ne s’enregistre ici', texte: 'Copiez votre partie dans « Plus » avant de partir.', temps: 9000, action: () => aller('plus') });
+    stockage = false;
+  }
 }
 function remplacerPartie(etat) {
   brancher(new Partie(etat)); sauvegarder(); appliquerOptions();
