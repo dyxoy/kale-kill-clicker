@@ -12,3 +12,8 @@ Aucun logiciel à installer sur votre PC : GitHub construit l'APK pour vous, gra
 ## Installer sur Android
 Envoyez le .apk sur le téléphone, ouvrez-le et autorisez « Installer des applications inconnues » si Android le demande.
 Android ou Play Protect peut afficher un avertissement : l'APK est de test (non signé pour le Play Store).
+
+## Version Windows 11
+Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).
+Le fichier `KALE-KILL-CLICKER.exe` est ensuite dans « Releases ». Rien à installer : double-cliquez dessus.
+L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
