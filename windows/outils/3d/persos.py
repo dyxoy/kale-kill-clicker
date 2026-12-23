@@ -132,7 +132,7 @@ def bottes(c, couleur, haut_=.30, epais=.009, tris=1300, semelle='#1a100a'):
     col = np.where(bord[:, None], hx(semelle), hx(couleur) if isinstance(couleur, str) else couleur) * (0.82 + .36 * bruit(w, 38)[:, None])
     return simplifier(Piece('bottes', w, f, c.W[u], col, CUIR), tris)
 
-def anneau(bvh, centre, normale, avant, hauteur, epais, n=56, ecart=.004, rang=3, decale=None, portee=.55):
+def anneau(bvh, centre, normale, avant, hauteur, epais, n=56, ecart=.004, rang=3, decale=None, portee=.55, dedans=False):
     """Bande plaquée sur la surface : boucle dans le plan (centre, normale). Rend sommets et faces d'une bande épaisse."""
     normale = normale / np.linalg.norm(normale); a = avant - normale * (avant @ normale); a /= np.linalg.norm(a); b = np.cross(normale, a)
     V, F = [], []; R_ = rang
@@ -140,7 +140,7 @@ def anneau(bvh, centre, normale, avant, hauteur, epais, n=56, ecart=.004, rang=3
         t = 2 * np.pi * i / n; d = a * np.cos(t) + b * np.sin(t)
         for k in range(R_):
             h = (k / (R_ - 1) - .5) * hauteur; o = centre + normale * h; best = None
-            p, _, _, dist = bvh.ray_cast(Vector(o + d * portee), Vector(-d)); r = min(.16, portee * .7) if p is None else np.dot(np.array(p) - o, d)
+            p, _, _, dist = bvh.ray_cast(Vector(o), Vector(d), portee) if dedans else bvh.ray_cast(Vector(o + d * portee), Vector(-d)); r = min(.16, portee * .7) if p is None else np.dot(np.array(p) - o, d)
             r += ecart + (epais if 0 < k < R_ - 1 or R_ == 2 else epais * .55) + (0 if decale is None else decale(t, k / (R_ - 1)))
             V.append(o + d * r)
     for i in range(n):
@@ -167,7 +167,7 @@ def ceinture(c, sur, y, couleur, hauteur=.05, boucle='#EDB83F', epais=.004, incl
 
 def col_droit(c, sur, couleur, haut_=.038, epais=.0035, matiere=TISSU, ecart=.006):
     """Un col : une bande autour du cou, un peu plus haute derrière."""
-    e = c.e; k = c.p('cou'); corps = Piece('x', c.v, c.faces, 0, 1, 0); v, f = anneau(arbre(corps), k + np.array([0, .012, .004]) * e, np.array([0, 1, .30]), np.array([0, 0, 1.]), haut_ * e, epais * e, n=40, ecart=ecart * e, rang=4, portee=.14)
+    e = c.e; k = c.p('cou'); corps = Piece('x', c.v, c.faces, c.W, 1, 0); v, f = anneau(arbre(corps), k + np.array([0, .012, .004]) * e, np.array([0, 1, .30]), np.array([0, 0, 1.]), haut_ * e, epais * e, n=40, ecart=ecart * e, rang=4, portee=.10 * e, dedans=True)
     return Piece('col', v, f, poids_proches(v, corps), couleur if not isinstance(couleur, str) else hx(couleur), matiere)
 
 def sangle(c, sur, couleur, cote=1, largeur=.045, epais=.004, ecart=.004, matiere=CUIR, bas=None, n=64, rang=3, decale=None):
@@ -210,7 +210,7 @@ def turban(c, couleur, tours=7, ample=1.0, pan=True, crete=False, cocarde=None, 
     V, F = [], []; A, B = 24, 8
     for b in range(B + 1):
         ph = b / B * np.pi / 2
-        for a in range(A): t = a / A * 2 * np.pi; V.append([np.sin(t) * rx * 1.03 * np.cos(ph), ligne + .012 * e + (H * 1.10 * hauteur) * np.sin(ph), cz + np.cos(t) * rz * 1.03 * np.cos(ph)])
+        for a in range(A): t = a / A * 2 * np.pi; r_ = max(0, np.cos(ph)) ** .5 * 1.02; V.append([np.sin(t) * rx * r_, ligne + .012 * e + (H * 1.06 * hauteur) * np.sin(ph) ** 1.2, cz + np.cos(t) * rz * r_])
     for b in range(B):
         for a in range(A): a2 = (a + 1) % A; F.append([b * A + a, b * A + a2, (b + 1) * A + a2, (b + 1) * A + a])
     V = np.array(V); out.append(Piece('calotte', V, F, 'tete', col * .86, TISSU))

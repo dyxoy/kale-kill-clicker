@@ -54,4 +54,4 @@ for x in p: x.ao = .15 + .85 * x.ao
 n = {}
 for x in p: n[x.nom] = n.get(x.nom, 0) + x.tris()
 print(qui, n)
-empaqueter(qui, assembler(p), c.P, dossier, dict(prise=c.prises()), image=img); print('fini', qui, round(time.time() - t0), 's')
+empaqueter(qui, assembler(p), c.P, dossier, dict(prise=c.prises()), image=img); lointain(qui, p, c, dossier, img); print('fini', qui, round(time.time() - t0), 's')

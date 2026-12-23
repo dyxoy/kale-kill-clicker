@@ -84,3 +84,10 @@ def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
     if image is not None: b = io.BytesIO(); image.save(b, 'JPEG', quality=qualite); im = base64.b64encode(b.getvalue()).decode()
     os.makedirs(dossier, exist_ok=True); s = f"Cine.recevoir({json.dumps(nom)},{json.dumps(tete, separators=(',', ':'))},'{base64.b64encode(z).decode()}'{',' + chr(39) + im + chr(39) if im else ''});\n"
     open(f'{dossier}/{nom}.js', 'w').write(s); print(f'{nom}: {n} sommets, {len(r["t"])} triangles, {len(s) // 1024} Ko')
+
+def lointain(nom, pieces, c, dossier, image, cible=2600):
+    """La même personne pour les foules : peu de triangles, un petit visage."""
+    L = [p for p in pieces if p.nom not in ('boucle', 'oeil', 'jugulaire', 'galon', 'poche', 'bouton', 'lunettes', 'insigne', 'patte', 'cocarde', 'baudrier', 'crocs') and not (p.nom == 'barbe' and p.k.max() > .5)]; tot = sum(p.tris() for p in L); out = []
+    for p in L:
+        q = simplifier(p, max(24, int(p.tris() * cible / tot * (1.5 if p.nom == 'tete' else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q)
+    empaqueter(nom + '-loin', assembler(out), c.P, dossier, dict(prise=c.prises()), image=image.resize((128, 128), Image.LANCZOS), qualite=80)

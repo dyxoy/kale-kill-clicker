@@ -71,23 +71,37 @@ class ArmeLongue {
     this.a = acteur; this.o = objet; scene.add(objet); this.pose = this.de = pose; this.k = 1; this.duree = .3; this.recul = 0; this.cible = null; this.tenue = true; const V = () => new THREE.Vector3(); this.p = V(); this.d = V(); this.u = V(); this.g = V(); this.r = V(); this.qG = new THREE.Quaternion(); this.qD = new THREE.Quaternion(); this.avantMain = .30; this.m = new THREE.Matrix4();
     this.prendre();
   }
-  prendre() { const A = this.a; this.tenue = true; A.poing.G = .55; A.poing.D = .72; A.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, poids: 1 }; A.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, poids: 1 }; if (!this.f) A.avant.push(this.f = dt => this.maj(dt)); return this; }
+  prendre() { const A = this.a; this.tenue = true; A.poing.G = .55; A.poing.D = .72; A.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, coude: () => this._coude('G'), poids: 1 }; A.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, coude: () => this._coude('D'), poids: 1 }; if (!this.f) A.avant.push(this.f = dt => this.maj(dt)); return this; }
   passer(pose, duree = .3) { if (pose !== this.pose) { this.de = this.pose; this.pose = pose; this.k = 0; this.duree = duree; } return this; }
   viser(c) { this.cible = Array.isArray(c) ? enV(c) : c && c.tetePos ? () => c.point('poitrine', 0, .05, .1) : c; return this; }
-  tirer(force = 1) { this.recul = Math.min(1.4, this.recul + force); }
+  tirer(force = 1) { this.recul = Math.min(1.5, this.recul + force); this.a.sursaut.x = Math.max(-.8, this.a.sursaut.x - .42 * force); }
   get canon() { return new THREE.Vector3(0, .028, .79).applyMatrix4(this.o.matrixWorld); }
   get axe() { return new THREE.Vector3(0, 0, 1).transformDirection(this.o.matrixWorld); }
   maj(dt) {
     if (!this.tenue) return; const A = this.a, T = Acteur, A_ = POSES_ARME[this.de], B = POSES_ARME[this.pose]; this.k = Math.min(1, this.k + dt / this.duree); const k = AISANCES.doux(this.k), l = (x, i) => mele(A_[x][i], B[x][i], k);
-    A.penche.y = mele(A_.tour || 0, B.tour || 0, k); const o = A.os[3]; o.matrixWorld.decompose(T.V1, T.Q1, T.V2); T.V3.set(0, 0, 1).applyQuaternion(T.Q1); const cap = Math.atan2(T.V3.x, T.V3.z) - A.penche.y; T.Q2.setFromAxisAngle(T.HAUT, cap); T.Q2.slerp(T.Q1, .35);
+    const v = mele(A_.vise || 0, B.vise || 0, k), te = mele(A_.tete || 0, B.tete || 0, k), but = this.cible && v ? (typeof this.cible === 'function' ? this.cible() : this.cible) : null, o = A.os[3]; o.matrixWorld.decompose(T.V1, T.Q1, T.V2); T.V3.set(0, 0, 1).applyQuaternion(T.Q1);
+    /* le buste se tourne vers ce qu'on vise : `cap0` est la direction donnée par le mouvement seul */
+    const cap0 = Math.atan2(T.V3.x, T.V3.z) - 1.2 * A.penche.y; let e = 0; if (but) { e = Math.atan2(but.x - T.V1.x, but.z - T.V1.z) - cap0; e = borne(Math.atan2(Math.sin(e), Math.cos(e)), -1.35, 1.35) * Math.min(1, v * 1.3); }
+    this.corr = this.corr === undefined ? e : mele(this.corr, e, 1 - Math.exp(-dt * 12)); A.penche.y = mele(A_.tour || 0, B.tour || 0, k) + this.corr / 1.2; T.Q2.setFromAxisAngle(T.HAUT, cap0 + this.corr); T.Q2.slerp(T.Q1, .35 * (1 - te));
     this.p.set(l('p', 0), l('p', 1), l('p', 2)).applyQuaternion(T.Q2).add(T.V1); this.d.set(l('d', 0), l('d', 1), l('d', 2)).normalize().applyQuaternion(T.Q2);
-    const v = mele(A_.vise || 0, B.vise || 0, k); if (this.cible && v) { const c = typeof this.cible === 'function' ? this.cible() : this.cible; if (c) this.d.lerp(T.V4.copy(c).sub(this.p).normalize(), v).normalize(); }
-    this.recul = Math.max(0, this.recul - dt * 7 * (.35 + this.recul)); const rc = this.recul; this.p.addScaledVector(this.d, -.055 * rc); this.d.y += .075 * rc; this.d.normalize();
+    if (but) this.d.lerp(T.V4.copy(but).sub(this.p).normalize(), v).normalize(); this.te = te;
+    if (te > .01) this._epauler(te);
+    this.recul = Math.max(0, this.recul - dt * 7 * (.35 + this.recul)); const rc = this.recul; this.p.addScaledVector(this.d, -.075 * rc); this.p.y += .018 * rc; this.d.y += .12 * rc; this.d.normalize();
     this.u.copy(T.HAUT).addScaledVector(this.d, -this.d.y); if (this.u.lengthSq() < .02) this.u.set(0, 0, -1).applyQuaternion(T.Q2); this.u.normalize(); T.V5.crossVectors(this.u, this.d).normalize(); this.u.crossVectors(this.d, T.V5); this.o.quaternion.setFromRotationMatrix(this.m.makeBasis(T.V5, this.u, this.d)); this.o.position.copy(this.p); this.o.updateMatrixWorld(true);
     /* les deux mains se posent sur le bois */
     const x = T.V5; A.orienterMain('G', T.V6.copy(this.d).addScaledVector(x, .10), T.V7.copy(this.u).addScaledVector(x, -.30), this.qG); this.g.copy(this.p).addScaledVector(this.d, this.avantMain).addScaledVector(this.u, -.010); this._creux('G', this.qG, this.g);
     A.orienterMain('D', T.V6.copy(this.d).multiplyScalar(.80).addScaledVector(this.u, .55), T.V7.copy(x).addScaledVector(this.u, .15), this.qD); this.r.copy(this.p).addScaledVector(this.d, -.045).addScaledVector(this.u, -.012); this._creux('D', this.qD, this.r);
   }
+  /** En joue : la tête se couche sur la crosse, l'œil droit derrière la hausse, l'épaule monte. */
+  _epauler(k) {
+    const A = this.a, T = Acteur, d = this.d, q = Acteur.Q5, E = ArmeLongue.E ||= new THREE.Vector3(), X = ArmeLongue.X ||= new THREE.Vector3();
+    T.Q1.setFromAxisAngle(d, .16 * k); A._tournerMonde(A.os[15], T.Q1);
+    X.crossVectors(T.HAUT, d).normalize(); T.Q1.setFromAxisAngle(X, .20 * k); A._tournerMonde(A.os[3], T.Q1); T.Q1.setFromAxisAngle(X, .42 * k); A._tournerMonde(A.os[4], T.Q1);
+    for (const [i, part] of [[5, 1]]) { const h = A.os[i]; h.getWorldQuaternion(q); T.V3.set(0, i === 5 ? -.10 : 0, 1).normalize().applyQuaternion(q); T.V4.crossVectors(T.V3, d); const s = T.V4.length(); if (s < 1e-4) continue; T.Q1.setFromAxisAngle(T.V4.divideScalar(s), Math.atan2(s, T.V3.dot(d)) * part * k); A._tournerMonde(h, T.Q1); }
+    T.Q1.setFromAxisAngle(d, .24 * k); A._tournerMonde(A.os[5], T.Q1); E.set(-.050, .066, .085).applyMatrix4(A.os[5].matrixWorld); this.p.lerp(E.addScaledVector(d, .235).addScaledVector(T.HAUT, -.078), k);
+  }
+  /** Les coudes d'un tireur : le droit écarté, le gauche sous le fût. */
+  _coude(c) { const A = this.a, e = A.point('avantbras' + c); if (!(this.te > .01)) return e; const x = Acteur.V10.crossVectors(Acteur.HAUT, this.d).normalize(); return e.lerp(c === 'D' ? A.point('brasD').addScaledVector(x, -.55).add(new THREE.Vector3(0, -.42, 0)) : this.p.clone().addScaledVector(this.d, .12).add(new THREE.Vector3(0, -.8, 0)).addScaledVector(x, .10), this.te); }
   /** Le poignet se place pour que le creux de la main tombe sur le point voulu. */
   _creux(c, q, p) { const s = this.a.modele.h.prise[c].p; p.sub(Acteur.V7.set(s[0], s[1], s[2]).applyQuaternion(q)); }
   lacher() { this.tenue = false; this.a.ik = {}; this.a.penche.y = 0; const i = this.a.avant.indexOf(this.f); if (i >= 0) this.a.avant.splice(i, 1); this.f = null; return this.o; }

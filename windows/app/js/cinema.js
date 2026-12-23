@@ -7,7 +7,7 @@ const NB_FILMS = Object.keys(FILMS).length;
 
 const Cinema = {
   ouvert: false, film: null, boite: null,
-  PIECES: ['noyau', 'mix', 'three', 'matieres', 'acteurs', 'effets', 'decors', 'pantin', 'escrime', 'film', 'mise', 'lieux'],
+  PIECES: ['noyau', 'mix', 'three', 'matieres', 'acteurs', 'effets', 'decors', 'pantin', 'escrime', 'film', 'mise', 'lieux', 'monde'],
 
   /** L'appareil sait-il projeter ? */
   get peut() {

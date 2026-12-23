@@ -76,3 +76,14 @@ def tomber(o, corps, images=45, masse=.3, raideur=12, flexion=.6, amorti=6, fixe
     sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = images
     for f in range(1, images + 1): sc.frame_set(f)
     r = lire(o); corps.modifiers.remove(c); return r
+
+def lisser_bords(v, faces, fois=12, garder=None):
+    """Adoucit les bords découpés d'une étoffe (les mailles y font des dents), puis leur premier voisin."""
+    v = np.array(v, float)
+    for b in bords(faces):
+        b = np.array(b); n = len(b)
+        if n < 6: continue
+        libre = np.ones(n, bool) if garder is None else ~garder[b]
+        for _ in range(fois):
+            m = (np.roll(v[b], 1, 0) + np.roll(v[b], -1, 0)) / 2; v[b[libre]] = v[b[libre]] * .5 + m[libre] * .5
+    return v
