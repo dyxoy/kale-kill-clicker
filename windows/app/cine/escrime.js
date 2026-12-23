@@ -3,7 +3,7 @@
    Repère d'une garde : x à gauche, y en haut, z devant ; origine au milieu de la poitrine. */
 const GARDES = {
   garde: { p: [-.20, -.20, .40], d: [.22, .74, .63], t: -.10 }, basse: { p: [-.34, -.44, .18], d: [-.18, -.62, .76], t: -.15 }, repos: { p: [-.27, -.50, .10], d: [.05, -.80, .60], t: 0 }, haute: { p: [-.24, .36, .06], d: [-.05, .72, -.69], t: -.45 },
-  fourreau: { p: [.10, -.36, .22], d: [.42, -.55, -.72], t: .25 }, devant: { p: [-.05, -.05, .50], d: [.0, .25, .97], t: 0 }, ciel: { p: [-.10, .55, .12], d: [.10, .99, .05], t: -.1 }, epaule: { p: [-.24, .02, .16], d: [-.10, .75, -.65], t: 0 }, travers: { p: [-.26, .10, .38], d: [.96, .22, .15], t: 0 }
+  fourreau: { p: [.10, -.36, .22], d: [.42, -.55, -.72], t: .25 }, devant: { p: [-.05, -.05, .50], d: [.0, .25, .97], t: 0 }, ciel: { p: [-.10, .55, .12], d: [.10, .99, .05], t: -.1 }, epaule: { p: [-.24, .02, .16], d: [-.10, .75, -.65], t: 0 }, travers: { p: [-.26, .10, .38], d: [.96, .22, .15], t: 0 }, appui: { p: [-.14, -.14, .44], d: [.02, -.99, .10], t: 0 }
 };
 /* arme : position armée ; touche : direction de la lame au contact ; fin : après le coup ; t : torsion du buste aux trois temps */
 const COUPS = {

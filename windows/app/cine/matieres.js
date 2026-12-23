@@ -17,10 +17,10 @@ Cine.reglages = () => ({
 
 const GENRES = { peau: 0, tissu: 1, cuir: 2, metal: 3, poil: 4, oeil: 5, laine: 6, bois: 7 };
 
-function matierePerso(visage, U, { teinte = null, coupe = null, foule = null } = {}) {
+function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, ...(foule ? { uPas: foule } : {}) });
+    Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, ...(foule ? { uPas: foule } : {}) });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent;${foule ? ' attribute vec3 suite, suiteN; uniform float uPas;' : ''}`)
@@ -32,7 +32,7 @@ vTeinte = teinte; vGenre = genre; vRepos = position; vTete = uv;
   transformed += uVent * so * (.55 + .30 * sin(uTemps * 5.1 + ph) + .15 * sin(uTemps * 11.3 - ph * 2.1)); transformed.y += so * length(uVent) * .16 * sin(uTemps * 7.7 + ph * 1.7); }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe;
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau;
 ${GLSL_BRUIT}`)
       .replace('#include <map_fragment>', `
 #ifdef COUPE
@@ -44,6 +44,7 @@ float gros = bruit3(vRepos * 34.), fin = bruit3(vRepos * 170.), pres = 1. - smoo
 #ifdef VISAGE
 if (peau && couche > .5) teint = texture2D(uVisage, vTete).rgb;
 #endif
+if (oeil && uOeil.z > 0. && abs(vRepos.y - uOeil.x) < uOeil.y * 1.6) { float dy = vRepos.y - uOeil.x - uOeil.y * mix(.80, -.44, uOeil.z); if (dy > 0.) { teint = mix(uPeau * (.74 + .26 * smoothstep(0., uOeil.y * .7, dy)), vec3(.010, .007, .005), smoothstep(uOeil.y * .13, uOeil.y * .04, dy)); oeil = false; peau = true; } }
 if (poil && couche > .01) {
   float an = atan(vRepos.x, vRepos.z) * 260. + bruit3(vRepos * 90.) * 3.5, ha = vRepos.y * 95. + hache2(vec2(floor(an), 3.)) * 7.;
   float brin = hache2(vec2(floor(an), floor(ha))), bord = abs(fract(an) - .5) * 2., bout = abs(fract(ha) - .5) * 2.;

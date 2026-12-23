@@ -20,7 +20,7 @@ class Film {
     const k = this.cle = new T.DirectionalLight(0xbcd0ff, 2); k.position.set(-30, 50, -40); k.castShadow = true; const c = qualite >= 1 ? 2048 : 1024; k.shadow.mapSize.set(c, c); k.shadow.bias = -.0004; k.shadow.normalBias = .02; this.scene.add(k, k.target); this.cleDir = V3(-.45, .7, -.55).normalize(); this.ombreR = 11; this.ombreA = null;
     this.contre = new T.DirectionalLight(0x9fc4ff, 0); this.scene.add(this.contre, this.contre.target); this.face = new T.DirectionalLight(0xb9cdf5, 0); this.faceDir = V3(-.8, .55, .6); this.scene.add(this.face, this.face.target); this.ambiance = new T.HemisphereLight(0x5a78b0, 0x20242e, 1); this.scene.add(this.ambiance);
     this.lampes = [0, 1].map(() => { const p = new T.PointLight(0xffa552, 0, 26, 1.8); this.scene.add(p); return p; }); this.eclair = new T.PointLight(0xffc27a, 0, 60, 1.6); this.scene.add(this.eclair); this.eclairF = 0; this.eclairV = 14;
-    this.nuees = new Nuees(this.scene, this.U); this.t = 0; this.tr = 0; this.n = 0; this.sol = () => 0; this.acteurs = []; this.boucles = []; this.reperes = []; this.plans = []; this.textes = []; this.restes = []; this.sillages = []; this.gestes = [];
+    this.nuees = new Nuees(this.scene, this.U); this.t = 0; this.tr = 0; this.n = 0; this.sol = () => 0; this.acteurs = []; this.boucles = []; this.suites = []; this.reperes = []; this.plans = []; this.textes = []; this.restes = []; this.sillages = []; this.gestes = [];
     this.arret = 0; this.lent = null; this.vit = 1; this.secousse = 0; this.pousse = V3(); this.pousseV = V3(); this.kf = 0; this.kfV = 0; this.blanc = 0; this.noir = 1; this.noirVers = 1; this.noirD = 1; this.h1 = des(9); this.duree = 30; this.finie = false; this.lampeVie = [0, 0]; this.neigeQui = null; this.traces = null;
     this.brume(0x0b1424, .012);
   }
@@ -96,7 +96,7 @@ class Film {
   etincelles(p, dir = [0, 1, 0], n = 26, f = 1, c = [6, 3.1, 1.1]) { p = enV(p); const d = enV(dir).normalize(); this.nuees.gerbe(n, h => ({ feu: true, p, v: V3(h() - .5, h() - .35, h() - .5).multiplyScalar(7 * f).addScaledVector(d, (2 + h() * 7) * f), t: .18 + h() * .5, d: .006 + h() * .007, c, a: 1, g: 9, x: 1.6, long: .030, sol: this.sol(p.x, p.z) + .01 })); return this; }
   neige(p, dir = [0, 1, 0], n = 24, f = 1, t = 1) { p = enV(p); const d = enV(dir); if (d.lengthSq()) d.normalize(); const c = this.poudre || [.62, .72, .92], s = this.sol(p.x, p.z);
     this.nuees.gerbe(n, h => ({ p: p.clone().add(V3((h() - .5) * .25 * t, h() * .06, (h() - .5) * .25 * t)), v: V3(h() - .5, h() * .6, h() - .5).multiplyScalar(2.6 * f).addScaledVector(d, h() * 3 * f), t: .5 + h() * .9, d: .05 * t, f: (.16 + h() * .34) * t, c, a: .34 + .22 * h(), g: 1.6, x: 2.4, grain: .2 + h() * .8 }));
-    this.nuees.gerbe(n >> 1, h => ({ p, v: V3(h() - .5, h() * .9 + .2, h() - .5).multiplyScalar(5 * f).addScaledVector(d, h() * 3.4 * f), t: .35 + h() * .6, d: .012 + .014 * h(), c: [.85, .92, 1.05], a: .95, g: 9, x: .8, sol: s })); return this; }
+    this.nuees.gerbe(n >> 1, h => ({ p, v: V3(h() - .5, h() * .9 + .2, h() - .5).multiplyScalar(5 * f).addScaledVector(d, h() * 3.4 * f), t: .35 + h() * .6, d: .012 + .014 * h(), c: this.poudre && this.poudre[0] > this.poudre[2] ? c.map(x => x * .8) : [.85, .92, 1.05], a: .95, g: 9, x: .8, sol: s })); return this; }
   eclats(p, dir = [0, 1, 0], n = 18, c = [.20, .12, .06], f = 1) { p = enV(p); const d = enV(dir).normalize(), s = this.sol(p.x, p.z) + .01; this.nuees.gerbe(n, h => ({ p, v: V3(h() - .5, h() * .8, h() - .5).multiplyScalar(5 * f).addScaledVector(d, h() * 4 * f), t: .7 + h() * .8, d: .008 + h() * .012, c, a: 1, g: 9.8, x: .5, long: .014, sol: s })); return this; }
   fumee(p, { n = 8, v = [0, .6, 0], t = 1.6, d = .08, f = .5, c = [.30, .32, .36], a = .3, etale = .5, monte = .1 } = {}) { p = enV(p); const V = enV(v); this.nuees.gerbe(n, h => ({ p, v: V.clone().multiplyScalar(.5 + h()).add(V3(h() - .5, h() - .5, h() - .5).multiplyScalar(etale)), t: t * (.6 + .8 * h()), d, f: f * (.6 + .8 * h()), c, a: a * (.6 + .6 * h()), g: -.12, x: 1.7, grain: .1 + .9 * h(), monte })); return this; }
   /** Départ de coup de feu. */
@@ -121,8 +121,9 @@ class Film {
     this.vit = v; const d = dt * v; this.t += d; this.U.uTemps.value += d; this.mix?.allure?.(v, this.tr);
     if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; }
     while (this.reperes.length && this.reperes[0].t <= this.t) { const r = this.reperes.shift(); r.fn(this); if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; } }
-    for (const f of this.boucles) f(d, this.t);
+    for (const f of [...this.boucles]) f(d, this.t);
     for (const A of this.acteurs) { A.maj(d); this._vivre(A, d, dt); }
+    for (const f of [...this.suites]) f(d, this.t);
     for (const s of this.sillages) s.maj(d);
     this._restes(d); this._camera(d, dt); this._lumieres(d, dt); this.nuees.maj(d, this.scene.fog.color, this.scene.fog.density); this._textes();
     if (this.noir !== this.noirVers) { const p = dt / Math.max(.01, this.noirD); this.noir = this.noir < this.noirVers ? Math.min(this.noirVers, this.noir + p) : Math.max(this.noirVers, this.noir - p); }
@@ -132,8 +133,8 @@ class Film {
     if (!A.actif) return;
     if (A.tremble) { const q = A.tremble; q.t -= dt; if (q.t <= 0) A.tremble = null; else { const k = q.f * Math.sin(this.tr * 160) * Math.min(1, q.t * 6); A.racine.position.addScaledVector(q.d, k); A.racine.updateMatrixWorld(true); } }
     if (A.mou) { for (const [p, f] of A.mou.chocs) { if (f > 2.2) { this.neige(p, [0, 1, 0], Math.min(26, 6 + f * 3 | 0), .35 + f * .09, 1.4); this.son(this.chute || 'chute', { ou: p, vol: borne(f / 7, .15, 1) }); } } A.mou.chocs.length = 0; return; }
-    if (A.pas) for (const c of 'GD') { const p = A.point('pied' + c), y = p.y - this.sol(p.x, p.z), b = y < .135; if (b && !A.auSol[c] && A.t - (A.dernier || 0) > .12) { A.dernier = A.t; const L = A.point('orteils' + c), a = Math.atan2(L.x - p.x, L.z - p.z); this.traces?.poser(mele(p.x, L.x, .45), mele(p.z, L.z, .45), a); if (this.poudre !== null) this.neige([p.x, p.y - .08, p.z], [Math.sin(a) * .4, .4, Math.cos(a) * .4], 5, .28, .5); if (A.pas !== 'muet') this.son(this.pasSon || 'pas', { ou: p, vol: .42 * (A.lourd || 1), vary: .12 }); A.auPas?.(c, p); } if (y > .165 || b) A.auSol[c] = b; }
-    if (A.buee) { A.bueeT -= d; if (A.bueeT <= 0) { A.bueeT = 1.9 + this.h1() * 1.1; A.expire = .5; } if (A.expire > 0) { A.expire -= d; const p = A.tetePos(); const v = V3(0, -.05, 1).transformDirection(A.os[5].matrixWorld); p.addScaledVector(v, .08); p.y -= .045; if (d > 0) this.nuees.un({ p, v: v.multiplyScalar(.75).add(V3(0, .14, 0)), t: 1.1, d: .025, f: .19, c: [.5, .58, .72], a: .10, x: 1.7, grain: this.h1(), monte: .15 }); } }
+    if (A.pas) for (const c of 'GD') { const p = A.point('pied' + c), y = p.y - this.sol(p.x, p.z), b = y < .135; if (b && !A.auSol[c] && A.t - (A.dernier || 0) > .12) { A.dernier = A.t; const L = A.point('orteils' + c), a = Math.atan2(L.x - p.x, L.z - p.z); this.traces?.poser(mele(p.x, L.x, .45), mele(p.z, L.z, .45), a); if (this.poudre !== null && this.pasPoudre !== false) this.neige([p.x, p.y - .08, p.z], [Math.sin(a) * .4, .4, Math.cos(a) * .4], 5, .28, .5); if (A.pas !== 'muet') this.son(this.pasSon || 'pas', { ou: p, vol: .42 * (A.lourd || 1), vary: .12 }); A.auPas?.(c, p); } if (y > .165 || b) A.auSol[c] = b; }
+    if (A.buee) { A.bueeT -= d; if (A.bueeT <= 0) { A.bueeT = 1.9 + this.h1() * 1.1; A.expire = .5; } if (A.expire > 0) { A.expire -= d; const p = A.tetePos(); const v = V3(0, -.05, 1).transformDirection(A.os[5].matrixWorld); p.addScaledVector(v, .08); p.y -= .045; if (d > 0) this.nuees.un({ p, v: v.multiplyScalar(.75).add(V3(0, .14, 0)), t: 1.1, d: .025, f: .19, c: [.5, .58, .72], a: .10 * doux(.55, 1.9, p.distanceTo(this.camera.position)) + .012, x: 1.7, grain: this.h1(), monte: .15 }); } }
   }
   _restes(d) {
     const q = Acteur.Q1; if (d <= 0) return;

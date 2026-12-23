@@ -155,7 +155,18 @@ def bebe():
     for q in F[-1:]: q.v[:, 1] = np.where(q.v[:, 1] > .035, .035 + (q.v[:, 1] - .035) * .15, q.v[:, 1])
     F += [caillou((.010, .010, .009), n=2, graine=1, force=0, facettes=0, couleur='#a86a46', genre=PEAU).va(0, .083, .243), *[caillou((.013, .004, .004), n=1, graine=1, force=0, facettes=0, couleur='#3a2218', genre=PEAU).va(s * .026, .073, .262) for s in (1, -1)], caillou((.013, .004, .005), n=1, graine=1, force=0, facettes=0, couleur='#8a4238', genre=PEAU).va(0, .072, .218)]; return unir(F)
 @decor
-def montre(): return unir(tour([(0, -.0075), (.020, -.0070), (.0245, -.003), (.0250, .003), (.0235, .0062), (.0212, .0066), (.0205, .0050)], 40, 'z', couleur='#c9ced2', genre=M), tour([(0, .0046), (.0207, .0046)], 40, 'z', couleur='#efe9d8', genre=P_), tour([(0, -.004), (.0045, -.003), (.0050, 0), (.0045, .003), (0, .004)], 12, 'y', couleur=OR, genre=M).va(0, .0285, 0), *[pave(.0170 * sin(k * pi / 6), .0170 * cos(k * pi / 6), .0049, .0008 if k % 3 else .0013, .0034 if k % 3 else .0052, .0004, '#1b1a18', P_, ro=-30 * k) for k in range(12)], *[pave(.0196 * sin(k * pi / 30), .0196 * cos(k * pi / 30), .0049, .0003, .0010, .0003, '#4a4844', P_, ro=-6 * k) for k in range(60)])
+def montre():
+    """Une montre d'homme de 1940 : boîtier, cornes, couronne à trois heures, bracelet de cuir autour du poignet (son centre est à z = -.0277). Le cadran se dessine à l'écran."""
+    n = 44; ry, rz, e, V, F_ = .0272, .0205, .0021, [], []; C_ = []
+    for k in range(n):
+        t = 2 * pi * k / n; w = .0088 if cos(t) > -.2 else .0076
+        for (x, r) in ((-w, e), (w, e), (w, 0), (-w, 0)): V.append((x, sin(t) * (ry + r), -.0277 + cos(t) * (rz + r))); C_.append(1)
+    for k in range(n):
+        for a in range(4): b = (a + 1) % 4; q = (k + 1) % n; F_.append([k * 4 + a, k * 4 + b, q * 4 + b, q * 4 + a])
+    B = Forme(np.array(V, float), F_, couleur='#4a2c1a', genre=2)
+    corps = tour([(0, -.0072), (.0150, -.0072), (.0168, -.0050), (.0170, .0008), (.0160, .0028), (.0148, .0032), (.0144, .0018)], 48, 'z', couleur='#c4c8cc', genre=M)
+    cornes = [bloc(.0032, .0090, .0040, biseau=.3, couleur='#b4b8bc', genre=M).tourne('x', -26 * s_).va(.0088 * c_, .0186 * s_, -.0034) for s_ in (1, -1) for c_ in (1, -1)]
+    return unir(B, corps, *cornes, tour([(0, 0), (.0021, 0), (.0023, .0022), (0, .0026)], 14, 'x', couleur='#c4c8cc', genre=M).va(.0168, 0, -.0016))
 @decor
 def aiguille(): return unir(plaque([(-.0006, -.0035), (-.0008, .004), (0, .0150), (.0008, .004), (.0006, -.0035)], .0003, 'z', couleur='#17181c', genre=M), cyl(.0013, .0005, 0, 0, 0, 'z', '#17181c', n=10))
 @decor

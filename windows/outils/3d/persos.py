@@ -218,7 +218,7 @@ def turban(c, couleur, tours=7, ample=1.0, pan=True, crete=False, cocarde=None, 
         r = k / max(1, tours - 1); sens = 1 if k % 2 else -1; incl = sens * (.30 if sikh else .24) * (1 - .25 * r); base = ligne + .012 * e + H * (.10 + .58 * r) * hauteur; gros = 1 + (.10 + .10 * r) * ample * (1 - .35 * r); ph0 = sens * .35 + h.rand() * .3
         ch, de = [], []
         for i in range(N + 1):
-            t = i / N * 2 * np.pi; montee = incl * .5 * H * np.cos(t - ph0) * 1.25 + (.020 * e * (np.cos(t) if sikh else .35 * np.cos(t)))
+            t = np.pi - .05 + i / N * (2 * np.pi + .10); montee = incl * .5 * H * np.cos(t - ph0) * 1.25 + (.020 * e * (np.cos(t) if sikh else .35 * np.cos(t)))
             y = base + montee; q = np.clip((y - ligne) / (H * 1.25 * hauteur), 0, .93); s = np.sqrt(1 - q * q) * gros + .02
             p = np.array([np.sin(t) * rx * s, y, cz + np.cos(t) * rz * s]); ch.append(p); de.append(np.array([np.sin(t) * rz, .55 * q * rx * 1.4, np.cos(t) * rx]))
         vv, ff = ruban(np.array(ch), np.array(de), (.050 + .010 * h.rand()) * e * ample ** .5, .013 * e * ample, plis=PL)

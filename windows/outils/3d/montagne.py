@@ -47,14 +47,24 @@ def genevrier():
 
 for i, (r, p, g) in enumerate([((1.0, 1.0, .85), .72, 1), ((.6, .6, .75), .85, 2), ((1.9, 1.9, 1.5), .95, 3)]): D[f'rocher{i + 1}'] = lambda r=r, p=p, g=g: (lambda c: c.va(0, r[1] * p * .45, 0).salit(.5, 2.2))(caillou((r[0], r[1], r[2]), n=3, graine=g, plat=p, couleur='#5a5c62', genre=PIERRE))
 
-def mur(L, H, E, graine=0, cote=.24, trous=()):
-    """Mur de pierres sèches : des moellons empilés, chacun un peu de travers."""
-    h = np.random.RandomState(graine); P = []; y = 0
+def moellon(l, hh, e, graine, n=2):
+    """Une pierre de mur : une boule presque carrée, usée, un peu de travers."""
+    import bpy, bmesh
+    b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=n, radius=1); v = np.array([x.co[:] for x in b.verts]); f = [[q.index for q in z.verts] for z in b.faces]; b.free(); h = np.random.RandomState(graine)
+    v = np.sign(v) * np.abs(v) ** .62; v /= np.abs(v).max(0)
+    for _ in range(4): d = h.randn(3); d /= np.linalg.norm(d); c = .86 + .30 * h.rand(); q = v @ d; v = v - np.outer(np.maximum(q - c, 0), d) * .85
+    v = v * (1 + .22 * (bruit(v * [1, .8, 1] + graine * 1.7, 1.3) - .5) + .10 * (bruit(v + graine, 3.7) - .5))[:, None]; v[:, 1] += .10 * v[:, 0] * h.randn(); return Forme(v * [l / 2, hh / 2, e / 2], f, couleur='#615f60', genre=PIERRE)
+
+def mur(L, H, E, graine=0, cote=.24, trous=(), n=1):
+    """Mur de pierres sèches : des moellons empilés, chacun un peu de travers, de petites cales dans les vides."""
+    h = np.random.RandomState(graine); P = []; y = 0; tons = np.array([[1, 1, 1], [1.10, 1.0, .88], [.86, .90, .98], [1.18, 1.14, 1.06], [.74, .74, .76]])
     while y < H:
-        hh = cote * (.62 + .4 * h.rand()); x = -L / 2 - h.rand() * cote * .6
+        hh = cote * (.62 + .46 * h.rand()); x = -L / 2 - h.rand() * cote * .6
         while x < L / 2:
-            l = cote * (.9 + 1.2 * h.rand()); cx = x + l / 2
-            if not any(a < cx < b and c < y + hh / 2 < d for a, b, c, d in trous): b = bloc(l * .97, hh * .97, E * (.86 + .26 * h.rand()), biseau=.30, couleur='#615f60', genre=PIERRE); b.c *= .72 + .5 * h.rand(); P.append(b.tourne('zyx', (h.randn(3) * [2.2, 3, 3]).tolist()).va(cx, y + hh / 2, h.randn() * .02))
+            l = cote * (.85 + 1.35 * h.rand() ** 1.5); cx = x + l / 2
+            if not any(a < cx < b and c < y + hh / 2 < d for a, b, c, d in trous):
+                k = 1 + .30 * h.rand(); b = moellon(l * 1.10, hh * k * 1.10, E * (.84 + .34 * h.rand()), h.randint(9999), n); b.c *= (.70 + .55 * h.rand()) * tons[h.randint(5)]; P.append(b.tourne('zyx', (h.randn(3) * [3.5, 5, 4]).tolist()).va(cx, y + hh / 2 + (k - 1) * hh * .3, h.randn() * .03))
+                if h.rand() < .45: c_ = moellon(cote * .34, cote * .22, E * .8, h.randint(9999), 1); c_.c *= .8 + .4 * h.rand(); P.append(c_.va(x + l + h.randn() * .02, y + hh * h.rand(), 0))
             x += l
         y += hh
     return unir(P)
@@ -69,7 +79,7 @@ def cabane():
     M += [bloc(.17, 1.86, .06, couleur='#5a3f28').va(-1.98 + .175 * k * 0 - .10, .95, P / 2 + .30 + k * .175) for k in range(5)]; M += [tour([(.10, H + .3), (.12, H + .62), (.09, H + .95), (0, H + .95)], 9, couleur='#54504e', genre=PIERRE).va(1.4, 0, -.8)]; return unir(M)
 
 @decor
-def muret(): return mur(3.2, .95, .55, 7, cote=.30)
+def muret(): return mur(3.2, .95, .55, 7, cote=.30, n=2)
 @decor
 def caisse():
     p = [bloc(.62, .055, .40, couleur='#6b5236').va(0, .03 + .115 * k, 0) for k in (0, 3)] + [bloc(.62, .105, .03, couleur='#75593a').va(0, .06 + .115 * k + .02, s * .19) for k in range(3) for s in (1, -1)] + [bloc(.03, .105, .38, couleur='#6b5236').va(s * .30, .08 + .115 * k, 0) for k in range(3) for s in (1, -1)] + [bloc(.05, .34, .045, couleur='#4e3a24').va(s * .24, .19, z * .21) for s in (1, -1) for z in (1, -1)]; return unir(p).salit(.4, 14)
