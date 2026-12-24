@@ -312,6 +312,30 @@ def chevre_(couleur, tache):
 def chevre(): return chevre_('#d9cdb4', '#7a5232')
 @decor
 def chevreau(): return chevre_('#3a2c24', '#cdbf9f').mesure(.62)
+@decor
+def mule():
+    """La mule, à l'échelle de la chèvre (on la grandit de 1,72) : robe sombre, bout du nez pâle, crinière rase, couverture et licol."""
+    import bpy
+    vider(); mb = bpy.data.metaballs.new('c'); mb.resolution = .021; mb.threshold = .1; ob = bpy.data.objects.new('c', mb); bpy.context.collection.objects.link(ob)
+    def b(x, y, z, r): e = mb.elements.new(); e.co = (x, y, z); e.radius = r; e.stiffness = 1.
+    def suite(p, q, r0, r1, n): [b(*(np.array(p) * (1 - t) + np.array(q) * t), r0 * (1 - t) + r1 * t) for t in np.linspace(0, 1, n)]
+    suite((0, .585, -.30), (0, .575, .22), .178, .170, 7); b(0, .625, -.34, .130); b(0, .60, .27, .140); suite((0, .665, .29), (0, .905, .455), .118, .074, 6); suite((0, .925, .470), (0, .845, .600), .082, .058, 5); suite((0, .845, .600), (0, .800, .690), .056, .048, 4)
+    for s in (1, -1):
+        suite((s * .072, .47, .22), (s * .072, .27, .235), .080, .044, 5); suite((s * .072, .27, .235), (s * .072, .035, .235), .036, .028, 7); b(s * .072, .265, .238, .044); b(s * .072, .075, .240, .036); suite((s * .075, .53, -.31), (s * .080, .32, -.375), .112, .052, 5); suite((s * .080, .32, -.375), (s * .080, .035, -.335), .038, .030, 8); b(s * .080, .30, -.372, .048); b(s * .080, .075, -.335, .037)
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); v = np.array([x.co[:] for x in me.vertices]); f = [list(q.vertices) for q in me.polygons]; o = Forme(v, f, genre=LAINE); y, z = v[:, 1], v[:, 2]
+    pale = np.clip(np.maximum((.50 - y) / .10 * (np.abs(v[:, 0]) < .075) * (np.abs(z) < .24), (z - .625) / .04), 0, 1)[:, None] * .75; noir = np.clip((.30 - y) / .12, 0, 1)[:, None] * .8; c = hx('#5a3d28') * (1 - pale) + hx('#b59a7c') * pale; c = c * (1 - noir) + hx('#1e1815') * noir; o.c = np.where(v[:, 1:2] < .045, hx('#15110e'), c * (.82 + .32 * bruit(v, 40)[:, None])); P = [o]
+    for s in (1, -1):
+        P += [plaque([(-.016, 0), (-.024, .055), (-.017, .125), (0, .175), (.017, .125), (.024, .055), (.016, 0)], .011, 'z', couleur='#4c3322', genre=LAINE).tourne('x', -10).tourne('z', -s * 19).va(s * .030, .965, .452), plaque([(-.008, .01), (-.013, .055), (-.009, .115), (0, .150), (.009, .115), (.013, .055), (.008, .01)], .004, 'z', couleur='#a88a70', genre=LAINE).tourne('x', -10).tourne('z', -s * 19).va(s * .030, .966, .4595), caillou((.0085, .0095, .0095), n=2, graine=1, force=0, facettes=0, couleur='#0e0a08', genre=5).va(s * .056, .900, .528), caillou((.006, .004, .005), n=2, graine=2, force=0, facettes=0, couleur='#2a1f1a', genre=LAINE).va(s * .019, .812, .722)]
+    for t in np.linspace(0, 1, 15): P.append(pave(.004 * sin(t * 40), .735 + .235 * t + .016, .285 + .155 * t - .038 + .028 * t, .020, .058, .030, '#1c1512', LAINE, pe=-34 + 5 * sin(t * 31)))
+    P += [tube([(0, .665, -.385), (0, .665, -.435), (0, .60, -.470), (0, .48, -.480), (0, .37, -.470), (0, .29, -.455)], [.020, .019, .018, .024, .028, .006], 8, couleur='#231a15', genre=LAINE)]
+    ici = np.abs(z + .02) < .20; RX, YT = np.abs(v[ici, 0]).max(), v[ici, 1].max(); YC = .585; RY = YT - YC; q = lambda r: r - .186 + .007
+    arc = lambda r, z, a0=-.10, a1=3.2416, n=19: [((RX + q(r)) * cos(a), YC + (RY + q(r)) * sin(a), z) for a in np.linspace(a0, a1, n)]
+    def drap(r, z0, z1, c, a0=-.10):
+        A, B = arc(r, z0, a0, pi - a0), arc(r, z1, a0, pi - a0); n = len(A); V = A + B; return Forme(V + [(x * 1.02, h + .002, z) for x, h, z in V], [[k, k + 1, n + k + 1, n + k] for k in range(n - 1)] + [[2 * n + k, 3 * n + k, 3 * n + k + 1, 2 * n + k + 1] for k in range(n - 1)], couleur=c, genre=TISSU)
+    P += [drap(.186, -.205, .165, '#8c2a22'), drap(.190, -.190, -.170, '#e2b23c'), drap(.190, .130, .150, '#e2b23c'), drap(.190, -.120, -.108, '#1f5a44'), drap(.190, .068, .080, '#1f5a44'), drap(.200, -.115, .085, '#c9b48c', .55), drap(.206, -.100, .070, '#7a4a2c', .85)]
+    for a in np.linspace(-.10, pi + .10, 21):
+        for z in (-.212, .172): P.append(tube([((RX + .007) * cos(a), YC + (RY + .007) * sin(a), z), ((RX + .010) * cos(a), YC - .012 + (RY + .008) * sin(a), z + (.018 if z > 0 else -.018))], [.0035, .0015], 4, couleur='#e2b23c', genre=TISSU))
+    P += [tour([(.0585, -.006), (.0625, 0), (.0585, .006)], 18, 'z', couleur='#6a2a1c', genre=CUIR).tourne('x', 33).va(0, .838, .628), tour([(.081, -.006), (.086, 0), (.081, .006)], 18, 'z', couleur='#6a2a1c', genre=CUIR).tourne('x', 74).va(0, .905, .478), *[tube([(s * .060, .838, .628), (s * .074, .880, .548), (s * .080, .915, .485)], .0055, 5, couleur='#6a2a1c', genre=CUIR) for s in (1, -1)], caillou((.011, .012, .006), n=2, graine=3, force=0, facettes=0, couleur='#c8a040', genre=METAL).va(.064, .838, .628), tube([(0, .585 - (YT - .585) * 1.0, -.02), (RX * .72, .585 - (YT - .585) * .72, -.02), (RX + .006, .575, -.02)], .009, 5, couleur='#6a2a1c', genre=CUIR), tube([(0, .585 - (YT - .585) * 1.0, -.02), (-RX * .72, .585 - (YT - .585) * .72, -.02), (-RX - .006, .575, -.02)], .009, 5, couleur='#6a2a1c', genre=CUIR)]; vider(); print('mule : flanc', RX, 'dos', YT, 'nez', v[:, 2].max(), 'croupe', v[:, 2].min()); return unir(P)
 def gant_():
     """Un gant de cuir : la main d'un homme, un peu gonflée, posée à plat, doigts vers +z, paume vers le bas."""
     import mh
