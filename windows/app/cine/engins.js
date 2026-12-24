@@ -1,0 +1,35 @@
+'use strict';
+/* Les engins : le char et ses chenilles, patin par patin. */
+const CHENILLE = (() => {
+  const C = [], P = Math.PI, L = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+  for (const a of L(-P / 2, P / 2, 9)) C.push([1.62 + .324 * Math.cos(a), .72 + .34 * Math.sin(a)]); for (const z of L(1.3, -1.3, 14)) C.push([z, 1.07 - .03 * Math.sin((z + 1.3) * 2.4)]);
+  for (const a of L(P / 2, 1.5 * P, 9)) C.push([-1.60 + .324 * Math.cos(a), .46 + .44 * Math.sin(a)]); for (const z of L(-1.35, 1.35, 16)) C.push([z, z < 1 ? .04 : .04 + (z - 1) * .5]);
+  const S = [0]; C.forEach((p, i) => { const q = C[(i + 1) % C.length]; S.push(S[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }); const T = S[C.length];
+  /** Point et pente de la chaîne à `s` mètres : elle remonte à l'avant, file vers l'arrière par le haut. */
+  return { T, au: s => { s = ((s % T) + T) % T; let i = 0; while (S[i + 1] < s) i++; const p = C[i], q = C[(i + 1) % C.length], k = (s - S[i]) / (S[i + 1] - S[i]); return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, Math.atan2(q[1] - p[1], q[0] - p[0])]; } };
+})();
+Object.assign(Film.prototype, {
+  /** Un char léger. `C.v` : vitesse (m/s) ; `C.a` : cap ; `C.lacet` : la tourelle. Il épouse le sol ; ses chenilles tournent. */
+  async char({ x = 0, z = 0, a = 0, neige = .22, phares = .5, son = true } = {}) {
+    const G = new THREE.Group(), o = { source: 'machines', neige }, caisse = await this.decor('char-caisse', o), tour = await this.decor('stuart-tourelle', o), N = 58, pas = CHENILLE.T / N, b = await this.objet('maillon', { seul: true, source: 'machines', decor: true }), I = [1, -1].map(() => { const m = new THREE.InstancedMesh(b.geometry, b.material, N); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); return m; });
+    G.add(caisse, tour); caisse.position.set(0, 0, 0); tour.position.set(0, 1.66, -.32); this.scene.add(G); const F = phares ? [1, -1].map(s => { const f = this.faisceau({ l: 24, r0: .07, r1: 3.0, force: phares }); f.position.set(s * .62, 1.22, 1.80); f.rotation.x = .05; G.add(f); return f; }) : [];
+    const C = { g: G, x, z, a, v: 0, lacet: 0, recul: 0, d: [0, 0], tour, caisse, phares: F, I, casse: null, vibre: 1, roulis: 0, penche: 0 }, X = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), un = V3(1, 1, 1), p = V3(); let r = 0;
+    C.le = (u, v, w) => { G.updateMatrixWorld(true); return G.localToWorld(V3(u, v, w)); }; C.montrer = oui => { G.visible = oui; return C; }; C.poser = (nx, nz, na = C.a) => { C.x = nx; C.z = nz; C.a = na; return C; };
+    C.maj = (d, t) => {
+      if (!G.visible) return; C.x += Math.sin(C.a) * C.v * d; C.z += Math.cos(C.a) * C.v * d; const s = this.sol, c = Math.cos(C.a), i = Math.sin(C.a), Y = (u, w) => s(C.x + u * c + w * i, C.z - u * i + w * c), av = (Y(.98, 1.35) + Y(-.98, 1.35)) / 2, ar = (Y(.98, -1.35) + Y(-.98, -1.35)) / 2, ga = (Y(.98, 0) + Y(-.98, 0) * -1) / 2;
+      const vib = C.vibre * (.003 + .004 * Math.min(1, Math.abs(C.v))) * Math.sin(t * 47); G.position.set(C.x, (av + ar) / 2 + vib, C.z); G.rotation.set(Math.atan2(ar - av, 2.7) + C.penche + .004 * C.vibre * Math.sin(t * 23) - C.recul * .06, C.a, Math.atan2(ga, .98) * .8 + C.roulis, 'YXZ'); C.recul *= Math.exp(-d * 7); tour.rotation.y = C.lacet; tour.position.z = -.32 - .10 * C.recul * Math.cos(C.lacet);
+      I.forEach((m, k) => { const S = k ? -1 : 1, B = C.casse?.cote === S ? C.casse : null; if (!B || B.k < .25) C.d[k] += C.v * d; for (let j = 0; j < N; j++) { const [w, y, g] = CHENILLE.au(j * pas + C.d[k]); p.set(S * .98, y, w); let an = -g, t_ = 1; if (B) { const L = B.L[j]; if (L.part) t_ = 1e-4; else { const f = borne((B.k - L.r) / .45), E = f * f * (3 - 2 * f); p.lerp(L.p, E); an = mele(an, L.a, E); p.y += .35 * Math.sin(f * Math.PI) * L.h; } } m.setMatrixAt(j, X.compose(p, q.setFromEuler(e.set(an, B ? B.L[j].l * borne(B.k * 2) : 0, 0)), t_ === 1 ? un : V3(t_, t_, t_))); } m.instanceMatrix.needsUpdate = true; }); if (C.casse) C.casse.k += d;
+      if (d > 0 && Math.abs(C.v) > .3) { r += d * Math.abs(C.v) * 9; while (r > 1) { r--; const S = this.h1() < .5 ? 1 : -1, u = C.le(S * (.9 + .3 * this.h1()), .12, -1.9 + this.h1() * .5); this.nuees.un({ p: u, v: V3((this.h1() - .5) * 1.2, .5 + this.h1() * 1.1, (this.h1() - .5) * 1.2).addScaledVector(V3(i, 0, c), -C.v * .4), t: .7 + this.h1() * .8, d: .07, f: .35 + .45 * this.h1(), c: this.poudre || [.6, .7, .9], a: .26, g: 1.4, x: 2, grain: .1 + .9 * this.h1() }); if (this.h1() < .5) this.nuees.un({ p: C.le((this.h1() < .5 ? 1 : -1) * .6, 2.02, -1.75), v: V3(0, 1.1, 0), t: 1.4, d: .08, f: .8, c: [.20, .20, .22], a: .28, x: .5, grain: this.h1(), monte: .4 }); } }
+    };
+    this.chaque(C.maj);
+    /** Le coup de canon. */
+    C.tirer = ({ vol = 1.5 } = {}) => { C.maj(0, this.t); G.updateMatrixWorld(true); const m = tour.localToWorld(V3(0, .28, 2.28)), v = V3(0, 0, 1).transformDirection(tour.matrixWorld); this.feu(m, v, { force: 2.6, trait: 140, son: 'canon', vol }); this.fumee(m, { n: 16, v: [v.x * 4, v.y * 4 + .3, v.z * 4], t: 1.6, d: .2, f: 1.4, c: [.55, .56, .60], a: .30, etale: 1.6 }); C.recul = 1; this.trembler(.5); this.neige(C.le(0, .2, 2.4), [v.x, .5, v.z], 26, 1.6, 1.6); return m; };
+    /** La mitrailleuse de caisse : `n` balles vers une cible ; `touche(point, i)` à chaque impact. */
+    C.mitraille = (t0, n, cible, touche, { pas: dt = .085, vol = .8 } = {}) => { for (let i = 0; i < n; i++) this.a(t0 + i * dt, () => { const m = C.le(.45, 1.45, 1.70), b_ = enV(cible(i)), v = b_.clone().sub(m), D = v.length(); v.normalize(); this.feu(m, v, { force: .75, trait: D, son: 'mitrailleuse', vol }); touche?.(b_, i, v); }); return C; };
+    /** La chenille `cote` (1 gauche, -1 droite) saute : des patins volent, le reste s'étale devant. */
+    C.casser = (cote, ou) => { const p0 = enV(ou), h = this.h1, k = cote === 1 ? 0 : 1; C.maj(0, this.t); const L = Array.from({ length: N }, (_, j) => { const [w, y] = CHENILLE.au(j * pas + C.d[k]), avant = Math.hypot(w - 1.7, y - .7), part = avant < .62, haut = y > .8 && !part; return { part, r: haut ? .05 + .25 * borne((1.4 - w) / 2.8) : 9, p: V3(cote * (1.02 + .30 * h()), .05, haut ? 2.0 + (1.4 - w) * .85 : w), a: 0, l: (h() - .5) * .9 * (haut ? 1 : .05), h: haut ? 1 : 0, w, y }; }); G.updateMatrixWorld(true);
+      for (const l of L) if (l.part) { const m = new THREE.Mesh(b.geometry, b.material); m.castShadow = true; m.frustumCulled = false; this.scene.add(m); (C.debris ||= []).push(m); m.position.copy(G.localToWorld(V3(cote * .98, l.y, l.w))); m.rotation.set(h() * 6, h() * 6, h() * 6); const d = V3(cote * (2 + 3 * h()), 3 + 5 * h(), 1 + 4 * h()).applyAxisAngle(Acteur.HAUT, C.a); this.jeter(m, d, [h() * 20, h() * 20, h() * 20], { rayon: .04, rebond: .3, choc: (q_, f, n) => n < 2 && h() < .5 && this.son('metal', { ou: q_, vol: .4, haut: .7 + .5 * h() }) }); }
+      C.casse = { cote, L, k: 0 }; this.etincelles(p0, [cote, 1, .6], 90, 1.6); return C; };
+    if (son) C.bruit = this.bruitVivant('char', () => G.position.clone().setY(G.position.y + 1), { vol: 0, portee: 14 }); return C;
+  }
+});

@@ -97,7 +97,7 @@ def barque():
     P += [tube([(0, 0, .9), (.02, 5.2, .85)], [.085, .05], 8, couleur='#7a5a3a'), tube([(0, .75, -4.3), (.35, 1.5, -5.0), (-.2, .4, -3.3)][::-1], .05, 6, couleur='#6a4a2e'), tube([(0, 1.05, -4.0), (0, -.45, -6.6)], .04, 6, couleur='#6a4a2e'), pave(0, -.42, -6.6, .05, .5, .9, '#6a4a2e', pe=-30)]
     A = [[x * 1.05, 1.55 + .35 * cos(x * 1.5) , z] for z in np.linspace(-2.4, -.4, 6) for x in np.linspace(-1, 1, 9)]; nat = Forme(A, [[i * 9 + j, (i + 1) * 9 + j, (i + 1) * 9 + j + 1, i * 9 + j + 1] for i in range(5) for j in range(8)], couleur='#b09a62', genre=T_); P += [nat, Forme(np.array(A) - [0, .03, 0], [q[::-1] for q in nat.f], couleur='#6a5a3a', genre=T_)] + [tube([(s * 1.02, .4, z), (s * 1.02, 1.58, z)], .03, 6, couleur='#6a4a2e') for s in (1, -1) for z in (-2.35, -.45)]
     return unir(P)
-def chenille(x):
+def chenille(x, patins=True):
     """Chenille : galets, barbotin, patins."""
     P = []; C = []
     for a in np.linspace(-pi / 2, pi / 2, 9): C.append((1.62 + .36 * cos(a) * .9, .72 + .34 * sin(a)))
@@ -105,20 +105,28 @@ def chenille(x):
     for a in np.linspace(pi / 2, 3 * pi / 2, 9): C.append((-1.60 + .36 * cos(a) * .9, .46 + .44 * sin(a) + .10 * (sin(a) > 0) * 0))
     for z in np.linspace(-1.35, 1.35, 16): C.append((z, .04 if z < 1.0 else .04 + (z - 1.0) * .5))
     C = np.array(C); d = np.roll(C, -1, 0) - C
-    for (z, y), (dz, dy) in zip(C, d): l = np.hypot(dz, dy); P.append(pave(x, y + dy / 2, z + dz / 2, .30, .055, l * .90, '#3d3b38', M, pe=-np.degrees(np.arctan2(dy, dz)))); P.append(pave(x, y + dy / 2, z + dz / 2, .31, .085, l * .22, '#565350', M, pe=-np.degrees(np.arctan2(dy, dz))))
-    P += [cyl(.27, .20, x, .33, z, c='#4b5136', n=16) for z in (-1.0, -.42, .30, .88)] + [cyl(.30, .20, x, .72, 1.62, c='#4b5136', n=14), cyl(.36, .20, x, .44, -1.60, c='#4b5136', n=16)] + [cyl(.09, .24, x, .33, z, c='#2b2d30', n=8) for z in (-1.0, -.42, .30, .88, )] + [cyl(.09, .22, x, .92, z, c='#2b2d30', n=8) for z in (-.7, .5)] + [pave(x, .62, z, .16, .42, .55, '#454a32', M) for z in (-.7, .6)]; return P
+    for (z, y), (dz, dy) in zip(C, d) if patins else []: l = np.hypot(dz, dy); P.append(pave(x, y + dy / 2, z + dz / 2, .30, .055, l * .90, '#3d3b38', M, pe=-np.degrees(np.arctan2(dy, dz)))); P.append(pave(x, y + dy / 2, z + dz / 2, .31, .085, l * .22, '#565350', M, pe=-np.degrees(np.arctan2(dy, dz))))
+    P += [cyl(.27, .20, x, .33, z, c='#544f3e', n=16) for z in (-1.0, -.42, .30, .88)] + [cyl(.30, .20, x, .72, 1.62, c='#544f3e', n=14), cyl(.36, .20, x, .44, -1.60, c='#544f3e', n=16)] + [cyl(.09, .24, x, .33, z, c='#2b2d30', n=8) for z in (-1.0, -.42, .30, .88, )] + [cyl(.09, .22, x, .92, z, c='#2b2d30', n=8) for z in (-.7, .5)] + [pave(x, .62, z, .16, .42, .55, '#4c4839', M) for z in (-.7, .6)]; return P
 @decor
-def stuart():
+def stuart(patins=True):
     """Un char léger Stuart, avant vers +z (sans sa tourelle)."""
-    c = '#59603e'; prof = [(-2.05, .55), (-2.10, 1.05), (-1.95, 1.62), (.62, 1.72), (1.30, 1.18), (1.98, 1.02), (2.05, .70), (1.70, .42), (-1.8, .42)]; F = [plaque(prof, 1.46, 'x', rond=.02, couleur=c, genre=M).franc(), plaque([(-1.95, 1.10), (-1.90, 1.60), (.58, 1.68), (1.10, 1.24), (1.10, 1.10)], 2.24, 'x', rond=.02, couleur=c, genre=M).franc()] + chenille(.98) + chenille(-.98)
-    F += [pave(s * .98, 1.14, .15, .36, .035, 3.9, c, M) for s in (1, -1)] + [pave(s * .42, 1.52, .92, .40, .05, .42, '#4b5136', M, pe=39) for s in (1, -1)] + [cyl(.075, .08, s * .62, 1.22, 1.72, 'z', '#2b2d30', n=12) for s in (1, -1)] + [cyl(.062, .02, s * .62, 1.22, 1.77, 'z', '#ffd9a0', LUMIERE, n=12) for s in (1, -1)]
-    F += [cyl(.035, .5, .45, 1.45, 1.35, 'z', '#2b2d30', n=8), pave(0, 1.72, -1.3, 1.5, .10, 1.0, '#4b5136', M), pave(.75, 1.78, -.9, .5, .28, .8, '#7a6f4e', T_), caillou((.35, .16, .5), n=2, graine=4, force=.2, couleur='#7a6f4e', genre=T_).va(-.7, 1.80, -.9), tube([(-.6, 1.70, -1.7), (-.6, 2.0, -1.72)], .05, 8, couleur='#3a2a22', genre=M), tube([(.6, 1.70, -1.7), (.6, 2.0, -1.72)], .05, 8, couleur='#3a2a22', genre=M)]
-    F += [pave(s * 1.0, 1.24, -1.1, .20, .16, .7, '#4b5136', M) for s in (1, -1)] + [tour([(.016, 0), (.03, .01), (.016, .02)], 6, 'z', couleur='#454a32', genre=M).va(x, y, z) for x in (-.6, -.3, 0, .3, .6) for y, z in ((1.05, 1.99), (.80, 2.06))]; return unir(F).salit(.35, 3)
+    c = '#625d49'; prof = [(-2.05, .55), (-2.10, 1.05), (-1.95, 1.62), (.62, 1.72), (1.30, 1.18), (1.98, 1.02), (2.05, .70), (1.70, .42), (-1.8, .42)]; F = [plaque(prof, 1.46, 'x', rond=.02, couleur=c, genre=M).franc(), plaque([(-1.95, 1.10), (-1.90, 1.60), (.58, 1.68), (1.10, 1.24), (1.10, 1.10)], 2.24, 'x', rond=.02, couleur=c, genre=M).franc()] + chenille(.98, patins) + chenille(-.98, patins)
+    F += [pave(s * .98, 1.14, .15, .36, .035, 3.9, c, M) for s in (1, -1)] + [pave(s * .42, 1.52, .92, .40, .05, .42, '#544f3e', M, pe=39) for s in (1, -1)] + [cyl(.075, .08, s * .62, 1.22, 1.72, 'z', '#2b2d30', n=12) for s in (1, -1)] + [cyl(.062, .02, s * .62, 1.22, 1.77, 'z', '#ffd9a0', LUMIERE, n=12) for s in (1, -1)]
+    F += [cyl(.035, .5, .45, 1.45, 1.35, 'z', '#2b2d30', n=8), pave(0, 1.72, -1.3, 1.5, .10, 1.0, '#544f3e', M), pave(.75, 1.78, -.9, .5, .28, .8, '#7a6f4e', T_), caillou((.35, .16, .5), n=2, graine=4, force=.2, couleur='#7a6f4e', genre=T_).va(-.7, 1.80, -.9), tube([(-.6, 1.70, -1.7), (-.6, 2.0, -1.72)], .05, 8, couleur='#3a2a22', genre=M), tube([(.6, 1.70, -1.7), (.6, 2.0, -1.72)], .05, 8, couleur='#3a2a22', genre=M)]
+    F += [pave(s * 1.0, 1.24, -1.1, .20, .16, .7, '#544f3e', M) for s in (1, -1)] + [tour([(.016, 0), (.03, .01), (.016, .02)], 6, 'z', couleur='#4c4839', genre=M).va(x, y, z) for x in (-.6, -.3, 0, .3, .6) for y, z in ((1.05, 1.99), (.80, 2.06))]; return unir(F).salit(.35, 3)
+@decor
+def char_caisse():
+    """Le même char, chenilles nues : les patins sont posés un à un par `f.char`."""
+    return stuart(False)
+@decor
+def maillon():
+    """Un patin de chenille, le long de z."""
+    return unir([pave(0, 0, 0, .30, .055, .132, '#3d3b38', M), pave(0, .006, 0, .31, .085, .030, '#565350', M)] + [cyl(.018, .32, 0, 0, s * .066, 'x', '#6d7276', n=8) for s in (1, -1)])
 @decor
 def stuart_tourelle():
     """Origine : centre du chemin de roulement."""
-    c = '#59603e'; prof = [(x * .74, z) for x, z in [(cos(a) * (1.0 if sin(a) > -.2 else .86), sin(a) * .80) for a in np.linspace(0, 2 * pi, 13)[:-1]]]; F = [plaque([(z, x) for x, z in prof], .52, 'y', rond=.04, couleur=c, genre=M).franc().va(0, .27, 0)]
-    F += [pave(0, .28, .80, .52, .36, .18, '#4b5136', M), tube([(0, .28, .85), (0, .28, 1.05), (0, .28, 2.25)], [.075, .055, .042], 12, couleur='#3a3f2c', genre=M), cyl(.03, .3, .16, .30, 1.0, 'z', '#2b2d30', n=8), cyl(.27, .08, .22, .58, -.20, 'y', '#4b5136', n=16), cyl(.24, .05, -.26, .56, -.16, 'y', '#4b5136', n=16), pave(-.5, .50, -.62, .5, .3, .24, '#4b5136', M), tube([(-.55, .5, -.6), (-.58, 1.9, -.75)], .008, 4, couleur='#2b2d30', genre=M)]; return unir(F).salit(.3, 3)
+    c = '#625d49'; prof = [(x * .74, z) for x, z in [(cos(a) * (1.0 if sin(a) > -.2 else .86), sin(a) * .80) for a in np.linspace(0, 2 * pi, 13)[:-1]]]; F = [plaque([(z, x) for x, z in prof], .52, 'y', rond=.04, couleur=c, genre=M).franc().va(0, .27, 0)]
+    F += [pave(0, .28, .80, .52, .36, .18, '#544f3e', M), tube([(0, .28, .85), (0, .28, 1.05), (0, .28, 2.25)], [.075, .055, .042], 12, couleur='#3c392d', genre=M), cyl(.03, .3, .16, .30, 1.0, 'z', '#2b2d30', n=8), cyl(.27, .08, .22, .58, -.20, 'y', '#544f3e', n=16), cyl(.24, .05, -.26, .56, -.16, 'y', '#544f3e', n=16), pave(-.5, .50, -.62, .5, .3, .24, '#544f3e', M), tube([(-.55, .5, -.6), (-.58, 1.9, -.75)], .008, 4, couleur='#2b2d30', genre=M)]; return unir(F).salit(.3, 3)
 def roue_bois(r, x, y, z, c='#4b5136', n=12, ep=.07): return [cyl(r, ep, x, y, z, c='#4a4642', n=24, creux=r * .93), cyl(r * .93, ep * .9, x, y, z, c=c, g=B, n=24, creux=r * .82), cyl(r * .16, ep * 2.4, x, y, z, c='#4a4642', n=12)] + [tube([(x, y, z), (x, y + r * .86 * cos(a), z + r * .86 * sin(a))], .021, 5, couleur=c) for a in np.arange(n) / n * 2 * pi]
 @decor
 def canon():
