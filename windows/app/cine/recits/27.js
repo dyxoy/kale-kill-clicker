@@ -1,6 +1,6 @@
 'use strict';
 /* XXVII. Deuxième nuit : le thé d'abord */
-Cine.scenes[27] = { duree: 113, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'nuit', 'adieu'], async monter(f) {
+Cine.scenes[27] = { duree: 113, vrai: 78, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'nuit', 'adieu'], async monter(f) {
   const L = await LIEUX.sitara(f, { heure: 'jour', neige: .10, casques: 11, lanternes: 14 }), sol = L.sol, h = f.h1, P = Math.PI, S0 = (x, z, y = 0) => [x, sol(x, z) + y, z], y0 = sol(.35, -.25); L.etoile.visible = false;
   const A = await f.heros({ x: .25, z: -1.75, a: P, chale: false, pieds: 'bottes' }), H = await f.acteur('harnam', { x: 0, z: -40, clip: 'blesse', buee: true }), Y = await f.acteur('gamin', { x: -3.4, z: -1.2, a: 2.6, clip: 'repos', buee: true }); f.enfariner(Y, .85); f.voir(false, H);
   const can = await f.canne(H, 'D'), lan = await f.objet('lanterne', { seul: true }), lam = f.suspendre(lan, H, 'G', { dy: -.05 }); H.poing.G = .85; H.ik.G = { cible: () => H.point('bassin', .33, .10, .16), poids: .9 }; lan.visible = false; const flam = f.flammes([[0, -99, 0, .055]], { c: [4.6, 2.0, .55], halo: 1.8 });

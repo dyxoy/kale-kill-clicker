@@ -25,10 +25,10 @@ const LUMIERE_PERSO = () => THREE.ShaderChunk.lights_physical_pars_fragment
 	reflectedLight.directDiffuse += irrD * diffuseBRDF * (1. - F);
 	if (gMeche > 0.) { vec3 H = normalize(directLight.direction + geometryViewDir); float a = dot(gFil, H), b = saturate(dot(geometryNormal, directLight.direction) * .7 + .3), a2 = a + .16; reflectedLight.directSpecular += directLight.color * b * (pow(max(1. - a * a, 0.), 60.) * vec3(.02) + pow(max(1. - a2 * a2, 0.), 14.) * material.diffuseContribution * .16); }`);
 
-function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null, rire = null } = {}) {
+function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null, rire = null, larme = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, uRire: rire || { value: new THREE.Vector4(0, 0, 0, 0) }, ...(foule ? { uPas: foule } : {}) });
+    Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, uRire: rire || { value: new THREE.Vector4(0, 0, 0, 0) }, uLarme: larme || { value: new THREE.Vector2(0, .031) }, ...(foule ? { uPas: foule } : {}) });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent; uniform vec4 uRire;${foule ? ' attribute vec3 suite, suiteN;' + (foule.propre ? ' attribute float aPas;\n#define uPas aPas\n' : ' uniform float uPas;') : ''}`)
@@ -42,7 +42,7 @@ vTeinte = teinte; vGenre = genre; vRepos = position; vNr = normal; vTete = uv;
   transformed += uVent * so * (.55 + .30 * sin(uTemps * 5.1 + ph) + .15 * sin(uTemps * 11.3 - ph * 2.1)); transformed.y += so * length(uVent) * .16 * sin(uTemps * 7.7 + ph * 1.7); }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau; uniform vec4 uRire;
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau; uniform vec4 uRire; uniform vec2 uLarme;
 ${GLSL_BRUIT}
 vec3 pentes(vec3 r) { vec2 q = r.xy * 2. - 1.; return vec3(-q / sqrt(max(1. - dot(q, q), .10)), r.z); }
 vec3 bosseG(vec3 pos, vec3 n, vec3 g, vec3 P) { vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, n), r2 = cross(n, sx); float d = dot(sx, r1); return normalize(abs(d) * n - sign(d) * (dot(g, dFdx(P)) * r1 + dot(g, dFdy(P)) * r2) + n * 1e-9); }
@@ -86,6 +86,8 @@ if (gomme) { teint *= .86 + .2 * gros; rude = .62; }
 if (bois) { float f = bruit3(vRepos * vec3(260., 260., 18.)); teint *= .7 + .55 * f; relief = f * .0006 * pres; rude = .48; }
 if (metal) { teint *= .86 + .28 * fi.w; rude = .24 + .26 * gros; }
 if (peau) { teint = mix(vec3(dot(teint, vec3(.30, .58, .12))), teint, .70) * (.90 + .20 * fi.w); if (couche < .5 || !oeil) rude = .60 - .16 * fi.w - .06 * gros; }
+if (peau && uLarme.x > 0. && vRepos.z > .05) { float s = vRepos.x < 0. ? -1. : 1., av = clamp(uLarme.x * 1.35 - (s > 0. ? 0. : .35), 0., 1.), h0 = uOeil.x - uOeil.y * .66, h1 = h0 - .078 * av, xl = uLarme.y + .0015 * sin(vRepos.y * 95. + s * 2.) + .05 * (h0 - vRepos.y), dx = abs(abs(vRepos.x) - xl), w = .0012 + .0004 * sin(vRepos.y * 240. + s);
+  float la = smoothstep(w * 1.5, w * .4, dx) * smoothstep(h1 - .0004, h1 + .0012, vRepos.y) * smoothstep(h0 + .0012, h0 - .0012, vRepos.y) * .85; la = max(la, step(.01, av) * smoothstep(.0031, .0016, length(vec2(dx, (vRepos.y - h1 - .0022) * .75)))); teint *= 1. - .09 * la; relief += .0010 * la; rude = mix(rude, .07, la); }
 diffuseColor.rgb = teint;`)
       .replace('#include <color_fragment>', `#ifdef USE_COLOR
 if (tissu || laine) diffuseColor.rgb *= vColor.rgb;

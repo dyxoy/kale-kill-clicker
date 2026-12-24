@@ -1,6 +1,6 @@
 'use strict';
 /* XXVI. Première nuit : les lanternes */
-Cine.scenes[26] = { duree: 90, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'route', 'charge', 'nuit'], async monter(f) {
+Cine.scenes[26] = { duree: 90, vrai: 86, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'route', 'charge', 'nuit'], async monter(f) {
   const L = await LIEUX.sitara(f, { heure: 'jour', neige: .10, casques: 11, lanternes: 14 }), sol = L.sol, h = f.h1, P = Math.PI, S0 = (x, z, y = 0) => [x, sol(x, z) + y, z], I = await LIEUX.antre(f), y0 = sol(.35, -.25); L.etoile.visible = false;
   const A = await f.heros({ x: 1.12, z: .9, a: -P / 2, chale: false, pieds: 'bottes' }), B = await f.heros({ x: 0, z: 40, a: P, chale: false, pieds: 'bottes', arme: 'fusil', pose: 'repos' }), Q = await f.acteur('tariq', { x: .16, z: .9, a: P / 2, buee: true, clip: 'repos' }), Y = await f.acteur('gamin', { x: 0, z: 40, clip: 'repos', buee: true }), farine = f.enfariner(Y, .10), M = [], S = [];
   for (const n of ['montagnard', 'paysan', 'montagnard']) M.push(await f.acteur(n, { x: 0, z: 40, clip: 'marche-lente', buee: true })); for (const n of ['sikh', 'soldat', 'soldat2', 'soldat']) S.push(await f.acteur(n, { x: 0, z: -40, buee: true, arme: 'fusil', baionnette: true, pose: 'port', clip: 'pas-de-loup' })); f.voir(false, B, Y, M, S);

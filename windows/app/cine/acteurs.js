@@ -26,7 +26,7 @@ class Acteur {
     PARENTS.forEach((p, i) => { if (p >= 0) this.os[p].add(this.os[i]); });
     this.racine = this.os[0]; this.scene = scene; scene.add(this.racine); this.racine.scale.setScalar(ech);
     this.squelette = new T.Skeleton(this.os, this.P.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
-    const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.matiere = matierePerso(modele.visage, U, { teinte, oeil: this.oeil, rire: this.rire }); this.pieces = {};
+    const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.larmes = 0; this.larme = { value: new T.Vector2(0, y?.x || .031) }; this.matiere = matierePerso(modele.visage, U, { teinte, oeil: this.oeil, rire: this.rire, larme: this.larme }); this.pieces = {};
     this.habiller(modele); for (const m of ajouts) this.habiller(m);
     this.couches = []; this.haut = []; this.lieu = { x: 0, z: 0, a: 0 }; this.sol = null; this.poing = { G: .25, D: .25 }; this.regard = null; this.regardP = 0;
     this.machoire = 0; this.souffle = Math.random ? 1.7 : 0; this.t = 0; this.ik = {}; this.mou = null; this.actif = true; this.penche = new T.Vector3(); this.sursaut = new T.Vector3(); this.avant = []; this.apres = []; this.appui = { k: 0, av: 'G', ecart: .82, baisse: .17 };
@@ -34,13 +34,14 @@ class Acteur {
   }
   /** Où sont les yeux d'un modèle, et la couleur de ses paupières. */
   static yeuxDe(m) {
-    if (m.yeux !== undefined) return m.yeux; const { genre: G, position: P, teinte: C } = m.g.attributes, Y = [], c = [0, 0, 0]; let n = 0; if (!m.visage) return m.yeux = null;
-    for (let i = 0; i < G.count; i++) { const g = Math.round(G.getX(i)); if (g === 5) Y.push(P.getY(i)); else if (g === 0 && G.getZ(i) < 100) { c[0] += C.getX(i); c[1] += C.getY(i); c[2] += C.getZ(i); n++; } }
-    if (!Y.length) return m.yeux = null; Y.sort((a, b) => a - b); let k = 0; while (k + 1 < Y.length && Y[k + 1] - Y[k] < .006) k++;
-    return m.yeux = { y: (Y[0] + Y[k]) / 2, r: (Y[k] - Y[0]) / 2, peau: new THREE.Vector3(...c.map(x => n ? Math.pow(x / n * 1.6, 2.2) : .1)) };
+    if (m.yeux !== undefined) return m.yeux; const { genre: G, position: P, teinte: C } = m.g.attributes, Y = [], c = [0, 0, 0]; let n = 0, ex = 0; if (!m.visage) return m.yeux = null;
+    for (let i = 0; i < G.count; i++) { const g = Math.round(G.getX(i)); if (g === 5) { Y.push(P.getY(i)); ex += Math.abs(P.getX(i)); } else if (g === 0 && G.getZ(i) < 100) { c[0] += C.getX(i); c[1] += C.getY(i); c[2] += C.getZ(i); n++; } }
+    if (!Y.length) return m.yeux = null; ex /= Y.length; Y.sort((a, b) => a - b); let k = 0; while (k + 1 < Y.length && Y[k + 1] - Y[k] < .006) k++;
+    return m.yeux = { x: ex, y: (Y[0] + Y[k]) / 2, r: (Y[k] - Y[0]) / 2, peau: new THREE.Vector3(...c.map(x => n ? Math.pow(x / n * 1.6, 2.2) : .1)) };
   }
   /** Les paupières : elles clignent seules ; `yeux` (0 ouverts … 1 fermés) les commande. */
   _paupieres(dt) {
+    this.larme.value.x = this.larmes;   // 0 … 1 : une larme coule de chaque œil et laisse sa trace
     const r = this.rire.value; if (r.w !== this.sourire) r.w = Math.abs(this.sourire - r.w) < .002 ? this.sourire : r.w + (this.sourire - r.w) * (1 - Math.exp(-dt * 5));
     const o = this.oeil?.value; if (!o) return; if (this.mou) { o.z = 1; return; }
     if (this.yeux !== null) { o.z += (this.yeux - o.z) * (1 - Math.exp(-dt * 9)); return; }
