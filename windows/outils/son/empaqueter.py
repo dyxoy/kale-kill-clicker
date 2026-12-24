@@ -9,11 +9,12 @@ from scipy.signal import lfilter
 LOTS = {
     'commun': 'vent feu pas pas-terre pas-bois chute etoffe coup tape siffle souffle ahan effort cri etouffe metal clochette cloche porte pierre rocher grondement coeur toile grince corde pose bois',
     'guerre': 'fusil fusil-proche mitrailleuse pistolet explosion obus-loin obus-siffle canon fusee char balle-corps baionnette baionnette-corps tranche sabre-sort sabre-rentre plante armer arme-prise arme-tombe goupille attrape verre avalanche garde-a-vous',
+    'kale': 'echec fil tension cire page combine sonnerie sub montee',
     'monde': 'foule acclame rire marteau trempe soufflet the cuillere bebe chevre ciseaux crayon horloge dechire flute radio dhol riviere eau maillet scie effondre train avion sifflet freins vapeur grillons oiseaux corbeau',
 }
 NIVEAUX = dict([(n, v) for v, L in {
-    -6: 'explosion canon', -9: 'fusil fusil-proche effondre avalanche', -10: 'mitrailleuse coup tranche', -12: 'pistolet metal balle-corps cri rocher', -13: 'dhol baionnette-corps', -14: 'marteau sifflet char chute', -15: 'train avion freins baionnette sabre-sort plante garde-a-vous tape acclame ahan grondement', -16: 'obus-loin fusee siffle',
-    -18: 'sabre-rentre arme-tombe trempe maillet vapeur coeur verre cloche effort bois', -20: 'flute obus-siffle armer attrape eau riviere rire bebe pierre radio dechire porte etouffe', -22: 'arme-prise goupille clochette grince scie chevre foule corbeau toile soufflet', -24: 'pas pas-terre pas-bois souffle corde pose ciseaux the cuillere vent', -27: 'etoffe crayon horloge feu oiseaux grillons'}.items() for n in L.split()])
+    -6: 'explosion canon', -9: 'fusil fusil-proche effondre avalanche sub', -10: 'mitrailleuse coup tranche', -12: 'pistolet metal balle-corps cri rocher', -13: 'dhol baionnette-corps montee', -14: 'marteau sifflet char chute echec', -15: 'train avion freins baionnette sabre-sort plante garde-a-vous tape acclame ahan grondement', -16: 'obus-loin fusee siffle',
+    -18: 'fil tension cire combine sonnerie sabre-rentre arme-tombe trempe maillet vapeur coeur verre cloche effort bois', -20: 'flute obus-siffle armer attrape eau riviere rire bebe pierre radio dechire porte etouffe', -22: 'page arme-prise goupille clochette grince scie chevre foule corbeau toile soufflet', -24: 'pas pas-terre pas-bois souffle corde pose ciseaux the cuillere vent', -27: 'etoffe crayon horloge feu oiseaux grillons'}.items() for n in L.split()])
 SR = 44100
 
 

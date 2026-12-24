@@ -522,6 +522,70 @@ def _(v): x = pic(attaque(ph(lire(*(('esc/3-94344-A-25.wav', .42, .8), ('esc/3-9
 def _(v): x = pic(debut(lire('esc/4-198962-A-25.wav', *((.2, .7), (.85, 1.4), (1.62, 2.2), (2.85, 3.4))[v]), .1)); return fondre(norme(x), .001, .15)
 
 
+# ───────────── Kale : l'échiquier, les fils, les ordres ─────────────
+@bruit('echec', 3, 88)
+def _(v):
+    """Une pièce lestée qu'on pose : le claquement du buis, le corps creux du plateau, et la pièce qui se tasse."""
+    d = .6; k = lambda i, st: pic(debut(lire('esc/1-103999-A-30.wav', .225 * (i % 4), .225 * (i % 4) + .16, st), .1)); w = pic(debut(lire('kit/foley/foley-wood-touch.wav'), .08)); c = partiels(.5, [212 + 9 * v, 438 + 14 * v, 905, 1530, 2710], [.075, .048, .030, .017, .009], [1., .8, .5, .4, .3], v)
+    return fondre(norme(sature(loin(mix(d, (tau(k(v, 5 + v), .05), .9), (tau(w, .06), .55), (c, .30), (tau(k(v + 1, 8), .02), .22, .052 + .01 * v), (pic(tau(pp(blanc(d, v), 1800, 7500), .0035)), .40)), PIECE, .30), 1.4)), .0004, .25)
+
+
+@bruit('fil', 3, 88)
+def _(v):
+    """Un fil de soie que l'on tend : la corde sonne, sa note monte avec la tension, et elle tremble longtemps."""
+    d = 1.9; f0 = (392., 466.2, 311.1)[v]; n = int(d * SR); t = temps(d); f = f0 * (1 + .055 * (1 - np.exp(-t / .07)) + .004 * np.sin(2 * np.pi * 6.3 * t) * np.exp(-t / .9)); ph_ = 2 * np.pi * np.cumsum(f) / SR; r = alea(v + 3)
+    c = sum(np.sin(ph_ * k * np.sqrt(1 + 2.4e-4 * k * k) + r.uniform(0, 6.28)) * np.exp(-t * (1.7 + .55 * k)) / k ** .82 * abs(np.sin(np.pi * k * .137)) for k in range(1, 26)); soie = pp(blanc(d, v), 2500, 9000) * env(d, (0, 0), (.02, 1), (.10, .25), (.3, 0), (1.9, 0))
+    return fondre(norme(loin(mix(d, (pic(c), 1.), (pic(soie), .10), (pic(tau(pp(blanc(d, v + 9), 900, 6000), .004)), .35)), PIECE, .35)[:n]), .0008, .6)
+
+
+@bruit('tension', 1, 72)
+def _(v):
+    """Un faisceau de fils qui se tendent ensemble : ça grince, ça monte."""
+    d = 2.6; t = temps(d); y = pic(pp(blanc(d, 3), 500, 2600) * np.abs(pb(blanc(d, 4), 30)) ** 1.6 * (t / d) ** 1.2) * .22
+    for i, f in enumerate((196., 233.1, 293.7, 311.1)):
+        q = f * (1 + .10 * (t / d) ** 2 + .003 * np.sin(2 * np.pi * (5.1 + i * .4) * t)); p = 2 * np.pi * np.cumsum(q) / SR; b = 1 + .35 * np.sin(2 * np.pi * (7 + 9 * t / d) * t + i); y += sum(np.sin(p * k + i) / k ** 1.25 for k in range(1, 12)) * .085 * env(d, (0, 0), (.4 + .2 * i, .35), (2.1, 1), (2.5, .5), (2.6, 0)) * b
+    return fondre(norme(ph(y, 90)), .05, .12)
+
+
+@bruit('cire', 1, 80)
+def _(v):
+    """Le sceau qui s'enfonce dans la cire : le métal pèse, la cire cède, le papier craque dessous."""
+    d = .9; p = pic(debut(lire('kit/foley/foley-paper-touch.wav'), .05)); c = pic(debut(lire('esc/1-103999-A-30.wav', 0, .18, -9), .1)); m = pp(blanc(d, 2), 180, 1500) * env(d, (0, 0), (.03, 1), (.16, .35), (.34, 0), (.9, 0)) * (.4 + np.abs(pb(blanc(d, 3), 60)) * 9)
+    return fondre(norme(mix(d, (tau(c, .06), .8), (glisse(d, 120, 62, .03, .09), .9), (pic(m), .34, .02), (p, .30, .03))), .001, .3)
+
+
+@bruit('page', 2, 72)
+def _(v): d = .62; x = pic(lire('kit/foley/foley-paper-slide.wav', 0, None, (-3, 1)[v])); return fondre(norme(mix(d, (x, .8), (pic(debut(lire('kit/foley/foley-paper-touch.wav', 0, None, (-2, 0)[v]), .05)), .35, .30 + .06 * v))), .02, .15)
+
+
+@bruit('combine', 2, 80)
+def _(v):
+    """Un combiné de bakélite : on décroche (la fourche se relève, le timbre frémit), on raccroche."""
+    d = .9; k = lambda i, st: pic(debut(lire('kit/foley/foley-plastic-touch.wav', 0, None, st), .08)); t = partiels(d, [1830, 2290, 3710, 4460], [.42, .36, .2, .15], [1., .7, .4, .3], 4)
+    return fondre(norme(mix(d, (k(0, -5), 1. if v else .7), (glisse(d, 260, 150, .012, .035), .8 if v else .35), (tau(k(1, -2), .05), .5, .07), (t, .16 if v else .08, .012))), .0006, .4)
+
+
+@bruit('sonnerie', 1, 72)
+def _(v):
+    """Un téléphone à cadran dans une pièce vide : deux timbres d'acier, un marteau pressé."""
+    d = 2.4; r = alea(8); y = np.zeros(int(d * SR)); F = [([1190, 2560, 3940, 5480], 0), ([1420, 3010, 4620, 6350], 1)]
+    for i in range(int(1.75 * 22)):
+        F_, q = F[i % 2]; a = int((i / 22 + r.normal(0, .0012)) * SR); x = partiels(.5, F_, [.16, .10, .06, .035], [1., .75, .45, .3], q) * r.uniform(.8, 1.); a = max(a, 0); m = min(len(x), len(y) - a); y[a:a + m] += x[:m]
+    return fondre(norme(loin(ph(y, 700), PIECE, .5)[:int(d * SR)]), .003, .45)
+
+
+@bruit('sub', 1, 96)
+def _(v):
+    """Le sol qui se dérobe : une note plus basse que l'oreille, qui tombe."""
+    d = 3.4; t = temps(d); f = 27 + 45 * np.exp(-t / .5); p = 2 * np.pi * np.cumsum(f) / SR; x = np.sin(p) * env(d, (0, 0), (.012, 1), (.6, .85), (3.4, 0)); return fondre(norme(sature(mix(d, (x, 1.), (np.sin(2 * p) * np.exp(-t / .5), .25), (pic(rose(d, 4, 2.6) * np.exp(-t / .8)), .35), (glisse(d, 150, 45, .03, .12), .6)), 1.6)), .002, 1.2)
+
+
+@bruit('montee', 1, 88)
+def _(v):
+    """L'air aspiré avant le noir : une cymbale jouée à l'envers, un souffle qui monte."""
+    d = 3.; t = temps(d); g = pic(lire('idio/Gong 1/gong_f.wav', 0, 4.5, 1)); g = np.pad(g, (0, max(0, int(d * SR) - len(g))))[:int(d * SR)][::-1]; w = balaye(blanc(d, 5), 160, 5200, 1.6, 1.8) * (t / d) ** 2.6; return fondre(norme(mix(d, (g * (t / d) ** 1.6, .7), (pic(w), .55), (pic(rose(d, 6, 2.2) * (t / d) ** 2), .45))), .2, .006)
+
+
 @bruit('garde-a-vous', 2, 80)
 def _(v):
     """Huit hommes présentent les armes d'un seul geste."""

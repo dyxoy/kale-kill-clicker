@@ -100,7 +100,7 @@ else:
     if tenue == 'kameez': p += tunique(c, v0, col, Q, femme)
     if 'gilet' in Q: p += gilet_fini(c, gilet(v0, Q['gilet'], taille - .11 * e), Q['gilet'])
     if sher: bo = ourlets(v0, .016, .003); p += [bo, col_profil(c, v0, MONTANT, MONTANT, h=(.046, .040), ouvre=3.0, couleur=col * 1.12, genre=SERGE)] + patte_devant(c, v0, cou - .024 * e, cuisse - .16 * e, .040, col * 1.12, SERGE, 9, (.0072, '#cdb06a', METAL)) + poignets(c, v0, .050, col * 1.12, SERGE, bouton_=(.005, '#cdb06a', METAL)) + poche(v0, a, [.088 * e, po[1] + .008 * e, .1], u_([.3, 0, 1]), u_([-.08, 1, 0]), .085 * e, .018 * e, col * 1.3, SERGE, rabat=0, ep=.002, bombe=.001)
-    if soie: p += manteau_soie(c, v0, col, Q, taille) + [bague(c)]
+    if soie: p += manteau_soie(c, v0, col, Q, taille) + [bague(c, 'D')]
     if off:
         p += uniforme(c, v0, col, Q, taille)
         if Q.get('medailles'):

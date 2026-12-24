@@ -157,7 +157,8 @@ def tete_fine(c, col=.030):
 
 LIGNE = lambda z: np.interp(z, [-.10, -.04, .0, .03, .06, .10], [-.075, -.045, .0, .035, .062, .066])
 LIGNE_L = lambda z: np.interp(z, [-.10, -.056, -.047, -.041, -.030, -.006, -.001, .003, .010, .016, .021, .034, .046, .06, .10], [-.075, -.058, -.030, .016, .024, .022, .008, -.012, -.016, -.012, .016, .036, .048, .062, .066])      # l'oreille dégagée, la patte devant
-LIGNE_M = lambda x, z: LIGNE_L(z) + lisse(.045, .062, z) * (.002 + .013 * np.exp(-((np.abs(x) - .041) / .013) ** 2) - .003 * np.exp(-(x / .013) ** 2)) + .004 * lisse(.022, .035, z) * lisse(.075, .05, z)      # tempes dégagées, pointe au milieu du front
+LIGNE_K = lambda z: np.interp(z, [-.10, -.058, -.050, -.045, -.038, -.028, -.008, -.002, .003, .010, .018, .025, .030, .034, .039, .048, .06, .10], [-.075, -.062, -.046, -.018, .010, .0165, .0165, .006, -.014, -.019, -.017, -.004, .016, .032, .043, .053, .0605, .0645])
+LIGNE_M = lambda x, z: LIGNE_K(z) + lisse(.045, .062, z) * (.001 + .0085 * np.exp(-((np.abs(x) - .042) / .013) ** 2) - .003 * np.exp(-(x / .013) ** 2))      # Kale : la tempe fournie, le golfe léger, une pointe au milieu du front
 
 def cuir_chevelu(c, F):
     """Hauteur au-dessus de la ligne d'implantation, pour des points (x, y, z)."""
