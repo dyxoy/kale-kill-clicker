@@ -130,9 +130,9 @@ Object.assign(Film.prototype, {
     this.dit(t0, t1, '— ' + texte); const T = Math.min(t1 - t0 - .15, texte.length * .060 + .25); this.a(t0 + retard, () => { let t = 0; const g = d => { t += d; if (t >= T) { A.machoire = 0; this.boucles.splice(this.boucles.indexOf(g), 1); return; } A.machoire = fort * (.08 + .40 * Math.abs(Math.sin(t * 9.2 + Math.sin(t * 4.1) * 1.4)) * (.65 + .35 * Math.sin(t * 2.7))) * Math.min(1, (T - t) * 5, t * 8); }; this.boucles.push(g); }); return this;
   },
   /** Une civière et son blessé sous une couverture ; `y` : hauteur des mains. */
-  async civiere({ x = 0, y = .74, z = 0, a = 0, c = 0x5e4a38, peau = 0x8d5a39, bande = true } = {}) {
+  async civiere({ x = 0, y = .74, z = 0, a = 0, c = 0x5e4a38, peau = 0x8d5a39, bande = true, corps = true } = {}) {
     const G = new THREE.Group(), boule = (r, e, p, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ color: k, roughness: 1 })); m.scale.set(...e); m.position.set(...p); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); return m; }; G.add(await this.objet('brancard', { seul: true, source: 'machines' }));
-    boule(1, [.235, .15, .60], [0, .08, -.10], c); boule(1, [.15, .15, .16], [0, .11, -.68], c); boule(1, [.20, .05, .14], [0, .05, .68], 0xb9ae98); boule(.098, [1, 1, 1.15], [0, .14, .66], peau); if (bande) boule(.104, [1, 1.02, .55], [0, .145, .71], 0xe8e2d4); G.position.set(x, this.sol(x, z) + y, z); G.rotation.y = a; G.haut = y; this.scene.add(G); return G;
+    if (corps) { boule(1, [.235, .15, .60], [0, .08, -.10], c); boule(1, [.15, .15, .16], [0, .11, -.68], c); boule(1, [.20, .05, .14], [0, .05, .68], 0xb9ae98); boule(.098, [1, 1, 1.15], [0, .14, .66], peau); if (bande) boule(.104, [1, 1.02, .55], [0, .145, .71], 0xe8e2d4); } G.position.set(x, this.sol(x, z) + y, z); G.rotation.y = a; G.haut = y; this.scene.add(G); return G;
   },
   /** Couvre un acteur de farine, de poussière ou de neige : `v` de 0 à 1. */
   enfariner(A, v = .8) { const u = { value: v }, b = A.matiere.onBeforeCompile; A.matiere.onBeforeCompile = (s, r) => { b(s, r); s.uniforms.uNeige = u; }; return u; },

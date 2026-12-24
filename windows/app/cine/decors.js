@@ -46,9 +46,9 @@ if ((uManteau > 0. || blanc) && !lumiere) { float ne = blanc ? 1. : smoothstep(1
 
 /** Neige au sol : creux du vent, paillettes sous la lune, terre qui perce si on veut. */
 function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), u = m.userData.u = { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) } };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) } }); m.userData.s = s;
+    Object.assign(s.uniforms, U, u); m.userData.s = s;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM, vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vNm = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vM, vNm; uniform float uManteau, uTemps; uniform vec3 uTerre, uHerbe; uniform vec4 uChemin; ${GLSL_BRUIT}`)

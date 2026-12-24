@@ -64,7 +64,7 @@ Acteur.prototype.orienterMain = function (cote, axe, paume, q = new THREE.Quater
 };
 
 const POSES_ARME = {                                       // relatives au buste : lieu, direction du canon ; `vise` : le canon suit la cible
-  port: { p: [-.09, -.20, .24], d: [.60, .72, .34] }, repos: { p: [-.17, -.36, .16], d: [.10, -.30, .95] }, hanche: { p: [-.17, -.24, .20], d: [.03, .06, 1], vise: .6, tour: -.35 }, visee: { p: [-.085, .155, .30], d: [0, 0, 1], vise: 1, tour: -.55, tete: 1 }, pointe: { p: [-.13, -.06, .52], d: [.02, .05, 1], vise: .8, tour: -.25 }, epaule: { p: [-.13, .02, .13], d: [-.12, .95, -.28], seule: true }, garde: { p: [-.10, -.14, .30], d: [.28, .42, .86], tour: -.3 }, haut: { p: [-.05, .30, .22], d: [.85, .42, .1] }
+  port: { p: [-.09, -.20, .24], d: [.60, .72, .34] }, repos: { p: [-.17, -.36, .16], d: [.10, -.30, .95] }, hanche: { p: [-.17, -.24, .20], d: [.03, .06, 1], vise: .6, tour: -.35 }, visee: { p: [-.085, .155, .30], d: [0, 0, 1], vise: 1, tour: -.55, tete: 1 }, pointe: { p: [-.13, -.06, .52], d: [.02, .05, 1], vise: .8, tour: -.25 }, epaule: { p: [-.13, .02, .13], d: [-.12, .95, -.28], seule: true }, garde: { p: [-.10, -.14, .30], d: [.28, .42, .86], tour: -.3 }, haut: { p: [-.05, .30, .22], d: [.85, .42, .1] }, presente: { p: [.0, -.13, .34], d: [.02, 1, -.06] }
 };
 class ArmeLongue {
   constructor(acteur, objet, scene, pose = 'port') {
