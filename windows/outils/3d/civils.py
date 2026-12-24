@@ -73,7 +73,9 @@ else:
     bas = c.p('cuisseG')[1] - (.09 if off else .015) if off or mar else genou - (.0 if sher else Q.get('bas', -.02))
     v0 = haut(c, corps, col, jeu=Q.get('jeu') or ((.017, .013) if off else (.014, .016)), bas=bas, evase=(.12, .16) if off else (.05, .07) if mar else (.16, .24) if sher else (.40, .60) if femme else (.30, .52), images=28 if off else 34, cintre=(taille, .010) if off or sher or femme else None, tris=4600 if not off else 3600, flexion=.9 if off or sher else .25, col=.030, fentes=not off and not sher and not mar, plis=.6 if off or sher else 1.)
     if off: v0.s *= .3
-    b = pantalon(c, corps, hx(Q['bas_c']) if 'bas_c' in Q else col * .92, ample=.050 if not sher and not mar else .030 if mar else .022, tris=1900, serre=.007); sous(b, v0, .009, v0.v[:, 1].min() + .02); p = [v0, b]
+    b = pantalon(c, corps, hx(Q['bas_c']) if 'bas_c' in Q else col * .92, ample=.050 if not sher and not mar else .030 if mar else .022, tris=1900, serre=.007); sous(b, v0, .009, v0.v[:, 1].min() + .02)
+    if sher: u, f = ct.sous_maillage(b.v, b.f, b.v[:, 1] < v0.v[:, 1].min() + .28 * e); b = Piece(b.nom, b.v[u], f, b.W[u], b.c[u], b.m[u], b.s[u], b.uv[u], b.k[u])      # sous le manteau, rien ne dépasse
+    p = [v0, b]
     if not femme: p.append(col_droit(c, v0, hx(Q['col']) if mar else col * 1.06, haut_=.045 if sher else .034))
     if 'gilet' in Q: p.append(gilet(v0, Q['gilet'], taille - .11 * e))
     if sher:                                             # les boutons du sherwani

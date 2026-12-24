@@ -390,6 +390,16 @@ def _(v):
     d = .9; g = pic(debut(lire('sonic/tabla_ghe%d.flac' % (3, 5, 3)[v], 0, .8, -3), .05)); k = pic(debut(lire('membra/Darbuka/Darbuka_%d_hit_vl2_rr1.wav' % (1, 3, 5)[v], 0, .5, -2), .1)); return fondre(norme(sature(mix(d, (g, (1., .7, .1)[v]), (k, (.3, .6, 1.)[v]), (glisse(d, 110, 62, .02, .16), (.8, .4, 0)[v])), 1.5)), .0005, .3)
 
 
+@bruit('flute', 2, 80)
+def _(v):
+    """Une bansouri entre de mauvaises mains : la mélodie de la nuit, à côté, qui hésite, qui couine, qui recommence."""
+    from musique import Piece
+    p = Piece('flute', 66, (7.6, 4.6)[v], .9); p.joue('17:75', ("A4/1.1 ./.2 ^B4/.5 C5/.9 ./.3 | C5/.35' C#5/.35 ./.4 | E5/1.0 ~Eb5/.6 A6/.25! ./.4 | E5/.9", "F#5/.9 E5/.35 Eb5/.5 ./.25 | B4/.7 Bb4/.5 ./.2 B5/.3! ./.2 | ~A4/.6")[v], db=-20, solo=True, eau=.10, humain=.05, exp=[(0, 70), (1.2, 104), (2, 60), (4, 100), (7, 50)])
+    x = p.rendre().mean(0); r = alea(31 + v); n = len(x); t = np.arange(n) / SR; k = np.interp(t, np.arange(0, t[-1] + .5, .16), r.normal(0, 1, int((t[-1] + .5) / .16) + 1)); u = np.cumsum(2 ** ((26 * k + 16 * np.sin(2 * np.pi * 6.7 * t)) / 1200)); x = np.interp(np.arange(n), u, x)
+    e = np.sqrt(pb(x ** 2, 14).clip(0)); s = pic(pp(blanc(n / SR, 5 + v), 1500, 7000)[:n] * (e / e.max()) ** .55 * (.55 + .45 * np.abs(k).clip(0, 1.6)))
+    return fondre(norme(pb(pic(x) + s * .045, 6500)), .03, .5)
+
+
 # ───────────── eau, pierre, bois, toile ─────────────
 @bruit('riviere', 1, 64, boucle=True)
 def _(v):
