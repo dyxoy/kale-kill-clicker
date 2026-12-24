@@ -1,6 +1,6 @@
 {
   "name": "arham-clicker",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Arham Clicker : lever le drapeau, remplir le musée, écouter la légende d'Arham",
   "author": "Arham Clicker",
   "private": true,
@@ -9,7 +9,8 @@
     "start": "electron .",
     "test": "node --test tests/jeu.test.js tests/cine.test.js tests/limites.test.js",
     "build": "electron-builder --win --x64 --publish never",
-    "essai": "node tests/fenetre.js"
+    "essai": "node tests/fenetre.js",
+    "projection": "node tests/cinema.js"
   },
   "devDependencies": {
     "electron": "^45.8.2",

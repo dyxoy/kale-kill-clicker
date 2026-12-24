@@ -16,7 +16,8 @@ Android ou Play Protect peut afficher un avertissement : l'APK est de test (non 
 # Arham Clicker — version Windows 11
 
 Le jeu Windows est une refonte complète, à part de l'APK ci-dessus : lever le drapeau pakistanais, ouvrir 30 ateliers,
-réunir 10 500 objets et 21 947 succès, et lire les 30 chapitres de la légende d'Arham. Tout est dans le dossier `windows/`.
+réunir 10 500 objets et 21 947 succès, lire les 30 chapitres de la légende d'Arham et les regarder : chaque chapitre a sa cinématique
+en trois dimensions, trente-cinq minutes en tout. Tout est dans le dossier `windows/`.
 
 **Télécharger.** « Releases » > `ARHAM-CLICKER.exe`. Rien à installer : double-cliquez dessus.
 L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
@@ -29,8 +30,17 @@ soit cent mille fois plus de chiffres ; « Les nuits du col », après le musée
 **Construire.** Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).
 Sur son PC, avec Node 22 : `cd windows`, `npm ci`, puis `npm start` pour jouer, `npm test` pour vérifier, `npm run build` pour l'exe.
 
-**S'y retrouver.** `app/donnees/` contient les textes (objets, chronique, héritage), `app/js/` le jeu et ses dessins, sans aucune
-image ni bibliothèque. Dans `outils/` : `calibrer.js` refait les prix après un changement d'objets, `polices.py` les polices,
-`pictos.py` les pictogrammes maison, `icone.js` l'icône.
+**Les cinématiques.** Onglet « Récit », un chapitre, « Voir la scène ». Elles se jouent dans le jeu, sans connexion : rien n'est chargé
+avant la première. Quand le temps s'arrête, touchez l'écran (ou Espace) pour porter le coup. Un scénario par film dans
+`app/cine/recits/`, et autour : `film.js` (temps, caméra, coups, lumière), `mise.js` et `monde.js` (acteurs, foules, lieux),
+`escrime.js` et `rixe.js` (combats), `engins.js` et `convois.js` (camions, trains, avions, canons). `modeles/` et `sons/` sont fabriqués
+par `outils/3d/` (Blender en Python) et `outils/son/`. `node outils/video/video.js 30 sortie.mp4` filme un chapitre
+(il faut Playwright et ffmpeg).
 
-Arham est un personnage de fiction. Les polices sont libres (SIL OFL, voir `windows/app/polices/LICENCES.txt`).
+**S'y retrouver.** `app/donnees/` contient les textes (objets, chronique, héritage), `app/js/` le jeu et ses dessins, sans aucune
+bibliothèque ; seules les cinématiques en utilisent une, three.js. Dans `outils/` : `calibrer.js` refait les prix après un changement
+d'objets, `polices.py` les polices, `pictos.py` les pictogrammes maison, `icone.js` l'icône.
+
+Arham est un personnage de fiction. Les polices sont libres (SIL OFL, voir `windows/app/polices/LICENCES.txt`). Les cinématiques partent
+de MakeHuman et de la base de mouvements de Carnegie Mellon, dessinées par three.js, avec des sons libres : tout est dans
+`windows/app/cine/licences.js` et dans le jeu, « Plus » > « Générique et licences ».

@@ -47,6 +47,8 @@ class Acteur {
     m.bind(this.squelette, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); this.pieces[modele.nom] = m; return m;
   }
   montrer(oui) { this.actif = oui; this.racine.visible = oui; for (const m of Object.values(this.pieces)) m.visible = oui; }
+  /** Règle la force d'une main (ou des deux) sur sa prise, si elle tient encore quelque chose. */
+  peser(cotes, k) { for (const c of cotes) if (this.ik[c]) this.ik[c].poids = k; }
   retirer() { this.racine.removeFromParent(); for (const m of Object.values(this.pieces)) m.removeFromParent(); this.matiere.dispose(); this.squelette.dispose(); }
 
   /** Pose l'acteur : x, z au sol, a l'angle où il regarde (0 : vers +z). */

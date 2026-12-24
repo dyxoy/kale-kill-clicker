@@ -40,6 +40,8 @@ else {
     // Le jeu n'ouvre rien d'autre que lui-même : un fichier glissé dans la fenêtre ne doit pas le remplacer.
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    // Le jeu continue quand la fenêtre est réduite, mais pas une cinématique.
+    for (const [quand, oui] of [['minimize', true], ['restore', false]]) win.on(quand, () => win.webContents.executeJavaScript(`Cinema.pause(${oui})`).catch(() => {}));
     win.on('close', noterPlace);
     win.on('closed', () => { win = null; });
     win.loadFile(path.join(__dirname, 'app', 'index.html'));

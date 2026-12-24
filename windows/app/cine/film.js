@@ -113,6 +113,8 @@ class Film {
   }
 
   /* ── l'horloge ── */
+  /** Un détail qui casse n'arrête pas la projection : il est noté, retiré, et le film continue. */
+  _sur(fn, ...a) { try { fn(...a); return true; } catch (e) { (this.casses ||= []).push(`${this.t.toFixed(2)} s : ${e.message}`); if (this.casses.length < 6) console.warn('Film,', this.t.toFixed(2), 's :', e); return false; } }
   avancer(dt, dessiner = true) {
     this.tr += dt; this.n++; let v = 1;
     if (this.attente) { this.attente.t += dt; v = .035; if (this.attente.t > this.attente.delai) this.toucher(true); }
@@ -120,10 +122,10 @@ class Film {
     else if (this.lent) { const L = this.lent; if (L.t > 0) { L.t -= dt; v = L.v; } else { L.r -= dt; v = mele(L.v, 1, AISANCES.doux(1 - Math.max(0, L.r) / L.R)); if (L.r <= 0) this.lent = null; } }
     this.vit = v; const d = dt * v; this.t += d; this.U.uTemps.value += d; this.mix?.allure?.(v, this.tr);
     if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; }
-    while (this.reperes.length && this.reperes[0].t <= this.t) { const r = this.reperes.shift(); r.fn(this); if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; } }
-    for (const f of [...this.boucles]) f(d, this.t);
-    for (const A of this.acteurs) { A.maj(d); this._vivre(A, d, dt); }
-    for (const f of [...this.suites]) f(d, this.t);
+    while (this.reperes.length && this.reperes[0].t <= this.t) { const r = this.reperes.shift(); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; } }
+    for (const f of [...this.boucles]) if (!this._sur(f, d, this.t)) retirer(this.boucles, f);
+    for (const A of this.acteurs) if (!this._sur(() => { A.maj(d); this._vivre(A, d, dt); })) { A.ik = {}; A.avant.length = 0; }
+    for (const f of [...this.suites]) if (!this._sur(f, d, this.t)) retirer(this.suites, f);
     for (const s of this.sillages) s.maj(d);
     this._restes(d); this._camera(d, dt); this._lumieres(d, dt); this.nuees.maj(d, this.scene.fog.color, this.scene.fog.density); this._textes();
     if (this.noir !== this.noirVers) { const p = dt / Math.max(.01, this.noirD); this.noir = this.noir < this.noirVers ? Math.min(this.noirVers, this.noir + p) : Math.max(this.noirVers, this.noir - p); }

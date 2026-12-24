@@ -39,6 +39,11 @@ class Mix {
     let i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (i < T.length) await T[i++](); })); return this;
   }
 
+  /* ── le lever de rideau ── */
+  /** Pendant le montage, les sons demandés font la queue : ils partent avec la première image, et tous les disques sont prêts. */
+  retenir() { this.file = []; return this; }
+  partir() { const F = this.file; this.file = null; for (const f of F || []) f(); }
+
   /** L'heure de la carte son pour un instant du film. */
   heure(quand) { return this.hors ? Math.max(0, quand) : this.ctx.currentTime + Math.max(0, quand - this.tr) + .004; }
   _vers(p, v, t, d) { p.cancelScheduledValues(t); if (this.hors || p.cancelAndHoldAtTime === undefined) p.setTargetAtTime(v, t, d / 3); else { p.cancelAndHoldAtTime(t); p.setTargetAtTime(v, t, d / 3); } }
@@ -50,7 +55,8 @@ class Mix {
     const e = Math.max(echo, this.eau); if (e > 0) { const w = c.createGain(); w.gain.value = e; f.connect(w); w.connect(this.envoi); } void t; return { g, f, p };
   }
   static voile(s) { return 20000 * Math.pow(.035, borne(s)); }
-  son(nom, { vol = 1, pan = 0, haut = 1, echo = 0, sourd = 0, quand = this.tr, tenue = 0 } = {}) {
+  son(nom, o = {}) {
+    if (this.file) { this.file.push(() => this.son(nom, o)); return null; } const { vol = 1, pan = 0, haut = 1, echo = 0, sourd = 0, quand = this.tr, tenue = 0 } = o;
     if (this.fini || vol < .004) return null; const q = this._choix(nom); if (!q) return null; const c = this.ctx, t = this.heure(quand); if (!this.hors) { this.voix = this.voix.filter(v => v.fin > c.currentTime); if (this.voix.length > 40) { if (vol < .2) return null; const f = this.voix.shift(); try { f.s.stop(t + .02); } catch (e) { /* déjà fini */ } } }
     const s = c.createBufferSource(); s.buffer = q.p.t; s.playbackRate.value = haut; const { g } = this._chaine(vol * q.g, pan, sourd, echo, this.effets, t); s.connect(g); s.start(t, q.p.d); if (tenue) this._vers2(g.gain, 0, t + tenue, 1.2); this.voix.push({ s, fin: t + q.p.t.duration / haut });
     if (vol * q.g > .5 && Mix.FORTS.has(nom)) { const a = this.airD.gain; this._vers(a, .45, t, .03); this._vers2(a, 1, t + .22, .9); } return s;
@@ -60,16 +66,18 @@ class Mix {
   static absents = new Set();
 
   /** Un bruit continu : vent, train, foule… Rend une poignée : regler({vol, pan, haut, sourd}), arreter(durée). */
-  boucle(nom, { vol = 1, pan = 0, haut = 1, sourd = 0, echo = 0, quand = this.tr, fondu = 1.2, vivant = false } = {}) {
-    const q = this._choix(nom), P = { regler() {}, arreter() {} }; if (!q || this.fini) return P; if (!vivant) (this.fonds ||= []).push(P); const c = this.ctx, t = this.heure(quand), s = c.createBufferSource(); s.buffer = q.p.t; s.loop = q.T > 0; if (q.T) { s.loopStart = .15; s.loopEnd = .15 + q.T; } s.playbackRate.value = haut; const { g, f, p } = this._chaine(0, pan, sourd, echo, this.fond, t); s.connect(g); s.start(t, .15); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * q.g, t + fondu); let libre = t + fondu;
+  boucle(nom, o = {}) {
+    if (this.file) { let q = null; const F = this.file, H = {}; for (const k of ['regler', 'arreter']) H[k] = (...x) => { if (q) q[k](...x); else F.push(() => q[k](...x)); }; F.push(() => { q = this.boucle(nom, o); }); return H; }
+    const { vol = 1, pan = 0, haut = 1, sourd = 0, echo = 0, quand = this.tr, fondu = 1.2, vivant = false } = o, q = this._choix(nom), P = { regler() {}, arreter() {} }; if (!q || this.fini) return P; if (!vivant) (this.fonds ||= []).push(P); const c = this.ctx, t = this.heure(quand), s = c.createBufferSource(); s.buffer = q.p.t; s.loop = q.T > 0; if (q.T) { s.loopStart = .15; s.loopEnd = .15 + q.T; } s.playbackRate.value = haut; const { g, f, p } = this._chaine(0, pan, sourd, echo, this.fond, t); s.connect(g); s.start(t, .15); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * q.g, t + fondu); let libre = t + fondu;
     P.regler = (o = {}, quand = this.tr) => { const u = Math.max(this.heure(quand), libre); if (o.vol !== undefined) this._vers2(g.gain, o.vol * q.g, u, .16); if (o.pan !== undefined && p) this._vers2(p.pan, borne(o.pan, -1, 1), u, .12); if (o.haut !== undefined) this._vers2(s.playbackRate, o.haut, u, .12); if (o.sourd !== undefined) this._vers2(f.frequency, Mix.voile(o.sourd), u, .16); };
     P.arreter = (d = 1, quand = this.tr) => { const u = Math.max(this.heure(quand), libre); this._vers2(g.gain, 0, u, d); try { s.stop(u + d * 1.6); } catch (e) { /* déjà fini */ } }; return P;
   }
   /** On change de lieu : les ambiances se taisent. Ce qui vit quelque part (un feu, un train que l'on suit) continue. */
-  arreterBoucles(d = .7, quand = this.tr) { for (const P of (this.fonds || []).splice(0)) P.arreter(d, quand); }
+  arreterBoucles(d = .7, quand = this.tr) { if (this.file) return void this.file.push(() => this.arreterBoucles(d, quand)); for (const P of (this.fonds || []).splice(0)) P.arreter(d, quand); }
 
   /* ── la musique : un disque à la fois, en fondu enchaîné ── */
-  musique(nom, { vol = .7, quand = this.tr, debut = 0, fondu = nom ? .08 : 2.5, quitte = 1.6 } = {}) {
+  musique(nom, o = {}) {
+    if (this.file) return void this.file.push(() => this.musique(nom, o)); const { vol = .7, quand = this.tr, debut = 0, fondu = nom ? .08 : 2.5, quitte = 1.6 } = o;
     if (this.fini) return; const t = this.heure(quand), c = this.ctx; if (this.disque) { const { s, g } = this.disque, d = nom ? quitte : fondu; this._vers2(g.gain, 0, t, d); try { s.stop(t + d * 1.8); } catch (e) { /* déjà fini */ } this.disque = null; }
     if (!nom) return; const D = Cine.disques[nom]; if (!D?.pret) { Mix.absents.add('musique ' + nom); return; } const s = c.createBufferSource(), g = c.createGain(); s.buffer = D.pret; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .62, t + fondu); s.connect(g); g.connect(this.air); s.start(t, debut + .025); this.disque = { s, g, vol };
   }

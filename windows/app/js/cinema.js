@@ -34,11 +34,14 @@ const Cinema = {
 
   toucher() { return this.film ? this.film.toucher() : 0; },
 
+  /** Téléphone rangé, onglet caché, fenêtre réduite : l'image et le son s'arrêtent ensemble, et reprennent au même endroit. */
+  pause(oui) { if (!this.ouvert) return; this.arret = oui; (this.film || this.enCours)?.mix?.pause(oui); },
+
   /** Charge ce qu'il faut, projette le chapitre `i`, puis appelle `apres(gain)`. */
   async jouer(i, apres) {
     if (this.ouvert || !this.a(i)) return;
     const n = i + 1, c = SOIREES[i], d = this.boite ||= this.batir(), jeton = this.jeton = {}, vif = () => this.jeton === jeton, o = jeu.e.options;
-    this.ouvert = true; this.i = i; this.apres = apres; d.className = 'attend'; this.echelle = 1; d.showModal(); $('.passer', d).focus({ focusVisible: false }); Son.coupe = true;
+    this.ouvert = true; this.arret = document.hidden; this.i = i; this.apres = apres; d.className = 'attend'; this.echelle = 1; d.showModal(); $('.passer', d).focus({ focusVisible: false }); Son.coupe = true;
     ecrire($('.num', d), 'Chapitre ' + romain(n)); ecrire($('h2', d), typo(c.titre)); ecrire($('.ou', d), typo(c.lieu + '. ' + c.date + '.')); ecrire($('.sous-titre', d), ''); $('.frapper', d).hidden = true;
     ecrire($('.aide', d), matchMedia('(pointer: coarse)').matches ? (innerHeight > innerWidth ? 'Couchez le téléphone pour le grand écran. Quand le temps s’arrête, touchez.' : 'Quand le temps s’arrête, touchez.') : 'Quand le temps s’arrête, cliquez.');
     const fil = p => $('.fil', d).style.setProperty('--part', Math.max(this._fil = Math.max(p, this._fil || 0), 0).toFixed(3)); this._fil = 0; fil(.02);
@@ -47,13 +50,13 @@ const Cinema = {
       let k = 0; const total = this.PIECES.length + 3, pas = () => fil(.75 * ++k / total);
       if (!this.pret) { await this._script('cine/noyau.js'); pas(); Cine.dossier = 'cine/'; await Promise.all(this.PIECES.slice(1).map(p => Cine.script(p + '.js').then(pas))); this.pret = true; }
       await Cine.script(`recits/${String(n).padStart(2, '0')}.js`); if (!vif()) return; pas();
-      const S = Cine.scenes[n], mix = son ? new Mix(son, null, { volume: o.volume * 1.15 }) : null, calme = reduit.matches || !o.effets, vieux = $('canvas', d), toile = document.createElement('canvas'); vieux.replaceWith(toile);   // un canevas par film : un contexte perdu ne se rouvre pas
+      const S = Cine.scenes[n], mix = son ? new Mix(son, null, { volume: o.volume * 1.15 }).retenir() : null, calme = reduit.matches || !o.effets, vieux = $('canvas', d), toile = document.createElement('canvas'); vieux.replaceWith(toile);   // un canevas par film : un contexte perdu ne se rouvre pas
       const { l, h, ratio } = this.cadrer(), f = new Film(toile, l, h, { ratio, qualite: Math.min(innerWidth, innerHeight) < 600 ? .5 : 1, calme, mix, ihm: this.ihm(d) });
       toile.addEventListener('webglcontextlost', e => { e.preventDefault(); if (vif() && this.ouvert) { this.fermer(); annoncer({ ic: '🎞', teinte: 0, titre: 'La projection s’est arrêtée', texte: 'La carte graphique a repris sa mémoire. Réessayez dans un instant.' }); } });
       this.enCours = f; await Promise.all([mix?.charger(S.sons, S.disques).then(pas), S.monter(f).then(pas)]); if (!vif()) return f.fermer();
       f.duree = S.duree; fil(.86); await new Promise(r => setTimeout(r, 30)); await f.rendu.compileAsync?.(f.scene, f.camera); if (!vif()) return f.fermer(); fil(.95); await new Promise(r => setTimeout(r, 30)); f.amorcer(); fil(1);
       await new Promise(r => setTimeout(r, 420)); if (!vif()) return f.fermer();
-      if (this.jeton === jeton) { this.film = f; d.classList.replace('attend', 'joue'); this.tourner(f, jeton); }
+      if (this.jeton === jeton) { this.film = f; d.classList.replace('attend', 'joue'); mix?.partir(); this.tourner(f, jeton); }
     } catch (e) {
       console.warn('Projection impossible :', e); if (!vif()) return; this.fermer(); annoncer({ ic: '🎞', teinte: 0, titre: 'La scène ne s’ouvre pas', texte: 'Il manque un morceau de la bobine. Le texte, lui, est complet.' });
     }
@@ -83,7 +86,7 @@ const Cinema = {
     const redim = () => { if (this.film !== f) return; const c = this.cadrer(); f.taille(c.l, c.h, c.ratio); }; this._redim = redim; addEventListener('resize', redim);
     const image = ms => {
       if (this.jeton !== jeton || this.film !== f) return; requestAnimationFrame(image); if (!avant) { avant = ms; return; }
-      const vrai = (ms - avant) / 1000; avant = ms; if (document.hidden) return; const dt = Math.min(.1, vrai), k = Math.max(1, Math.ceil(dt / .034));
+      const vrai = (ms - avant) / 1000; avant = ms; if (this.arret) return; const dt = Math.min(.1, vrai), k = Math.max(1, Math.ceil(dt / .034));
       for (let j = 0; j < k; j++) f.avancer(dt / k, j === k - 1);
       /* l'image rétrécit si la machine peine */
       if (vrai < .5) { moy += (vrai - moy) * .06; if (++n > 40 && moy > 1 / 36 && (this.echelle || 1) > .36) { n = 0; lents++; this.echelle = (this.echelle || 1) * (moy > 1 / 20 ? .66 : .82); if (this.echelle < .6 || lents > 2) f.qualite = 0; moy = 1 / 50; redim(); } }
@@ -93,12 +96,13 @@ const Cinema = {
   },
 
   fermer(jusquAuBout = false) {
-    if (!this.ouvert) return; const f = this.film || this.enCours, i = this.i; this.jeton = null; this.ouvert = false; this.film = this.enCours = null; removeEventListener('resize', this._redim); this.boite.className = ''; this.boite.close(); Son.coupe = false; try { f?.fermer(); } catch (e) { /* déjà fermé */ }
+    if (!this.ouvert) return; const f = this.film || this.enCours, i = this.i; this.jeton = null; this.ouvert = false; this.film = this.enCours = null; removeEventListener('resize', this._redim); if (this.arret) { this.arret = false; f?.mix?.pause(false); } this.boite.className = ''; this.boite.close(); Son.coupe = false; try { f?.fermer(); } catch (e) { /* déjà fermé */ }
     let gain = null; if (jusquAuBout && !this.vu(i)) { jeu.e.marques['film' + (i + 1)] = 1; jeu.e.marques.films = (jeu.e.marques.films || 0) + 1; }
     if (jusquAuBout && f.gestesN) { const j = f.justes || 0, k = 'justes' + (i + 1); if (j > (jeu.e.marques[k] || 0)) { gain = jeu.base.fois(120 * (j - (jeu.e.marques[k] || 0))).ou(25); jeu.e.marques[k] = j; jeu.gagner(gain); } }
     if (this.cerf !== undefined) { const t = this.cerf; this.cerf = undefined; setTimeout(() => lancerCerf(t), 1500); }
     this.apres?.(jusquAuBout, gain, f);
   }
 };
+document.addEventListener('visibilitychange', () => Cinema.pause(document.hidden));
 const o_vibre = () => jeu.e.options.effets;
 const romain = n => { let s = ''; for (const [v, c] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { s += c; n -= v; } return s; };

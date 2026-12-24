@@ -1,0 +1,32 @@
+'use strict';
+/* Les trente cinématiques dans le vrai programme : on ouvre la première, « Scène suivante » mène aux autres, chacune va jusqu'au bout.
+   Le temps du film est accéléré et presque rien n'est dessiné, sauf trois instants gardés dans captures/.
+     npm install --no-save playwright-core
+     node tests/cinema.js [programme construit] [premier film] */
+const fs = require('fs'), assert = require('assert'), { lancer, photo, dossier } = require('./programme');
+const PHOTOS = { 1: 36.1, 18: 58.74, 30: 36.4 }, A = +process.argv[3] || 1;
+
+(async () => {
+  const { app, page, erreurs } = await lancer(), ennuis = [], T0 = Date.now(); let total = 0;
+  await page.click('#debuter'); await page.evaluate(() => { muet = true; const e = nouvelEtat(); e.toutLire = true; e.options.son = true; remplacerPartie(e); muet = false; });
+  await page.evaluate(i => aller('recit', i), A - 1);
+  const n = await page.evaluate(() => (Cinema.peut ? NB_FILMS : 0)); assert(n > 0, 'cet ordinateur ne sait pas projeter');
+  for (let ch = A; ch <= n; ch++) {
+    await page.evaluate(r => Object.defineProperty(window, 'devicePixelRatio', { value: r, configurable: true }), PHOTOS[ch] ? 1 : .35);   // les machines d'essai n'ont pas de carte graphique
+    const t0 = Date.now(); await page.click(ch === A ? '#projeter' : '#enchainer'); await page.waitForFunction(() => Cinema.film, null, { timeout: 90000 }); const pret = Date.now() - t0;
+    const jusque = t => page.evaluate(t => {                                    // cadence irrégulière, comme sur une machine occupée ; un geste sur deux est fait à temps
+      const f = Cinema.film; let x = 11 + Cinema.i, k = 0, g = 0; const h = () => (x = (x * 16807) % 2147483647) / 2147483647, faux = [];
+      while (!f.finie && f.t < t && k++ < 40000) { if (f.attente && !f.attente.manque && f.attente.t > f.attente.delai * .5) { if (g++ % 2) f.attente.manque = true; else f.toucher(); } f.avancer(1 / 120 + h() * .025, false); if (!isFinite(f.camera.position.x + f.camera.quaternion.w + f.camera.fov)) faux.push('caméra perdue à ' + f.t.toFixed(1) + ' s'); }
+      return [...(f.casses || []), ...faux.slice(0, 1), ...[...Mix.absents].map(s => 'son absent : ' + s), ...(k >= 40000 ? ['le film ne finit pas'] : [])];
+    }, t);
+    if (PHOTOS[ch]) { await jusque(PHOTOS[ch] - .03); await page.waitForTimeout(500); await photo(page, '7-film-' + ch); }
+    const mal = await jusque(1e9); await page.waitForFunction(() => !Cinema.ouvert, null, { timeout: 60000 });
+    const f = await page.evaluate(ch => ({ vu: !!jeu.e.marques['film' + ch], duree: FILMS[ch], tas: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6) }), ch); total += f.duree;
+    if (!f.vu) mal.push('film non compté'); if (mal.length) ennuis.push(`film ${ch} : ${mal.join(' ; ')}`);
+    console.log(`film ${String(ch).padStart(2)}  ${String(f.duree).padStart(4)} s  ouvert en ${(pret / 1000).toFixed(1)} s  mémoire ${f.tas} Mo  ${mal.join(' ; ') || 'bon'}`);
+  }
+  await page.waitForTimeout(700); await photo(page, '8-apres-les-films');
+  assert.deepStrictEqual(erreurs, []); assert.deepStrictEqual(ennuis, []);
+  await app.close(); fs.rmSync(dossier, { recursive: true, force: true });
+  console.log(`${n} films, ${Math.floor(total / 60)} min ${total % 60} s de cinéma, vus en ${Math.round((Date.now() - T0) / 1000)} s. Tout est bon.`);
+})().catch(e => { console.error('ÉCHEC', e); process.exit(1); });

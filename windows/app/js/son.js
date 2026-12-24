@@ -6,7 +6,7 @@ const Son = {
 
   /** À appeler depuis un geste : les navigateurs n'ouvrent le son qu'à ce moment-là. */
   ouvrir() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     try {
       const A = window.AudioContext || window.webkitAudioContext;
       const c = this.ctx = new A();

@@ -67,6 +67,8 @@ const Cine = {
 /* ── petites mathématiques ── */
 const borne = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const mele = (a, b, t) => a + (b - a) * t;
+/** Ôte `x` de la liste, s'il y est encore. */
+const retirer = (L, x) => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); };
 const doux = (a, b, x) => { const t = borne((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const AISANCES = {
   droit: t => t, doux: t => t * t * (3 - 2 * t), plus: t => t * t * t * (t * (6 * t - 15) + 10),

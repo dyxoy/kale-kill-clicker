@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       journal:
-        description: Écrire deux captures dans le journal (en base64)
+        description: Écrire quelques captures dans le journal (en base64)
         type: boolean
         default: false
   push:
@@ -27,6 +27,9 @@ jobs:
       # On joue au programme construit avant de le publier : clics, achats, écrans, plein écran, sauvegarde.
       - run: npm install --no-save playwright-core@1.63.0
       - run: npm run essai -- "dist/win-unpacked/Arham Clicker.exe"
+      # Les trente cinématiques, l'une après l'autre, dans le même programme.
+      - run: npm run projection -- "dist/win-unpacked/Arham Clicker.exe"
+        timeout-minutes: 30
       # Puis on lance l'exe portable lui-même, comme un double-clic.
       - run: ./tests/portable.ps1
         shell: pwsh
@@ -41,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
-          foreach ($nom in '3-bazar', '6-portable') {
+          foreach ($nom in '6-portable', '7-film-1', '7-film-18', '7-film-30') {
             $flux = New-Object System.IO.MemoryStream
             [System.Drawing.Image]::FromFile("$PWD/captures/$nom.png").Save($flux, [System.Drawing.Imaging.ImageFormat]::Jpeg)
             "debut $nom"

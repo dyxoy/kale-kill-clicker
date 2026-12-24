@@ -42,23 +42,27 @@ VUES.recit = {
     outils.innerHTML = '<button class="bouton clair" id="sommaire">Tous les chapitres</button>';
     $('#sommaire').onclick = () => aller('recit');
     const paragraphes = c.texte.trim().split(/\n\s*\n/).map(p => `<p>${typo(p.replace(/\s*\n\s*/g, ' '))}</p>`).join('');
-    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${Cinema.a(i) ? `<img src="${Cinema.affiche(i)}" alt=""><button class="projeter" id="projeter"><i>${LECTURE_SVG}</i><b>${Cinema.vu(i) ? 'Revoir la scène' : 'Voir la scène'}</b><small>${Cinema.duree(i)}, avec le son</small></button>` : scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
+    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${Cinema.a(i) ? `<img src="${Cinema.affiche(i)}" alt=""><button class="projeter" id="projeter"><i>${LECTURE_SVG}</i><b>${Cinema.vu(i) ? 'Revoir la scène' : 'Voir la scène'}</b><small>${Cinema.duree(i)}, avec le son</small></button><button class="enchainer" id="enchainer" hidden>Scène suivante</button>` : scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
       <p class="merci" id="merci"></p><div class="suite">${i ? '<button class="bouton creux" data-aller="-1">Chapitre précédent</button>' : '<span></span>'}${fin ? '' : '<button class="bouton" data-aller="1">Chapitre suivant</button>'}</div></article>`;
     zone.onclick = e => {
       if (e.target.closest('#projeter')) return this.projeter(i);
+      if (e.target.closest('#enchainer')) { aller('recit', i + 1); return this.projeter(i + 1); }
       const b = e.target.closest('[data-aller]'); if (!b) return;
       if (b.dataset.aller === '1') this.finir(i);
       const j = i + +b.dataset.aller;
       if (jeu.soireeOuverte(j)) aller('recit', j);
       else annoncer({ ic: '📖', teinte: 2, titre: 'Yusuf souffle sur son thé', texte: `La suite s’ouvre à ${pluriel(SEUILS_SOIREES[j], 'objet')} au musée. Ou touchez « Tout lire maintenant ».`.replace('« ', '«' + NBSP).replace(' »', NBSP + '»') });
     };
+    this.suite(i);
     this.oeil?.disconnect();
     this.oeil = new IntersectionObserver(([x]) => { if (x.isIntersecting) this.finir(i); }, { root: zone, threshold: 0.6 });
     setTimeout(() => { const m = $('#merci'); if (m) this.oeil.observe(m); }, 1200);
   },
+  /** Une scène vue mène à la suivante, si le chapitre est ouvert. */
+  suite(i) { const b = $('#enchainer'); if (b) b.hidden = !(Cinema.vu(i) && Cinema.a(i + 1) && jeu.soireeOuverte(i + 1)); },
   projeter(i) {
     Cinema.jouer(i, (fini, gain, f) => {
-      const b = $('#projeter b'); if (b && Cinema.vu(i)) ecrire(b, 'Revoir la scène');
+      const b = $('#projeter b'); if (b && Cinema.vu(i)) ecrire(b, 'Revoir la scène'); this.suite(i);
       if (gain) annoncer({ ic: '🗡️', teinte: 4, rarete: 3, titre: pluriel(f.justes, 'geste juste', 'gestes justes'), texte: `${rs(gain)} pour la main sûre.`, temps: 6000 }); else if (fini && f.gestesN) annoncer({ ic: '🎞', teinte: 2, titre: 'Fin de la bobine', texte: 'Touchez quand les deux cercles se rejoignent : le coup est parfait.', temps: 6000 });
       sauvegarder();
     });
@@ -129,6 +133,12 @@ function direOuGarde() {
   ecrire(p, typo(!stockage && !compte ? "Cet appareil refuse d'enregistrer la partie. Copiez le code ci-dessous avant de partir : il la rendra telle quelle."
     : `La partie s'enregistre toute seule ${[stockage && 'sur cet appareil', compte && 'sur votre compte Claude'].filter(Boolean).join(' et ')}. Le code ci-dessous la transporte ailleurs.`));
 }
+async function generique() {
+  try { if (typeof LICENCES_CINE === 'undefined') await Cinema._script('cine/licences.js'); } catch (e) { /* la fiche se passe du texte long */ }
+  ouvrirFiche(`<div class="affiche">${scene('ouverture')}</div><div class="corps"><h3>Générique</h3><p>${typo("Les textes, les personnages, les décors, la mise en scène et les mélodies ont été faits pour ce jeu. Merci à ceux qui ont donné le reste.")}</p>
+    <dl class="generique">${[['Les corps', 'MakeHuman, domaine public'], ['Les gestes', 'De vrais acteurs, captés à l’université Carnegie Mellon : mocap.cs.cmu.edu, financé par NSF EIA-0196217'], ['La 3D', 'three.js'], ['Les bruits', 'ESC-50, VCSL, Sonic Pi, Wyzowl et Freedoom, découpés et superposés'], ['L’orchestre', 'MuseScore General, de S. Christian Collins, d’après Frank Wen'], ['Les lettres', 'Lalezar de Borna Izadpanah, Cairo, Amiri, Noto Nastaliq Urdu et Noto Emoji, licence libre SIL']].map(([t, d]) => `<dt>${t}</dt><dd>${typo(d)}</dd>`).join('')}</dl>
+    ${typeof LICENCES_CINE === 'undefined' ? '' : `<details><summary>Texte des licences</summary><pre>${LICENCES_CINE.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre></details>`}<button class="bouton" id="merci-vu">Fermer</button></div>`, d => { $('#merci-vu', d).onclick = fermerFiche; });
+}
 VUES.plus = {
   titre: 'Plus', ur: 'مزید', court: 'Plus',
   rendre(zone) {
@@ -142,7 +152,7 @@ VUES.plus = {
       <section class="bloc"><h3>Sauvegarde</h3><p id="ou"></p>
         <textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Touchez « Copier ma partie », ou collez ici un code ARHAM1 puis touchez « Charger ce code »."></textarea>
         <div class="ligne"><button class="bouton" id="copier">Copier ma partie</button><button class="bouton clair" id="charger">Charger ce code</button><button class="bouton creux" id="effacer">Tout effacer</button></div></section>
-      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 2. ${entier(NB_OBJETS)} objets, ${entier(NB_SUCCES)} succès, trente chapitres. Arham est une fiction. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie. Police Lalezar de Borna Izadpanah, Cairo, Amiri, Noto Nastaliq Urdu et Noto Emoji, sous licence libre SIL.</p>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
+      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 2. ${entier(NB_OBJETS)} objets, ${entier(NB_SUCCES)} succès, trente chapitres et ${NB_FILMS === 30 ? 'trente' : NB_FILMS} scènes en trois dimensions. Arham est une fiction. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie.</p><div class="ligne"><button class="bouton creux" id="generique">Générique et licences</button></div>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
     zone.onclick = e => {
       const b = e.target.closest('.bascule');
       if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } }
@@ -161,6 +171,7 @@ VUES.plus = {
       let e2; try { e2 = importer(code.value); } catch (x) { return annoncer({ ic: '❓', teinte: 0, titre: 'Code illisible', texte: 'Il doit commencer par ARHAM1 et être complet.' }); }
       confirmer('Charger cette partie ?', `Elle compte ${pluriel(e2.objets.reduce((a, b) => a + b, 0), 'objet')} et ${pluriel(e2.etoiles, 'étoile')}. La partie en cours sera remplacée.`, 'Charger', () => { remplacerPartie(e2); Nuage.envoyer(); });
     };
+    $('#generique').onclick = generique;
     $('#effacer').onclick = () => confirmer('Tout effacer ?', 'Roupies, objets, succès, héritage : tout disparaît, sans retour possible.', 'Tout effacer', () => { remplacerPartie(nouvelEtat()); Nuage.envoyer(); aller('watan'); accueillir(); });
   },
   vif() {

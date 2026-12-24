@@ -4,23 +4,7 @@
      npm install --no-save playwright-core
      node tests/fenetre.js                                  → la version des sources
      node tests/fenetre.js "dist/win-unpacked/Arham Clicker.exe"  → le programme construit */
-const fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
-let _electron; try { ({ _electron } = require('playwright-core')); } catch { ({ _electron } = require('playwright')); }
-
-const RACINE = path.join(__dirname, '..'), exe = process.argv[2] && path.resolve(process.argv[2]);
-const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'arham-')), captures = path.join(RACINE, 'captures');
-fs.mkdirSync(captures, { recursive: true });
-
-async function lancer() {
-  const args = [...(exe ? [] : [RACINE]), '--user-data-dir=' + dossier, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])];
-  const app = await _electron.launch({ args, executablePath: exe || require('electron'), timeout: 60000 });
-  const page = await app.firstWindow(), erreurs = [];
-  page.on('pageerror', e => erreurs.push(e.message)); page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
-  await page.waitForFunction(() => typeof jeu !== 'undefined' && jeu && document.querySelector('#vue').children.length > 0);
-  await page.waitForTimeout(900);
-  return { app, page, erreurs };
-}
-const photo = (page, nom) => page.screenshot({ path: path.join(captures, nom + '.png') });
+const fs = require('fs'), assert = require('assert'), { lancer, photo, dossier } = require('./programme');
 
 (async () => {
   let { app, page, erreurs } = await lancer();
