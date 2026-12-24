@@ -1,0 +1,11 @@
+three.js r188, réduit à ce que les cinématiques utilisent.
+  npm i three@0.188.0 esbuild ; npx esbuild entree.js --bundle --minify --format=iife --global-name=THREE --outfile=three.js ; ajouter la ligne de licence en tête.
+entree.js :
+export { WebGLRenderer, Scene, Group, Object3D, PerspectiveCamera, OrthographicCamera, Mesh, SkinnedMesh, InstancedMesh, Points, LineSegments, Bone, Skeleton,
+  BufferGeometry, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute, Float32BufferAttribute, DynamicDrawUsage,
+  PlaneGeometry, SphereGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, TorusGeometry, LatheGeometry, IcosahedronGeometry, CircleGeometry, RingGeometry, TubeGeometry, ExtrudeGeometry, Shape, CatmullRomCurve3,
+  MeshStandardMaterial, MeshBasicMaterial, MeshLambertMaterial, ShaderMaterial, RawShaderMaterial, PointsMaterial, MeshDepthMaterial, LineBasicMaterial,
+  DirectionalLight, HemisphereLight, AmbientLight, PointLight, SpotLight, Fog, FogExp2, Color, Vector2, Vector3, Vector4, Matrix3, Matrix4, Quaternion, Euler, Box3, Sphere, Frustum, Ray, Plane, MathUtils,
+  Texture, DataTexture, DataArrayTexture, CanvasTexture, WebGLRenderTarget, DepthTexture, UniformsUtils, UniformsLib, ShaderChunk, ShaderLib,
+  AdditiveBlending, NormalBlending, MultiplyBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, ZeroFactor, DoubleSide, BackSide, FrontSide, RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping, LinearFilter, NearestFilter, LinearMipmapLinearFilter,
+  HalfFloatType, FloatType, UnsignedByteType, UnsignedShortType, RGBAFormat, RGFormat, RedFormat, DepthFormat, SRGBColorSpace, LinearSRGBColorSpace, NoColorSpace, NoToneMapping, ACESFilmicToneMapping, PCFShadowMap, PCFSoftShadowMap, VSMShadowMap, BasicShadowMap, RGBADepthPacking, REVISION } from 'three';

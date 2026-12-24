@@ -4,7 +4,7 @@ D = {}; B, P_, M, T_, C_ = BOIS, PIERRE, METAL, TISSU, CUIR; BRIQUE, ENDUIT, LUM
 def decor(f): D[f.__name__.replace('_', '-')] = f; return f
 def pave(x, y, z, l, h, p, couleur='#8a7a60', g=BOIS, a=0, pe=0, ro=0):
     """Pavé à arêtes vives, centré en (x, y, z)."""
-    v = np.array([[sx * l / 2, sy * h / 2, sz * p / 2] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float); f = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]; o = Forme(v, f, couleur=couleur, genre=g).franc()
+    v = np.array([[sx * l / 2, sy * h / 2, sz * p / 2] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float); f = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]; o = Forme(v, f, couleur=couleur, genre=g, fil=np.eye(3)[int(np.argmax([l, h, p]))]).franc()
     if ro: o.tourne('z', ro)
     if pe: o.tourne('x', pe)
     if a: o.tourne('y', a)
@@ -37,26 +37,26 @@ def feuillage(amas, n, t, couleur, graine=0, plat=.55):
             F.append([o, o + 1, o + 2, o + 3]); q = (.55 + .55 * np.clip((d[1] + 1) / 2, 0, 1)) * (.85 + .3 * h.rand()); C += [k0 * q * [1 + .12 * (h.rand() - .5), 1, 1]] * 4
     f = Forme(V, F, genre=FEUILLU); f.c = np.array(C); f.uv = np.array(U); return f
 def avec(f, *autres):
-    n = sum(len(o.v) for o in autres); u = unir(*autres, f); u.uv = np.concatenate([np.full((n, 2), .5), f.uv]); return u
+    n = sum(len(o.v) for o in autres); u = unir(*autres, f); u.uv = np.concatenate([coder_fil(o.fil) for o in autres] + [f.uv]); return u
 
 def feuillu(H, R, graine, racines=0, cartes=230, couleur='#3f5a24', tronc=.30, t=1.0, bois='#5b4a3a', branches=8):
     h = np.random.RandomState(graine); L, A = [], []; tete = H * .40
-    for k in range(5 if racines else 3): a = k * 2.1 + h.rand(); r = tronc * (.45 if k else .8); L.append(tube([(cos(a) * r * 1.5, -.25, sin(a) * r * 1.5), (cos(a) * r * .8, H * .10, sin(a) * r * .8), (cos(a + .6) * r * .5, tete * .6, sin(a + .6) * r * .5), (cos(a + 1.) * r * .7, tete, sin(a + 1.) * r * .7)], [tronc * .85, tronc * .62, tronc * .52, tronc * .42], 9, couleur=bois, genre=B))
+    for k in range(5 if racines else 3): a = k * 2.1 + h.rand(); r = tronc * (.45 if k else .8); L.append(tube([(cos(a) * r * 1.5, -.25, sin(a) * r * 1.5), (cos(a) * r * .8, H * .10, sin(a) * r * .8), (cos(a + .6) * r * .5, tete * .6, sin(a + .6) * r * .5), (cos(a + 1.) * r * .7, tete, sin(a + 1.) * r * .7)], [tronc * .85, tronc * .62, tronc * .52, tronc * .42], 9, couleur=bois, genre=ECORCE))
     for k in range(branches):
-        a = k / branches * 2 * pi + h.rand() * .5; l = R * (.62 + .34 * h.rand()); m = H * (.62 + .22 * h.rand()); e = np.array([cos(a) * l, m, sin(a) * l]); c = [np.array([0, tete * .8, 0]), np.array([cos(a) * l * .35, tete * 1.05 + (m - tete) * .3, sin(a) * l * .35]), np.array([cos(a + .15) * l * .7, tete + (m - tete) * .75, sin(a + .15) * l * .7]), e]; L.append(tube(c, [tronc * .42, tronc * .30, tronc * .18, tronc * .07], 7, couleur=bois, genre=B)); A += [(*(e + [0, .15, 0]), R * .34), (*(c[2] + [0, H * .10, 0]), R * .34)]
-        for j in range(racines): u = .45 + .5 * h.rand(); q = c[1] * (1 - u) + e * u; q = q + h.randn(3) * [.35, 0, .35]; s = h.randn(3) * .12; L.append(tube([q, q * [1, .55, 1] + s, [q[0] + s[2], -.1 if h.rand() < .55 else q[1] * .35, q[2] + s[0]]], [.05, .032, .045 + .05 * h.rand()], 5, couleur='#6b5a46', genre=B))
+        a = k / branches * 2 * pi + h.rand() * .5; l = R * (.62 + .34 * h.rand()); m = H * (.62 + .22 * h.rand()); e = np.array([cos(a) * l, m, sin(a) * l]); c = [np.array([0, tete * .8, 0]), np.array([cos(a) * l * .35, tete * 1.05 + (m - tete) * .3, sin(a) * l * .35]), np.array([cos(a + .15) * l * .7, tete + (m - tete) * .75, sin(a + .15) * l * .7]), e]; L.append(tube(c, [tronc * .42, tronc * .30, tronc * .18, tronc * .07], 7, couleur=bois, genre=ECORCE)); A += [(*(e + [0, .15, 0]), R * .34), (*(c[2] + [0, H * .10, 0]), R * .34)]
+        for j in range(racines): u = .45 + .5 * h.rand(); q = c[1] * (1 - u) + e * u; q = q + h.randn(3) * [.35, 0, .35]; s = h.randn(3) * .12; L.append(tube([q, q * [1, .55, 1] + s, [q[0] + s[2], -.1 if h.rand() < .55 else q[1] * .35, q[2] + s[0]]], [.05, .032, .045 + .05 * h.rand()], 5, couleur='#6b5a46', genre=ECORCE))
     A += [(0, H * .84, 0, R * .42)]; tr = unir(L).salit(.4, 5).tremble(.02, 7); return avec(feuillage(A, cartes, t, couleur, graine), tr)
 @decor
-def banian(): return feuillu(10.5, 9.5, 4, racines=4, cartes=430, couleur='#3d5524', tronc=.62, t=1.75, branches=11)
+def banian(): return feuillu(10.5, 9.5, 4, racines=4, cartes=560, couleur='#3d5524', tronc=.62, t=1.55, branches=11)
 @decor
-def arbre1(): return feuillu(7.2, 3.4, 9, cartes=190, couleur='#4a6428', t=1.10)
+def arbre1(): return feuillu(7.2, 3.4, 9, cartes=300, couleur='#4a6428', t=.98)
 @decor
-def arbre2(): return feuillu(5.4, 2.6, 21, cartes=150, couleur='#5a6b2c', tronc=.2, t=.95)
+def arbre2(): return feuillu(5.4, 2.6, 21, cartes=230, couleur='#5a6b2c', tronc=.2, t=.84)
 @decor
 def buisson(): return avec(feuillage([(0, .45, 0, .62), (.5, .35, .1, .45), (-.45, .32, -.12, .5)], 90, .34, '#55622c', 6), tube([(0, -.1, 0), (.1, .5, 0)], .03, 5, couleur='#5b4a3a'))
 @decor
 def palmier():
-    h = np.random.RandomState(3); H = 8.6; ch = [(0, -.3, 0), (.12, 2.2, .05), (.34, 4.6, .10), (.62, 6.9, .12), (.80, H, .12)]; L = [tube(ch, [.27, .19, .165, .155, .15], 9, couleur='#7a6248', genre=B)] + [tour([(.18, 0), (.205, .05), (.17, .12)], 9, couleur='#6a5440', genre=B).va(np.interp(y, [p[1] for p in ch], [p[0] for p in ch]), y, np.interp(y, [p[1] for p in ch], [p[2] for p in ch])) for y in np.arange(.5, H - .1, .34)]; V, F, U, C = [], [], [], []; c = np.array(ch[-1]) + [0, .1, 0]
+    h = np.random.RandomState(3); H = 8.6; ch = [(0, -.3, 0), (.12, 2.2, .05), (.34, 4.6, .10), (.62, 6.9, .12), (.80, H, .12)]; L = [tube(ch, [.27, .19, .165, .155, .15], 9, couleur='#7a6248', genre=ECORCE)] + [tour([(.18, 0), (.205, .05), (.17, .12)], 9, couleur='#6a5440', genre=ECORCE).va(np.interp(y, [p[1] for p in ch], [p[0] for p in ch]), y, np.interp(y, [p[1] for p in ch], [p[2] for p in ch])) for y in np.arange(.5, H - .1, .34)]; V, F, U, C = [], [], [], []; c = np.array(ch[-1]) + [0, .1, 0]
     for k in range(22):
         a = k * 2.399; lev = 1.05 - 1.55 * (k / 22) ** .8; d = np.array([cos(a), 0, sin(a)]); w = np.array([-sin(a), 0, cos(a)]); l = 3.1 + .5 * h.rand(); o = len(V)
         for s in range(8):
@@ -121,8 +121,8 @@ def porte_ville():
 @decor
 def mosquee():
     """Trois dômes blancs, quatre minarets de grès : la silhouette de Lahore, pour le fond."""
-    G, W = '#a8513c', '#e6dfd0'; F = [paroi(46, 11, 6, (8, 9, 5, 0), G, P_).va(0, 0, 0), pave(0, 7.5, 1, 14, 15, 7, G, P_), plaque(ogive(8.5, 12, 6.5), .5, 'z', couleur='#7a3a2c', genre=P_).va(0, 0, 4.6), pave(0, 11.3, 0, 47, .7, 7, W, P_)]
-    dome = lambda r, x, y: tour([(r * .96, 0), (r * 1.0, r * .18), (r * 1.12, r * .55), (r * 1.06, r * .95), (r * .74, r * 1.42), (r * .34, r * 1.76), (r * .10, r * 2.0), (r * .05, r * 2.3), (0, r * 2.5)], 20, couleur=W, genre=P_).va(x, y, -4); F += [dome(5.4, 0, 14), dome(4.1, -14, 11), dome(4.1, 14, 11)]
+    G, W = '#a8513c', '#e6dfd0'; F = [paroi(46, 11, 6, (8, 9, 5, 0), G, P_).va(0, 0, 0), pave(0, 7.5, 1, 14, 15, 7, G, P_), plaque(ogive(8.5, 12, 6.5), .5, 'z', couleur='#7a3a2c', genre=P_).va(0, 0, 4.6), pave(0, 11.3, 0, 47, .7, 7, W, MARBRE)]
+    dome = lambda r, x, y: tour([(r * .96, 0), (r * 1.0, r * .18), (r * 1.12, r * .55), (r * 1.06, r * .95), (r * .74, r * 1.42), (r * .34, r * 1.76), (r * .10, r * 2.0), (r * .05, r * 2.3), (0, r * 2.5)], 36, couleur=W, genre=MARBRE).va(x, y, -4); F += [dome(5.4, 0, 14), dome(4.1, -14, 11), dome(4.1, 14, 11)]
     for x in (-27, 27): F.append(tour([(2.1, 0), (1.9, 10), (2.3, 10.2), (1.8, 10.8), (1.6, 21), (2.2, 21.3), (1.5, 22), (1.35, 30), (2.0, 30.4), (1.2, 31), (1.1, 34), (1.5, 35.2), (1.1, 36.8), (.2, 38.6), (0, 40)], 10, couleur=G, genre=P_).va(x, 0, 0))
     return unir(F)
 @decor

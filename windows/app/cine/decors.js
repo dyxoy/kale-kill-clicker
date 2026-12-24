@@ -5,83 +5,114 @@ const bruit2 = (() => { const t = new Float32Array(65536), h = des(1948); for (l
   return (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), k = (a, b) => t[((a & 255) << 8) | (b & 255)]; return mele(mele(k(i, j), k(i + 1, j), u), mele(k(i, j + 1), k(i + 1, j + 1), u), v); }; })();
 const relief = (x, y, o = 4) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * bruit2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s; };
 
-/** Matière de décor : pierre, bois, feuillage, neige posée sur ce qui regarde le ciel. `feuille` découpe les aiguilles. */
-function matiereDecor(U, { neige = 1, instance = false, rugosite = .92 } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: rugosite, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
+/** Matière de décor : pierre, bois, brique, feuillage, neige posée sur ce qui regarde le ciel. Le genre écrit sur chaque point choisit la photo.
+    `roche` : la photo des pierres (un rocher n'est pas un mur). Le bois lit le sens de son fil dans `uv`. */
+function matiereDecor(U, { neige = 1, instance = false, rugosite = .92, roche = 'pierre', tailleRoche = null } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: rugosite, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true }), leger = Cine.leger; Object.assign(m.userData, { decor: true, roche, neige });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { uManteau: { value: neige } }); m.userData.s = s;
+    Object.assign(s.uniforms, U, { uManteau: { value: neige }, uRoche: { value: new THREE.Vector2(Textures.NOMS.indexOf(roche), tailleRoche || (roche === 'falaise' ? 2.6 : 2.2)) } }); m.userData.s = s;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; varying float vAlea; uniform float uTemps; uniform vec3 uVent;`)
+attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vPm, vNr; varying vec2 vTete; varying float vAlea; uniform float uTemps; uniform vec3 uVent;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vTeinte = teinte; vGenre = genre; vRepos = position; vTete = uv; vAlea = 0.; float instX = 0.;
+vTeinte = teinte; vGenre = genre; vRepos = position; vTete = uv; vAlea = 0.; float instX = 0.; mat3 mE = mat3(modelMatrix);
 #ifdef USE_INSTANCING
-instX = (instanceMatrix[3].x * uVent.x + instanceMatrix[3].z * uVent.z) * -1.2;
+instX = (instanceMatrix[3].x * uVent.x + instanceMatrix[3].z * uVent.z) * -1.2; mE = mE * mat3(instanceMatrix);
 vAlea = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
 #endif
+{ vec3 ec = vec3(length(mE[0]), length(mE[1]), length(mE[2])); vPm = position * ec; vNr = normal / ec; }
 { float so = genre.y / 255.; float h = max(position.y, 0.); if (genre.x > 7.5 && genre.x < 8.5 || genre.x > 13.5 && genre.x < 14.5 || so > .01 && genre.x < 12.5) { float t = uTemps * 1.1 + vAlea * 31.; transformed.xz += uVent.xz * (.0045 * h * (sin(t) + .4 * sin(t * 2.7 + h)) + so * .05 * sin(uTemps * 6. + position.x * 3. + position.y * 4. + vAlea * 9.)); } if (genre.x > 14.5 && genre.x < 15.5) transformed.xz += uVent.xz * uv.y * uv.y * (.22 + .16 * sin(uTemps * 2.3 + vAlea * 40. + instX) + .06 * sin(uTemps * 5.7 + vAlea * 90.)); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige, uVitres; ${GLSL_BRUIT}\nfloat pres2(float x) { return 1. - smoothstep(.2, .7, fwidth(x)); }`)
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vPm, vNr; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige, uVitres; uniform vec2 uRoche; uniform highp sampler2DArray uFeuC, uFeuN; ${GLSL_BRUIT}${GLSL_TEXTURES}`)
       .replace('#include <map_fragment>', `
-float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, verre = abs(ge - 5.) < .5, brique = abs(ge - 11.) < .5, enduit = abs(ge - 12.) < .5, lumiere = abs(ge - 13.) < .5, feuillu = abs(ge - 14.) < .5, herbes = abs(ge - 15.) < .5, etoffe = ge > .5 && ge < 1.5 || ge > 5.5 && ge < 6.5;
-
-if (feuille) { float b = abs(vTete.x * 2. - 1.), cote = floor(vTete.x * 2.), y1 = vTete.y * 15. - b * 3.4 + cote * .5, k = floor(y1), n = hache2(vec2(k, cote + floor(vAlea * 17.))), f1 = abs(fract(y1) - .5) * 2., lon = (.62 + .38 * n) * (1. - .75 * smoothstep(.72, 1., vTete.y));
-  float y2 = b * 26. + f1 * 5., f2 = abs(fract(y2) - .5) * 2., n2 = hache2(vec2(floor(y2), k + cote * 40.)); float la = (1. - b / lon) * 1.25 + .05, d = f1 - la * (.62 + .38 * n2) + f2 * .22; float loin = smoothstep(.02, .10, fwidth(vTete.y) + fwidth(vTete.x)); d = mix(d, b - lon * .9 + (n2 - .5) * .3, loin);
-  float bo = max(fwidth(d), .02); diffuseColor.a = smoothstep(bo, -bo, d); if (diffuseColor.a < .04) discard; teint *= .62 + .55 * (1. - f1) + .35 * n2 + .3 * (vAlea - .5); }
-float pres = 1. - smoothstep(.004, .03, fwidth(vRepos.x) + fwidth(vRepos.y) + fwidth(vRepos.z)), gros = bruit3(vRepos * 6. + vAlea * 40.), fin = bruit3(vRepos * 38.), rel = 0.;
-if (feuillu) { vec2 g = vTete * 5.; float al = 0.; vec3 tf = teint; for (int k = 0; k < 2; k++) { vec2 c = floor(g + float(k) * .5), q = fract(g + float(k) * .5) - .5; float r1 = hache2(c + floor(vAlea * 31.) + float(k) * 7.), r2 = hache2(c * 1.7 + 3. + float(k)); float an = r1 * 6.283, cs = cos(an), sn = sin(an); q = mat2(cs, sn, -sn, cs) * (q + (vec2(r2, r1) - .5) * .35); float d = length(q * vec2(1.9, 1.)) - .40 * (.7 + .3 * r2); float bo = max(fwidth(d), .02), m = smoothstep(bo, -bo, d) * step(length(vTete - .5), .52); if (m > al) { al = m; tf = teint * (.62 + .75 * r2) * (1. - .25 * smoothstep(.06, 0., abs(q.x))); } } float loin = smoothstep(.05, .20, fwidth(g.x) + fwidth(g.y)); al = mix(al, smoothstep(.52, .30, length(vTete - .5) + (hache2(floor(vTete * 9.) + vAlea * 9.) - .5) * .22), loin); diffuseColor.a = al; if (al < .04) discard; teint = tf; }
-if (herbes) { bool grain = vGenre.y > 100.; float x = vTete.x * (grain ? 17. : 9.), k = floor(x), r = hache2(vec2(k, floor(vAlea * 41.))), y = vTete.y / (.62 + .38 * r), px = abs(fract(x) - .5 - (r - .5) * (grain ? .62 * y : .5) * y) * 2., epi = 0., la;
-  if (grain) { float e = clamp((y - .66) / .24, 0., 1.); epi = step(.66, y) * step(y, .90); la = max(.13 * step(y, .70), .54 * sqrt(max(sin(e * 3.05), 0.)) * (.74 + .52 * abs(fract(y * 34.) - .5)) * epi); la = max(la, .16 * step(.74, y) * (1. - y) * 5. * step(.35, abs(fract(px * 2.2 - y * 6.) - .5) * 2.)); } else la = .34 * pow(max(1. - y, 0.), .7);
-  float bo = max(fwidth(px), .05), al = smoothstep(bo, -bo, px - la) * step(y, 1.); al = mix(al, .55 * step(y, .95), smoothstep(.5, 1.6, fwidth(x))); diffuseColor.a = al; if (al < .04) discard; teint *= (.45 + .7 * y) * (.75 + .5 * r) * mix(vec3(1.), vec3(1.16, 1.02, .80) * (.72 + .5 * abs(fract(y * 34.) - .5) * 2.), epi * pres2(x)); }
-if (brique) { vec3 no = abs(normalize(cross(dFdx(vRepos), dFdy(vRepos)))); vec2 q = no.y > .7 ? vRepos.xz : no.x > no.z ? vRepos.zy : vRepos.xy; q *= vec2(4.2, 12.5); float ra = floor(q.y); q.x += .5 * mod(ra, 2.); vec2 c = floor(q), d = abs(fract(q) - .5); float j = max(smoothstep(.455, .485, d.x), smoothstep(.40, .46, d.y)), pr = 1. - smoothstep(.25, .9, fwidth(q.y)); float n = hache2(c); teint *= mix(1., .62 + .62 * n, pr); teint = mix(teint, vec3(.42, .37, .30) * .55, j * pr * .85); teint *= .78 + .36 * gros; rel = ((1. - j) * .010 + fin * .004) * pres; }
-if (enduit) { float t = bruit3(vRepos * vec3(2.2, .8, 2.2) + 5.); teint *= .74 + .30 * t + .16 * fin * pres; teint = mix(teint, vec3(.40, .27, .17) * .5, smoothstep(.62, .82, bruit3(vRepos * 1.3 + 9.)) * .55); rel = (gros * .010 + fin * .004) * pres; }
-if (etoffe) { teint *= .86 + .18 * gros + .10 * fin * pres; rel = bruit3(vRepos * vec3(18., 5., 18.)) * .004 * pres; }
-else if (brique || enduit || feuillu || herbes || lumiere) { } else if (bois) { float f = bruit3(vRepos * vec3(70., 6., 70.)); vec3 nr = cross(dFdx(vRepos), dFdy(vRepos)); if (abs(vRepos.y) > .3 && abs(nr.y) > .93 * length(nr)) { float z = vRepos.z / .185, k = floor(z), u = fract(z), w = fwidth(z), fil = 1. - smoothstep(.012, .03 + w, min(u, 1. - u)), al = hache2(vec2(k, 7.)); vec3 q = vec3(vRepos.x * 3.2 + al * 40., k, vRepos.z * 52. + 1.4 * sin(vRepos.x * 2.3 + al * 6.)); f = mix(.5, bruit3(q) * .65 + bruit3(q * vec3(5., 1., 2.6)) * .35, pres2(vRepos.z * 40.)); teint *= (.84 + .30 * al) * (1. - .55 * fil * (1. - smoothstep(.25, .8, w))); } teint *= .62 + .7 * f; rel = f * .006 * pres; } else if (!feuille && !metal && !verre && !lumiere) { teint *= .74 + .34 * gros + .22 * fin * pres; rel = (gros * .020 + fin * .006) * pres; }
-if (metal) teint *= .85 + .3 * gros;
+float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, peint = abs(ge - 21.) < .5, verre = abs(ge - 5.) < .5, brique = abs(ge - 11.) < .5, enduit = abs(ge - 12.) < .5, lumiere = abs(ge - 13.) < .5, feuillu = abs(ge - 14.) < .5, herbes = abs(ge - 15.) < .5, etoffe = ge > .5 && ge < 1.5 || ge > 5.5 && ge < 6.5, cuirD = ge > 1.5 && ge < 2.5, marbre = abs(ge - 17.) < .5, platre = abs(ge - 22.) < .5;
+vec3 nR = normalize(vNr), aM = vPm + vAlea * vec3(7.3, 3.1, 5.7), pG = vPm; float gros = bruit3(vRepos * 1.7 + vAlea * 40.), rug = roughness, rouille = 0.; Mat M = Mat(vec3(1.), .5, vec3(0.));
+if (feuille || feuillu || herbes) {
+  bool grain = herbes && vGenre.y > 100.; float co = feuille ? 0. : feuillu ? 1. : grain ? 3. : 2.; vec2 q = vTete; if (feuillu) { float an = floor(fract(vAlea * 7.) * 4.) * 1.5708; q -= .5; q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q + .5; } else if (vAlea > .5) q.x = 1. - q.x; vec2 qi = vec2(q.x, 1. - q.y), dx = dFdx(qi), dy = dFdy(qi);
+  vec4 F = textureGrad(uFeuC, vec3(qi, co), dx, dy), R = textureGrad(uFeuN, vec3(qi, co), dx, dy); float lod = .5 * log2(max(dot(dx, dx), dot(dy, dy)) * 1048576. + 1e-6), al = F.a * (1. + max(0., lod - 1.) * .22); al = (al - .42) / max(fwidth(al), .02) + .5; diffuseColor.a = clamp(al, 0., 1.); if (al < .04) discard;
+  teint *= F.rgb * 2.2 * (.86 + .5 * (vAlea - .5)) * (feuillu ? .8 + .4 * hache2(floor(vec2(gros * 9., vAlea * 31.))) : 1.); if (herbes) teint *= .55 + .55 * vTete.y; M.g = vec3(pentes(R.rgb).xy * .7, 0.); M.h = R.b; pG = vec3(qi * (feuille ? 1.4 : .9), 0.);
+} else if (!verre && !lumiere) {
+  int mt = int(uRoche.x + .5); float ta = uRoche.y; vec3 P = aM, N = nR;
+  if (brique) { mt = M_BRIQUE; ta = 1.2; P = vPm; } else if (enduit || platre) { mt = M_TORCHIS; ta = platre ? 3.4 : 2.; } else if (etoffe || cuirD) { mt = M_BACHE; ta = .6; } else if (metal || peint) { mt = M_TOLE; ta = peint ? 2.2 : 1.1; } else if (blanc) { mt = M_NEIGE; ta = 2.; } else if (ge > 15.5) { mt = ge < 16.5 ? M_ECORCE : ge < 17.5 ? M_MARBRE : ge < 18.5 ? M_TERRE : ge < 19.5 ? M_FALAISE : M_GRAVIER; ta = ge < 16.5 ? .9 : ge < 17.5 ? 1.5 : ge < 18.5 ? 1.5 : ge < 19.5 ? 2.6 : 1.; }
+  if (bois) { mt = M_BOIS; ta = .9; vec2 e = vTete * 2. - 1.; vec3 fil = normalize(vec3(e, max(1. - abs(e.x) - abs(e.y), 0.)) + 1e-5), e1 = normalize(cross(fil, abs(fil.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), e2 = cross(e1, fil); float pl = hache2(floor(vec2(dot(vTeinte.rgb, vec3(151., 211., 97.)), vAlea * 17.))); P = vec3(dot(aM, e1) + pl * 3., dot(aM, fil) + pl * 5., dot(aM, e2)); N = vec3(dot(nR, e1), dot(nR, fil), dot(nR, e2)); M = tirer3(mt, P, N, ta); M.g = e1 * M.g.x + fil * M.g.y + e2 * M.g.z; }
+  else M = tirer3(mt, P, N, ta);
+  float force = platre ? .30 : brique ? .9 : bois ? .55 : marbre ? .06 : metal ? .5 : peint ? .35 : etoffe ? .8 : 1.; M.g *= force;
+  if (peint) { float ro = smoothstep(.20, .60, M.c.r - M.c.b) * smoothstep(.42, .70, gros); teint = mix(teint * (.80 + .20 * M.c) * (.88 + .24 * gros), vec3(.13, .050, .022), ro * .7); } else if (metal) { rouille = smoothstep(.10, .45, M.c.r - M.c.b); teint = mix(teint * (.75 + .25 * M.c), vec3(.16, .060, .026) * (.7 + .6 * M.h), rouille * .85); } else teint *= mix(vec3(1.), M.c, brique ? .92 : bois ? .85 : etoffe ? .8 : marbre ? .10 : platre ? .30 : 1.) * (marbre ? 1. : platre ? .92 + .16 * gros : .80 + .40 * gros);
+  if (enduit) { float t = bruit3(vPm * vec3(.9, .35, .9) + 5.); teint = mix(teint, vec3(.20, .135, .085), smoothstep(.60, .85, bruit3(vPm * .55 + 9.) + (.5 - M.h) * .35) * .55) * (.82 + .30 * t); }
+  ao *= mix(.62, 1., smoothstep(.12, .55, M.h)); rug = metal ? mix(.40 + .2 * gros, .9, rouille) : bois ? .74 - .12 * M.h : brique ? .90 : marbre ? .28 : peint ? .52 + .25 * gros : rug;
+} else M.h = .5;
 diffuseColor.rgb = teint;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = metal ? .42 + .2 * gros : verre ? .06 : roughness;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal ? .85 : 0.;')
-      .replace('#include <normal_fragment_maps>', `vec3 nM = inverseTransformDirection(normal, viewMatrix); if (rel > 0. && !blanc) normal = bosse(-vViewPosition, normal, rel); float haut = nM.y; if (feuille) haut = abs(haut);
-if ((uManteau > 0. || blanc) && !lumiere) { float ne = blanc ? 1. : smoothstep(1.02 - uManteau * .62, 1.22 - uManteau * .62, haut + (gros - .5) * .45 + (fin - .5) * .25); if (feuille) { float b = abs(vTete.x * 2. - 1.), f1 = abs(fract(vTete.y * 15. - b * 3.4 + floor(vTete.x * 2.) * .5) - .5) * 2.; ne *= smoothstep(.98, .45, f1 + b * .35 + (fin - .5) * .5) * .94; } diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .96), ne); ao = mix(ao, 1., ne * .35); }`)
-      .replace('#include <aomap_fragment>', `{ vec3 V = normalize(vViewPosition); float F = pow(1. - saturate(dot(normal, V)), 5.); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= .4 + .6 * ao; if (metal) reflectedLight.indirectSpecular += mix(uSol, uCiel, smoothstep(-.3, .6, inverseTransformDirection(reflect(-V, normal), viewMatrix).y)) * diffuseColor.rgb * 2. * ao; if (feuillu || herbes) { float tr = pow(saturate(dot(-V, directionalLights[0].direction)), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (.10 + .35 * tr) * ao; } if (lumiere) { totalEmissiveRadiance += mix(vec3(.004, .006, .010), teint * 3.2 * (.6 + .4 * hache2(floor(vRepos.xy * .7) + vAlea)), uVitres); reflectedLight.directDiffuse *= 0.; reflectedLight.indirectDiffuse *= 0.; } }`);
+      .replace('#include <color_fragment>', `#ifdef USE_INSTANCING_COLOR
+diffuseColor.rgb *= vColor.rgb;
+#endif`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = verre ? .06 : rug;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal ? .85 * (1. - rouille) : 0.;')
+      .replace('#include <normal_fragment_maps>', `vec3 nM = inverseTransformDirection(normal, viewMatrix); float haut = nM.y; if (feuille) haut = abs(haut);
+if (uManteau > 0. && !blanc && !lumiere) { float ne = smoothstep(1.02 - uManteau * .62, 1.24 - uManteau * .62, haut + (gros - .5) * .40 + (.5 - M.h) * (feuille ? -.9 : .42)); if (feuille) ne = smoothstep(.50, .84, M.h * .85 + (gros - .5) * .8 + (vAlea - .5) * .2) * smoothstep(.15, .55, haut) * uManteau * .92;
+  if (ne > .004) { if (!feuille && !feuillu && !herbes) { Mat S = tirer3(M_NEIGE, aM, vec3(0., 1., 0.), 1.7); M.g = mix(M.g, S.g, ne); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .96) * mix(vec3(1.), S.c, .7), ne); } else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .96), ne); ao = mix(ao, 1., ne * .35); roughnessFactor = mix(roughnessFactor, .9, ne); metalnessFactor *= 1. - ne; } }
+if (!verre && !lumiere) normal = bosseG(-vViewPosition, normal, M.g, pG);`)
+      .replace('#include <aomap_fragment>', `{ vec3 V = normalize(vViewPosition); float F = pow(1. - saturate(dot(normal, V)), 5.); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= .4 + .6 * ao; if (metal || verre || roughnessFactor < .3) reflectedLight.indirectSpecular += mix(uSol, uCiel, smoothstep(-.3, .6, inverseTransformDirection(reflect(-V, normal), viewMatrix).y)) * (metal ? diffuseColor.rgb * 2. * (1. - rouille) : vec3(.05 + .9 * F)) * ao; if (feuillu || herbes || feuille) { float tr = pow(saturate(dot(-V, directionalLights[0].direction)), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (.08 + .35 * tr) * (feuille ? .5 : 1.) * ao; } if (lumiere) { totalEmissiveRadiance += mix(vec3(.004, .006, .010), teint * 3.2 * (.6 + .4 * hache2(floor(vRepos.xy * .7) + vAlea)), uVitres); reflectedLight.directDiffuse *= 0.; reflectedLight.indirectDiffuse *= 0.; } }`);
   };
-  m.customProgramCacheKey = () => 'decor'; return m;
+  m.customProgramCacheKey = () => 'decor' + (leger ? 'l' : ''); return m;
 }
 
-/** Neige au sol : creux du vent, paillettes sous la lune, terre qui perce si on veut. */
-function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null, grave = null } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), u = m.userData.u = { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) }, uBlanc: { value: new THREE.Vector3(0, 0, 0) }, uGrave: { value: new THREE.Vector2(...(grave || [-999, -998])) } };
+/** Le sens du fil du bois, rangé dans deux nombres : voir `matiereDecor`. */
+function coderFil(d) { const n = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z), s = d.z < 0 ? -1 : 1; return [d.x * s / n * .5 + .5, d.y * s / n * .5 + .5]; }
+
+/** Le sol : terre, herbe, galets, roche sur les pentes, neige qui se loge d'abord dans les creux. */
+function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null, grave = null, litiere = 0 } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), leger = Cine.leger, u = m.userData.u = { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) }, uBlanc: { value: new THREE.Vector3(0, 0, 0) }, uGrave: { value: new THREE.Vector2(...(grave || [-999, -998])) }, uLitiere: { value: litiere } };
+  m.userData.couches = () => ['falaise', 'neige', 'terre', ...(u.uManteau.value < .99 ? ['herbe'] : []), ...(grave ? ['gravier'] : []), ...(litiere ? ['feuilles'] : [])];
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, u); m.userData.s = s;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM, vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vNm = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vM, vNm; uniform float uManteau, uTemps; uniform vec3 uTerre, uHerbe; uniform vec4 uChemin; uniform vec3 uBlanc; uniform vec2 uGrave; ${GLSL_BRUIT}`)
-      .replace('#include <map_fragment>', `float d = length(vViewPosition), pres = 1. - smoothstep(6., 26., d), g1 = bruit3(vM * vec3(.9, .9, 2.6)), g2 = bruit3(vM * vec3(4., 4., 9.)), g3 = bruit3(vM * 23.), em0 = max(length(dFdx(vM)), length(dFdy(vM))); g1 = mix(.5, g1, 1. - smoothstep(.45, 1.3, em0)); g2 = mix(.5, g2, 1. - smoothstep(.09, .28, em0)); g3 = mix(.5, g3, 1. - smoothstep(.014, .05, em0));
-vec3 sale = mix(uTerre, uHerbe, smoothstep(.35, .7, bruit3(vM * .35 + 7.))) * (.55 + .5 * g2 + .35 * g3); if (uChemin.w > 0.) { float c = abs(vM.x * uChemin.x + vM.z * uChemin.y + uChemin.z + (g1 - .5) * .8); sale = mix(sale, uTerre * (.9 + .5 * g3), smoothstep(uChemin.w, uChemin.w * .6, c)); }
-if (uGrave.x > -900.) sale = mix(sale, vec3(.235, .215, .185) * (.45 + .55 * g3 + .65 * step(.62, g3) + .30 * g2) * (.45 + .55 * smoothstep(uGrave.x - .1, uGrave.x + .35, vM.y)), 1. - smoothstep(uGrave.x, uGrave.y, vM.y + (g1 - .5) * .7));
-float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uManteau) + (g3 - .5) * .3 * (1. - uManteau), 0., 1.); ne = uManteau > .99 ? 1. : smoothstep(.25, .6, ne) * step(.01, uManteau);
-float st = bruit3(vec3(vM.x * .10 + 3., vM.y * .85 + vM.x * .24 + vM.z * .15, vM.z * .10)), st2 = bruit3(vec3(vM.x * .55, vM.y * 3.6 + vM.z * .5, vM.z * .55)), ro = smoothstep(.24, .40, 1. - normalize(vNm).y + (st - .5) * .55 + (st2 - .5) * .22 + (g1 - .5) * .26); if (uBlanc.z > 0.) ro *= smoothstep(uBlanc.z * .7, uBlanc.z, distance(vM.xz, uBlanc.xy));
-vec3 roc = mix(mix(uTerre * .45, vec3(.036, .042, .055), step(.5, uManteau)), mix(uTerre * .9, vec3(.13, .14, .165), step(.5, uManteau)), .5 * st2 + .3 * g2 + .3 * g3 * pres); ne *= 1. - ro * .97;
-diffuseColor.rgb = mix(mix(sale, roc, ro), vec3(.74, .81, .93) * (.90 + .12 * g1), ne);`)
-      .replace('#include <normal_fragment_maps>', `vec3 nG = normal; float emp = max(length(dFdx(vM)), length(dFdy(vM))), n1 = 1. - smoothstep(.03, .10, emp), n2 = 1. - smoothstep(.03, .12, emp), n3 = max(n2, (1. - smoothstep(.10, .30, emp)) * smoothstep(.12, .38, abs(dot(normalize(vViewPosition), normal)))); normal = bosse(-vViewPosition, normal, (g1 * .055 * n1 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres + ro * (st * .55 * n3 + (st2 * .16 + g2 * .07) * n2));
+varying vec3 vM, vNm; uniform float uManteau, uTemps, uLitiere; uniform vec3 uTerre, uHerbe; uniform vec4 uChemin; uniform vec3 uBlanc; uniform vec2 uGrave; ${GLSL_BRUIT}${GLSL_TEXTURES}`)
+      .replace('#include <map_fragment>', `float d = length(vViewPosition), em0 = max(length(dFdx(vM)), length(dFdy(vM))), g1 = mix(.5, bruit3(vM * vec3(.9, .9, 2.6)), 1. - smoothstep(.45, 1.3, em0)), g2 = mix(.5, bruit3(vM * vec3(4., 4., 9.)), 1. - smoothstep(.09, .28, em0)), va = bruit3(vec3(vM.xz * .16, 8.)), vb = bruit3(vec3(vM.xz * .045, 3.)), rug = .92; vec3 nG0 = normalize(vNm);
+Mat M = Mat(vec3(.1), .5, vec3(0.)); if (uManteau < .99) { M = tirerSol(M_TERRE, vM.xz, 1.7, va); M.c *= uTerre * (.78 + .30 * g2 + .24 * vb); }
+float wH = smoothstep(.35, .7, bruit3(vM * .35 + 7.)); if (uChemin.w > 0.) wH *= smoothstep(uChemin.w * .55, uChemin.w, abs(vM.x * uChemin.x + vM.z * uChemin.y + uChemin.z + (g1 - .5) * .8));
+if (wH > .004 && uManteau < .99) { Mat H = tirerSol(M_HERBE, vM.xz, 2.1, vb); H.c *= uHerbe * (.80 + .34 * g1 + .2 * g2); H.g *= .9; M = melangeH(M, H, wH); }
+if (uLitiere > 0.) { float w = uLitiere * smoothstep(.30, .62, bruit3(vM * .42 + 19.)); if (w > .004) { Mat L = tirerSol(M_FEUILLES, vM.xz, 1.5, va); L.c *= vec3(.20, .098, .040) * (.8 + .5 * g2); M = melangeH(M, L, w); } }
+if (uGrave.x > -900.) { float w = 1. - smoothstep(uGrave.x, uGrave.y, vM.y + (g1 - .5) * .7); if (w > .004) { Mat L = tirerSol(M_GRAVIER, vM.xz, 1.1, va); float mo = 1. - smoothstep(uGrave.x - .1, uGrave.x + .35, vM.y); L.c *= vec3(.155, .142, .122) * mix(1., .48, mo); M = melangeH(M, L, w); rug = mix(rug, mix(.80, .30, mo), w); } }
+float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uManteau) + (.5 - M.h) * .55 * (1. - uManteau), 0., 1.); ne = uManteau > .99 ? 1. : smoothstep(.22, .62, ne) * step(.01, uManteau);
+float st = bruit3(vec3(vM.x * .10 + 3., vM.y * .85 + vM.x * .24 + vM.z * .15, vM.z * .10)), st2 = bruit3(vec3(vM.x * .55, vM.y * 3.6 + vM.z * .5, vM.z * .55)), ro = smoothstep(.24, .40, 1. - nG0.y + (st - .5) * .55 + (st2 - .5) * .22 + (g1 - .5) * .26); if (uBlanc.z > 0.) ro *= smoothstep(uBlanc.z * .7, uBlanc.z, distance(vM.xz, uBlanc.xy));
+if (ne > .004) { Mat S = tirerSol(M_NEIGE, vM.xz, 2.3, va); Mat S2 = tirerSol(M_NEIGE, vM.zx, 11., vb); S.g = S.g * .75 * (1. - smoothstep(18., 60., d)) + S2.g.zyx * .55; S.c = vec3(.74, .81, .93) * mix(vec3(1.), S.c * S2.c, .75) * (.93 + .10 * g1); S.h = mix(S.h, 1., .25); if (ne > .995) M = S; else M = melangeH(M, S, ne); rug = mix(rug, .88, ne); }
+if (ro > .004) { Mat R = tirer3(M_FALAISE, vM, nG0, 3.1), R2 = tirer3(M_FALAISE, vM.zyx + 3.7, nG0.zyx, 17.); float loin = smoothstep(14., 70., d); vec3 tr = mix(mix(uTerre * .62, vec3(.088, .096, .116), step(.5, uManteau)), mix(uTerre * 1.1, vec3(.135, .145, .170), step(.5, uManteau)), st2); R.c = tr * mix(R.c, vec3(1.), loin * .5) * mix(vec3(1.), R2.c, .35 + .5 * loin); R.g = R.g * (1. - loin * .8) + R2.g.zyx * (.35 + .8 * loin); R.h = R.h * .7 + R2.h * .3; float w = ro * .97; if (uManteau > .5) w = clamp(ro * 1.5 - .5 * smoothstep(.40, .15, R.h) - .55 * smoothstep(.62, .92, nG0.y + (R.h - .5) * .3), 0., 1.) ; M = melangeH(M, R, w); ne *= 1. - w; rug = mix(rug, .82, w); }
+M.c *= mix(.62, 1., smoothstep(.10, .50, M.h)) + .06; diffuseColor.rgb = M.c;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rug;')
+      .replace('#include <normal_fragment_maps>', `vec3 nG = normal; normal = bosseG(-vViewPosition, normal, M.g, vM); normal = bosse(-vViewPosition, normal, g1 * .05 * (1. - smoothstep(.03, .10, em0)) + ro * st * .40 * (1. - smoothstep(.06, .22, em0)));
 #if NUM_DIR_LIGHTS > 0
 { vec3 L = directionalLights[0].direction; normal = normalize(normal - L * max(0., dot(normal, L)) * smoothstep(.14, .0, dot(nG, L))); }
 #endif
 `)
       .replace('#include <aomap_fragment>', `{ vec3 c = floor(vM * 84.), cf = fract(vM * 84.) - .5; float e = hache(c) * step(dot(cf, cf), .16); vec3 V = normalize(vViewPosition); vec3 nn = normalize(vec3(hache(c + 3.), hache(c + 5.), hache(c + 9.)) - .5); float ec = pow(saturate(dot(nn, normalize(V + vec3(.2, .7, .1)))), 60.) * step(.80, e) * (1. - smoothstep(2., 9., d)) * ne;
+  float cr = mix(.55, 1., smoothstep(.05, .55, M.h)); reflectedLight.indirectDiffuse *= cr;
   #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directionalLights[0].color * ec * 1.1; reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * .035 * ne;
   #endif
-}`);
+}`); if (leger) s.fragmentShader = '#define LEGER\n' + s.fragmentShader;
   };
-  m.customProgramCacheKey = () => 'sol'; return m;
+  m.customProgramCacheKey = () => 'sol' + (leger ? 'l' : ''); return m;
+}
+
+/** Les montagnes du fond : la même roche, tirée très grand, et la neige sur ce qui n'est pas trop raide. */
+function matiereMont(U) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }); m.userData.couches = () => ['falaise', 'neige'];
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM, vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vNm = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vM, vNm; ${GLSL_BRUIT}${GLSL_TEXTURES}`)
+      .replace('#include <map_fragment>', `vec3 nR = normalize(vNm); Mat A = tirer3(M_FALAISE, vM, nR, 95.), B = tirer3(M_FALAISE, vM.zyx + 31., nR.zyx, 24.); vec3 gr = A.g * 1.1 + B.g.zyx * .7; float hr = A.h * .65 + B.h * .35;`)
+      .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb; { float cr = smoothstep(.62, .30, hr); diffuseColor.rgb *= mix(vec3(1.), A.c * mix(vec3(1.), B.c, .5), .62) * (1. - .22 * cr); }`)
+      .replace('#include <normal_fragment_maps>', 'normal = bosseG(-vViewPosition, normal, gr, vM);');
+  }; m.customProgramCacheKey = () => 'mont'; return m;
 }
 
 /** Terrain : grille serrée au centre, lâche au loin. */
-function terrain3d(sol, matiere, { rayon = 90, n = 132, cx = 0, cz = 0, puissance = 2.1 } = {}) {
+function terrain3d(sol, matiere, { rayon = 90, n = 132, cx = 0, cz = 0, puissance = 2.1, casse = 1 } = {}) {
   const g = new THREE.BufferGeometry(), p = new Float32Array((n + 1) ** 2 * 3), I = new Uint32Array(n * n * 6), k = t => Math.sign(t) * (Math.abs(t) * .22 + Math.pow(Math.abs(t), puissance) * .78) * rayon;
   for (let i = 0, o = 0; i <= n; i++) for (let j = 0; j <= n; j++, o += 3) { const x = cx + k(j / n * 2 - 1), z = cz + k(i / n * 2 - 1); p[o] = x; p[o + 1] = sol(x, z); p[o + 2] = z; }
   for (let i = 0, o = 0; i < n; i++) for (let j = 0; j < n; j++, o += 6) { const a = i * (n + 1) + j; I[o] = a; I[o + 1] = a + n + 1; I[o + 2] = a + 1; I[o + 3] = a + 1; I[o + 4] = a + n + 1; I[o + 5] = a + n + 2; }
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); const m = new THREE.Mesh(g, matiere); m.receiveShadow = true; m.frustumCulled = false; return m;
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals();
+  if (casse) { const N = g.attributes.normal.array.slice(); for (let i = 0; i < p.length; i += 3) { const r = doux(.20, .46, 1 - N[i + 1]) * casse; if (r < .01) continue; const x = p[i], y = p[i + 1], z = p[i + 2], u = x * .42 + z * .23, w = z * .42 - x * .23 + y * .2, st = y * .95 + (bruit2(u * .5 + 9, w * .5) - .5) * 2.2, k = Math.floor(st), f = st - k, c = 1 - Math.abs(2 * bruit2(u * 1.25 + 31, y * .55 + w * .3) - 1), d = r * (.62 * (bruit2(k * 7.3 + 1, u * .35 + 4) - .5) + .30 * (doux(0, .25, f) - f) + .70 * (c * c - .35) + .55 * (bruit2(u * .55 + 3, w * .55 + y * .3 + 50) - .5)); p[i] += N[i] * d; p[i + 1] += N[i + 1] * d * .5; p[i + 2] += N[i + 2] * d; } g.computeVertexNormals(); }
+  const m = new THREE.Mesh(g, matiere); m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 
 /** Chaîne de montagnes au loin : un anneau de crêtes. */
@@ -92,7 +123,7 @@ function montagnes({ graine = 1, r1 = 150, r2 = 420, haut = 150, base = -30, nei
   for (let b = 0; b < B; b++) for (let a = 0; a < A; a++) { const o = b * (A + 1) + a; I.push(o, o + 1, o + A + 1, o + 1, o + A + 2, o + A + 1); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(I); g.computeVertexNormals(); const n = g.attributes.normal;
   for (let i = 0; i < n.count; i++) { const h = (p[i * 3 + 1] - base) / haut, s = borne(doux(.42, .80, n.getY(i) + (bruit2(p[i * 3] * .06, p[i * 3 + 2] * .06) - .5) * .6 + (h - .35) * .5) * neige); q.copy(C1).lerp(C2, s); c.push(q.r, q.g, q.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const m = new THREE.Mesh(g, matiereMont(Cine.U)); m.frustumCulled = false; return m;
 }
 
 /** Ciel : dégradé, étoiles, lune, nuages qui passent. */
@@ -121,7 +152,7 @@ async function foret(scene, U, sol, { n = 240, rayon = 85, dedans = 14, ou = () 
 /** Un rocher posé là, bien enfoncé dans la pente. */
 async function poserRocher(f, x, z, t = 1, a = 0, nom = 'rocher1', o = {}) { let y = 1e9; for (let i = 0; i < 6; i++) y = Math.min(y, f.sol(x + Math.sin(i * 1.05) * t * .8, z + Math.cos(i * 1.05) * t * .8)); return f.decor(nom, { x, z, t, a, y: y - .10 * t, ...o }); }
 async function semer(scene, U, sol, nom, { n = 30, rayon = 40, dedans = 3, ou = () => true, graine = 9, neige = 1, taille = [.5, 1.6], enfonce = .15, ombre = true, cx = 0, cz = 0 } = {}) {
-  const m = await Cine.modele(nom), h = des(graine), t = new THREE.InstancedMesh(m.g, matiereDecor(U, { neige }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), H = new THREE.Vector3(0, 1, 0); let i = 0;
+  const m = await Cine.modele(nom), h = des(graine), t = new THREE.InstancedMesh(m.g, matiereDecor(U, { neige, ...(/^rocher/.test(nom) ? { roche: 'falaise' } : {}) }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), H = new THREE.Vector3(0, 1, 0); let i = 0;
   for (let g = 0; i < n && g < n * 20; g++) { const a = h() * 6.283, r = dedans + Math.sqrt(h()) * (rayon - dedans), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (!ou(x, z)) continue; const s = mele(taille[0], taille[1], h() * h()); t.setMatrixAt(i++, M.compose(new THREE.Vector3(x, sol(x, z) - enfonce * s, z), q.setFromAxisAngle(H, h() * 6.28), new THREE.Vector3(s, s * (.8 + .4 * h()), s))); }
   t.count = i; t.castShadow = ombre; t.receiveShadow = true; t.frustumCulled = false; scene.add(t); return t;
 }

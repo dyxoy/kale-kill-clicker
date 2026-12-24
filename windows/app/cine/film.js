@@ -13,7 +13,7 @@ const lin = h => new THREE.Color(h);
 class Film {
   constructor(toile, l, h, { qualite = 1, ratio = 1, fige = false, calme = false, mix = null, ihm = {} } = {}) {
     const T = THREE; this.fige = fige; this.calme = calme; this.mix = mix; this.ihm = ihm; this.qualite = qualite; this.ratio = ratio; this.l = l; this.h = h;
-    Cine.preparerActeurs(); Cine.preparerPantins(); this.U = Cine.U = Cine.reglages();
+    Cine.leger = qualite < 1; Cine.preparerActeurs(); Cine.preparerPantins(); this.U = Cine.U = Cine.reglages(); Textures.vus.clear();
     const r = this.rendu = new T.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: fige });
     r.setPixelRatio(1); r.setSize(l * ratio, h * ratio, false); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = true;
     this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(35, l / h, .08, 1200); this.pellicule = new Pellicule(r, Math.round(l * ratio), Math.round(h * ratio), { qualite });
@@ -48,7 +48,7 @@ class Film {
     if (arme) { const g = new THREE.Group(), e = await this.objet(arme, { seul: true }); g.add(e); g.userData.entier = e; if (baionnette) { const b = g.userData.baionnette = await this.objet('baionnette', { seul: true }); g.add(b); } A.arme = new ArmeLongue(A, g, this.scene, pose); } return A;
   }
   async objet(nom, { x = 0, y = null, z = 0, a = 0, t = 1, seul = false, source = 'objets', neige = 0, decor = false, ombre = true, coupe = null, teinte } = {}) {
-    if (!Cine.brut[nom]) await Cine.script(`modeles/${source}.js`); const m = await Cine.modele(nom), g = new THREE.Mesh(m.g, decor ? matiereDecor(this.U, { neige }) : matierePerso(null, this.U, { coupe, teinte }));
+    if (!Cine.brut[nom]) await Cine.script(`modeles/${source}.js`); const m = await Cine.modele(nom), g = new THREE.Mesh(m.g, decor ? matiereDecor(this.U, { neige, ...(/^rocher/.test(nom) ? { roche: 'falaise' } : {}) }) : matierePerso(null, this.U, { coupe, teinte })); if (decor) Textures.noter(m);
     g.castShadow = ombre; g.receiveShadow = true; g.frustumCulled = false; if (!seul) { g.position.set(x, y ?? this.sol(x, z), z); g.rotation.y = a; g.scale.setScalar(t); this.scene.add(g); } return g;
   }
   async decor(nom, o = {}) { return this.objet(nom, { source: 'montagne', decor: true, neige: 1, ...o }); }
@@ -172,5 +172,5 @@ class Film {
   taille(l, h, ratio = this.ratio) { this.l = l; this.h = h; this.ratio = ratio; this.rendu.setSize(l * ratio, h * ratio, false); this.camera.aspect = l / h; this.pellicule.taille(Math.round(l * ratio), Math.round(h * ratio)); }
   /** Étalonnage : exposition, contraste, saturation, teinte des ombres et des clairs, lueurs, grain, vignettage. */
   etalonner({ expo, contraste, sat, ombre, clair, lueur, grain, vignette, seuil } = {}) { const u = this.pellicule.u; if (expo !== undefined) this.expo = expo; if (contraste !== undefined) u.uContraste.value = contraste; if (sat !== undefined) u.uSat.value = sat; if (ombre) u.uOmbre.value.setRGB(...ombre); if (clair) u.uClair.value.setRGB(...clair); if (lueur !== undefined) u.uLueur.value = lueur; if (grain !== undefined) u.uGrain.value = grain; if (vignette !== undefined) u.uVignette.value = vignette; if (seuil !== undefined) this.pellicule.seuil.uniforms.s.value = seuil; return this; }
-  fermer() { if (this.fermee) return; this.fermee = true; this.pellicule.jeter(); this.scene.traverse(o => { o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); }); this.rendu.dispose(); this.rendu.forceContextLoss?.(); this.mix?.fermer?.(); }
+  fermer() { if (this.fermee) return; this.fermee = true; this.pellicule.jeter(); this.scene.traverse(o => { o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); }); for (const t of this.textures || []) t.dispose(); this.rendu.dispose(); this.rendu.forceContextLoss?.(); this.mix?.fermer?.(); }
 }

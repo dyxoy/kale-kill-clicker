@@ -12,18 +12,18 @@ def _sapin(H, etages, rameaux, graine, segs=3, envergure=.30, bas=.10):
     """Étages de rameaux tombants ; le bord en aiguilles est découpé par le shader grâce aux uv (travers, longueur)."""
     h = np.random.RandomState(graine); V, F, U, C, S = [], [], [], [], []
     for k in range(etages):
-        t = k / (etages - 1); y = H * (bas + (1 - bas) * t ** .92 * .985); R_ = H * envergure * (1 - t) ** .82 * (.88 + .24 * h.rand()) + .06; n = max(4, int(round(rameaux * (1 - .5 * t)))); a0 = h.rand() * 6.28
+        t = k / (etages - 1); y0 = H * (bas + (1 - bas) * t ** .92 * .985); R_ = H * envergure * (1 - t) ** .82 * (.88 + .24 * h.rand()) + .06; n = max(4, int(round(rameaux * (1 - .5 * t)))); a0 = h.rand() * 6.28
         for r in range(n):
-            a = a0 + 2 * np.pi * (r + .35 * (h.rand() - .5)) / n; L = R_ * (.82 + .32 * h.rand()); d = np.array([np.sin(a), 0, np.cos(a)]); w = np.array([np.cos(a), 0, -np.sin(a)]); la = L * (.30 + .07 * h.rand()) + .05; chute = .22 + .35 * (1 - t) + .15 * h.rand(); o = len(V)
+            a = a0 + 2 * np.pi * (r + .55 * (h.rand() - .5)) / n; y = y0 + (h.rand() - .5) * H * 1.15 / etages * (1 - .5 * t); L = R_ * (.70 + .46 * h.rand()); d = np.array([np.sin(a), 0, np.cos(a)]); w = np.array([np.cos(a), 0, -np.sin(a)]); la = L * (.33 + .10 * h.rand()) + .05; chute = .16 + .42 * (1 - t) + .30 * h.rand(); o = len(V)
             for s in range(segs + 1):
                 u = s / segs; p = np.array([0, y, 0]) + d * L * u + np.array([0, .10 * L * np.sin(u * 2.2) - chute * L * u ** 1.6, 0]); l = la * (np.sin(np.pi * min(1, u * .82 + .14)) ** .8)
                 for x, dy in ((-1, -.30), (0, 0), (1, -.30)): V.append(p + w * l * x + [0, dy * l, 0]); U.append([(x + 1) / 2, u]); C.append(hx('#1f3a2c') * (.55 + .75 * u) * (.85 + .3 * h.rand())); S.append(.25 * u * (1 - .3 * t))
             for s in range(segs):
                 for x in (0, 1): i = o + s * 3 + x; F.append([i, i + 1, i + 4, i + 3])
-    f = Forme(V, F, genre=FEUILLE); f.c = np.array(C); f.s = np.array(S); f.uv = np.array(U); tr = tube([(0, -.4, 0), (.01 * H, H * .35, 0), (0, H * .97, .005 * H)], [H * .020, H * .013, H * .003], 6, couleur='#3a2a20', genre=BOIS); return f, tr
+    f = Forme(V, F, genre=FEUILLE); f.c = np.array(C); f.s = np.array(S); f.uv = np.array(U); tr = tube([(0, -.4, 0), (.01 * H, H * .35, 0), (0, H * .97, .005 * H)], [H * .020, H * .013, H * .003], 6, couleur='#5a4a3c', genre=ECORCE); return f, tr
 
 def arbre_(H, e, r, g, **k):
-    f, t = _sapin(H, e, r, g, **k); n = len(t.v); o = unir(f, t); o.uv = np.concatenate([f.uv, np.full((n, 2), .5)]); return o
+    f, t = _sapin(H, e, r, g, **k); n = len(t.v); o = unir(f, t); o.uv = np.concatenate([f.uv, coder_fil(t.fil)]); return o
 @decor
 def sapin1(): return arbre_(9.5, 17, 10, 3)
 @decor
@@ -45,7 +45,7 @@ def genevrier():
             for i in range(3 if prof else 5): k = 2 + int(h.rand() * (n - 2)); e = h.randn(3); e[1] = abs(e[1]) * .6 + .15; e /= np.linalg.norm(e); pousse(ch[k], e, l * (.45 + .25 * h.rand()), r * (.55 - .06 * prof), prof + 1)
     pousse(np.array([0, -.25, 0.]), np.array([.12, 1, .05]), 3.6, .20, 0); L.append(tour([(.42, -.2), (.30, .05), (.20, .35), (.14, .7)], 9, couleur='#6a6058', genre=BOIS).tremble(.05, 5)); return unir(L)
 
-for i, (r, p, g) in enumerate([((1.0, 1.0, .85), .72, 1), ((.6, .6, .75), .85, 2), ((1.9, 1.9, 1.5), .95, 3)]): D[f'rocher{i + 1}'] = lambda r=r, p=p, g=g: (lambda c: c.va(0, r[1] * p * .45, 0).salit(.5, 2.2))(caillou((r[0], r[1], r[2]), n=3, graine=g, plat=p, couleur='#5a5c62', genre=PIERRE))
+for i, (r, p, g) in enumerate([((1.0, 1.0, .85), .80, 1), ((.62, .62, .80), .95, 2), ((1.9, 1.9, 1.5), 1.0, 3)]): D[f'rocher{i + 1}'] = lambda r=r, p=p, g=g: bloc_roche((r[0], r[1] * p, r[2]), graine=g + 40, couleur='#6e6f73', genre=PIERRE).aretes(30).va(0, r[1] * p * .45, 0).salit(.35, 1.6)
 
 def moellon(l, hh, e, graine, n=2):
     """Une pierre de mur : une boule presque carrée, usée, un peu de travers."""
