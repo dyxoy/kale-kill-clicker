@@ -23,6 +23,10 @@ vAlea = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453
 varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige, uVitres; ${GLSL_BRUIT}`)
       .replace('#include <map_fragment>', `
 float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, verre = abs(ge - 5.) < .5, brique = abs(ge - 11.) < .5, enduit = abs(ge - 12.) < .5, lumiere = abs(ge - 13.) < .5, feuillu = abs(ge - 14.) < .5, herbes = abs(ge - 15.) < .5, etoffe = ge > .5 && ge < 1.5 || ge > 5.5 && ge < 6.5;
+#ifdef USE_COLOR
+teint *= vColor.rgb;
+#endif
+
 if (feuille) { float b = abs(vTete.x * 2. - 1.), cote = floor(vTete.x * 2.), y1 = vTete.y * 15. - b * 3.4 + cote * .5, k = floor(y1), n = hache2(vec2(k, cote + floor(vAlea * 17.))), f1 = abs(fract(y1) - .5) * 2., lon = (.62 + .38 * n) * (1. - .75 * smoothstep(.72, 1., vTete.y));
   float y2 = b * 26. + f1 * 5., f2 = abs(fract(y2) - .5) * 2., n2 = hache2(vec2(floor(y2), k + cote * 40.)); float la = (1. - b / lon) * 1.25 + .05, d = f1 - la * (.62 + .38 * n2) + f2 * .22; float loin = smoothstep(.02, .10, fwidth(vTete.y) + fwidth(vTete.x)); d = mix(d, b - lon * .9 + (n2 - .5) * .3, loin);
   float bo = max(fwidth(d), .02); diffuseColor.a = smoothstep(bo, -bo, d); if (diffuseColor.a < .04) discard; teint *= .62 + .55 * (1. - f1) + .35 * n2 + .3 * (vAlea - .5); }
