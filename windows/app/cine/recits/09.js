@@ -19,7 +19,7 @@ Cine.scenes[9] = { duree: 47, vrai: 48, sons: ['commun', 'guerre', 'monde', 'kal
   f.batir(Array.from({ length: 34 * 30 }, (_, i) => { const l = Math.floor(i / 34), c = i % 34, t = .82 + .36 * h(); return [-3.6 + c * .215 + (l % 2) * .107, -.030 + .010 * h(), .95 + l * .128, .200, .10, .114, 9, '#' + [96, 94, 90].map(v => Math.round(v * t).toString(16).padStart(2, '0')).join('')]; }));
 
   const G9 = await f.cabinet({});
-  f.voix(.5, '9.a'); f.coupe(7.0, 7.8); f.voix(10.55, '9.b'); f.voix(29.4, '9.c'); f.coupe(31.2, 32.2); f.voix(32.75, '9.d'); f.coupe(34.4, 35.4); f.aparte(37.62, ...G9.joue('9.e', { sourire: .45 })); f.coupe(37.68, 41.4);
+  f.voix(.5, '9.a'); f.coupe(7.0, 7.8); f.voix(10.55, '9.b'); f.a(29.4, () => f.parler('9.c', { A: Co })); f.coupe(31.2, 32.2); f.voix(32.75, '9.d', { A }); f.coupe(34.4, 35.4); f.aparte(37.62, ...G9.joue('9.e', { sourire: .45 })); f.coupe(37.68, 41.4);
 
   /* ── 1. Trois drapeaux ennemis ── */
   f.fondu(0, 1.2); f.musique('attente', { vol: .65 }); f.mix?.boucle('riviere', { quand: 0, vol: .22, haut: .6 }); f.mix?.boucle('vent', { quand: 0, vol: .25 }); const mouettes = (t, n = 3) => { for (let i = 0; i < n; i++) f.a(t + i * .32 + .1 * h(), () => f.son('oiseaux', { vol: .5, haut: 1.5 + .3 * h() })); }; mouettes(.6); mouettes(3.4, 2); f.a(.4, () => f.son('toile', { vol: .8 })); f.plan(0, 5.0, { de: [8.6, 15.4, -2.6], vers: [9.6, 2.2, 12.4], cible: [5.0, MER + 17.4, NZ + 2.7], cibleVers: [-2.4, 3.3, -6], f: 42, fVers: 52, flou: 0, main: .3, libre: true });

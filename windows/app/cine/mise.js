@@ -121,8 +121,8 @@ Object.assign(Film.prototype, {
   },
   /** Un objet qui pend d'une main (clochette, lanterne, seau) : il reste d'aplomb et balance. `S.secoue` : 0 à 1 ; `S.oter()` le rend à la scène. */
   suspendre(o, A, cote = 'D', { dx = 0, dy = -.085, dz = 0, v = 15, ampl = .75, ech = 1 } = {}) {
-    if (o.parent !== this.scene) this.scene.attach(o); o.scale.setScalar(ech); const S = { secoue: 0, A, cote, o, w: 0, a: 0, oter: () => { const i = this.suites.indexOf(fn); if (i >= 0) this.suites.splice(i, 1); } }, p = V3(), s = A.modele.h.prise[cote].p; let av = null;
-    const fn = (d, t) => { if (S.pose) { o.position.copy(enV(S.pose)); o.rotation.set(0, S.tour || 0, 0); av = null; return; } p.set(s[0] + dx, s[1], s[2] + dz).applyMatrix4(S.A.os[NO['main' + S.cote]].matrixWorld); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
+    if (o.parent !== this.scene) this.scene.attach(o); o.scale.setScalar(ech); const S = { secoue: 0, A, cote, o, w: 0, a: 0, oter: () => { const i = this.suites.indexOf(fn); if (i >= 0) this.suites.splice(i, 1); } }, p = V3(); let av = null;
+    const fn = (d, t) => { if (S.pose) { o.position.copy(enV(S.pose)); o.rotation.set(0, S.tour || 0, 0); av = null; return; } const s = S.A.modele.h.prise[S.cote].p; p.set(s[0] + dx, s[1], s[2] + dz).applyMatrix4(S.A.os[NO['main' + S.cote]].matrixWorld); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
     this.suites.push(fn); return S;
   },
   /** Porte une tasse à ses lèvres : prise en `t` sur `pose`, bue, reposée. `S` : la tasse, tenue par `suspendre`. */

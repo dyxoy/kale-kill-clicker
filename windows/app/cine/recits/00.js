@@ -19,7 +19,7 @@ Cine.scenes[0] = { duree: 29.2, vrai: 56, sons: ['commun', 'guerre', 'kale'], di
 
   /* II. Le même cercle, en vrai. */
   f.plan(0, 4.6, { de: [.02, 15, .02], vers: [.55, 1.5, 4.4], cible: [0, 0, 0], cibleVers: () => A.point('poitrine', 0, .1, 0), f: 32, fVers: 30, flou: .3, main: .15, libre: true }); f.voix(.4, '0.b');
-  f.plan(4.6, 5.9, { de: () => A.tetePos().add(V3(.16, -.04, .74)), vers: () => A.tetePos().add(V3(.13, -.03, .62)), cible: () => A.tetePos().add(V3(0, .0, 0)), f: 26, flou: .8, face: 1.5, main: .2 });
+  f.plan(4.6, 5.9, { de: () => A.tetePos().add(V3(.16, -.04, .74)), vers: () => A.tetePos().add(V3(.13, -.03, .62)), cible: () => A.tetePos().add(V3(0, .0, 0)), f: 26, flou: .8, face: 2.7, main: .2 }); f.presenter(4.66, 'ARHAM', 'Le cavalier.', { temps: 2.1 });
   f.a(0, () => { A.regarder(() => A.pos.clone().add(V3(.1, .75, 1.6))); }); f.a(5.05, () => { A.regarder(() => S[0].tetePos()); f.son('souffle', { ou: A, vol: .8 }); });
 
   /* III. Dix contre un. */
