@@ -272,9 +272,15 @@ input::placeholder { color: #8db59a; opacity: 1; }
 #cinema .ecran { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; }
 #cinema.debout .ecran { top: 43%; }
 #cinema canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .3s; } #cinema.joue canvas { opacity: 1; }
-#cinema .sous-titre { position: absolute; left: 50%; bottom: calc(var(--bord, 0px) + max(4.6vh, 18px) + var(--bas)); transform: translateX(-50%); width: min(92vw, 880px); text-align: center; text-wrap: balance; font: 400 clamp(20px, 3.1vh, 30px)/1.32 var(--lecture); color: #fdf6e3; text-shadow: 0 0 5px #000, 0 1px 3px #000, 0 2px 14px rgba(0, 0, 0, .9); opacity: 0; transition: opacity .18s; pointer-events: none; }
+#cinema .sous-titre { position: absolute; left: 50%; bottom: calc(var(--bord, 0px) + max(4.6vh, 18px) + var(--bas)); transform: translateX(-50%); width: min(92vw, 880px); text-align: center; text-wrap: balance; font: 400 clamp(17px, 2.5vh, 24px)/1.34 var(--lecture); color: #fdf6e3; text-shadow: 0 0 5px #000, 0 1px 3px #000, 0 2px 14px rgba(0, 0, 0, .9); opacity: 0; transition: opacity .18s; pointer-events: none; }
 #cinema .sous-titre.vif { opacity: 1; }
-#cinema.debout .sous-titre { bottom: auto; top: var(--sous); font-size: 23px; }
+#cinema.debout .sous-titre { bottom: auto; top: var(--sous); font-size: 20px; }
+#cinema .sous-titre[data-qui="yusuf"] { font-style: italic; } #cinema .sous-titre[data-qui="kale"] { color: #ffb3a4; }
+#cinema .plaque { position: absolute; left: max(6vw, 22px); bottom: calc(var(--bord, 0px) + 17vh); display: grid; justify-items: start; gap: 5px; opacity: 0; pointer-events: none; transition: opacity .55s; text-shadow: 0 2px 16px rgba(0, 0, 0, .85), 0 0 4px rgba(0, 0, 0, .7); }
+#cinema .plaque b { font: 400 clamp(44px, 9vh, 92px)/.95 var(--titre); color: #fff; letter-spacing: .04em; clip-path: inset(-20% 100% -20% 0); } #cinema .plaque i { width: 100%; height: 3px; background: var(--souci); transform: scaleX(0); transform-origin: left; } #cinema .plaque span { font: 700 clamp(15px, 2.2vh, 20px)/1.25 var(--texte); color: #f6efdc; opacity: 0; }
+#cinema .plaque.va { opacity: 1; transition: none; } #cinema .plaque.va b { animation: devoile .7s .12s cubic-bezier(.2, .8, .2, 1) both; } #cinema .plaque.va i { animation: trait .8s cubic-bezier(.2, .8, .2, 1) both; } #cinema .plaque.va span { animation: parait .6s .55s both; }
+#cinema .plaque.kale i { background: #d3202c; } #cinema .plaque.kale span { color: #ffb3a4; }
+@keyframes devoile { to { clip-path: inset(-20% -5% -20% 0); } } @keyframes trait { to { transform: scaleX(1); } } @keyframes parait { to { opacity: 1; } }
 #cinema .passer { position: absolute; right: 16px; top: calc(14px + var(--haut)); min-height: 44px; padding: 0 20px; border-radius: 22px; background: rgba(0, 0, 0, .42); color: #f6efdc; font: 700 16px/1 var(--texte); box-shadow: inset 0 0 0 1.500px rgba(246, 239, 220, .35); opacity: 1; transition: opacity .4s; z-index: 3; }
 #cinema.joue .passer { opacity: 0; } #cinema.joue.voir .passer, #cinema.joue .passer:focus-visible, #cinema.joue .passer:hover { opacity: 1; }
 #cinema .carton { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; gap: 6px; padding: 24px; background: #000; transition: opacity .7s; }

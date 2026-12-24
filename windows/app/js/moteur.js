@@ -82,7 +82,7 @@ function nouvelEtat(maintenant = Date.now()) {
     cerfs: zeros(CERFS.length), manques: 0,
     elans: zeros(ELANS.length), pret: zeros(ELANS.length),
     paliers: [], secrets: {}, marques: {},
-    options: { son: true, volume: 0.6, effets: true, notation: 'court', autoObjets: true, autoAteliers: true }
+    options: { son: true, volume: 0.6, effets: true, notation: 'court', autoObjets: true, autoAteliers: true, sousTitres: true }
   };
 }
 

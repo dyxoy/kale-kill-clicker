@@ -8,7 +8,7 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   await f.decor('cabane', { x: 0, z: -4, y: sol(0, -3) - .12 }); f.lampe(0, [-1.05, sol(0, -4) + 1.35, -1.6], 7); const porte = S0(-1.05, -1.9);
   f.chaque((d, t) => { if (d > 0 && h() < d * 7) f.fumee([1.4, sol(0, -3) + 3.1, -4.8], { n: 1, v: [.5, 1.1, .2], t: 5, d: .15, f: 1.5, c: [.22, .27, .38], a: .20, etale: .2 }); });
   /* Arham, le sabre au côté */
-  const A = await f.acteur('arham', { ajouts: ['pieds', 'chale'], buee: true, x: -1.05, z: -3.2, clip: 'guet' }); A.lourd = .7; const sabre = await f.objet('sabre', { seul: true }), fourreau = await f.objet('fourreau', { seul: true });
+  const A = await f.acteur('arham', { ajouts: ['bottes', 'chale'], buee: true, x: -1.05, z: -3.2, clip: 'guet' }); A.lourd = .7; const sabre = await f.objet('sabre', { seul: true }), fourreau = await f.objet('fourreau', { seul: true });
   const taille = new THREE.Group(); taille.position.set(.20, .06, .07); taille.rotation.set(.42 + Math.PI, 0, 0); A.os[0].add(taille); taille.add(fourreau, sabre); fourreau.rotation.z = sabre.rotation.z = Math.PI; sabre.position.z = fourreau.position.z = 0;
   const fusil = new THREE.Group(), fe = await f.objet('fusil', { seul: true }); fusil.add(fe);
   /* l'escouade : 0 sergent, 1 et 2 mitrailleuse, 3 à 9 les fusiliers */

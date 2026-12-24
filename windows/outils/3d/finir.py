@@ -77,8 +77,24 @@ def assembler(pieces):
         d += len(p.v)
     r = {k: np.concatenate(x) for k, x in out.items()}; r['t'] = np.array(T, np.uint32); return r
 
+def affiner(r, P):
+    """Carrure d'homme et non d'armoire : épaules rentrées, bras plus fins, tête un rien plus grande. Les enfants gardent leurs proportions."""
+    P = np.array(P, float); V = r['v'].copy(); W = r['W']; k = float(np.clip((P[I['tete']][1] - 1.30) / .22, 0, 1)); e = P[I['tete']][1] / 1.60
+    if k <= 0: return V, P
+    t = P[I['tete']]; w = np.clip(W[:, I['tete']] + W[:, I['machoire']], 0, 1)[:, None]; V += (V - t) * w * .045 * k
+    P[I['machoire']] = t + (P[I['machoire']] - t) * (1 + .045 * k)
+    for s, z in (('G', 1), ('D', -1)):
+        cl, br, av, ma = (P[I[n + s]] for n in ('clavicule', 'bras', 'avantbras', 'main')); suite = [i for n, i in I.items() if n.endswith(s) and n[:-1] in ('bras', 'avantbras', 'main', 'doigts', 'doigtsB', 'bouts', 'pouce', 'phalanges')]
+        a = np.clip(W[:, suite].sum(1), 0, 1); c_ = W[:, I['clavicule' + s]]; d = .024 * e * k; q = np.zeros(len(V))
+        for A, B, g0, g1, os_ in ((br, av, .135, .10, 'bras'), (av, ma, .10, .02, 'avantbras')):
+            u = (B - A) / np.linalg.norm(B - A); L = np.linalg.norm(B - A); h = (V - A) @ u; g = (g0 + (g1 - g0) * np.clip(h / L, 0, 1)) * k * W[:, I[os_ + s]]; V -= ((V - A) - np.outer(h, u)) * g[:, None]
+        q = a + c_ * np.clip((V[:, 0] * z - cl[0] * z) / max(1e-3, (br[0] - cl[0]) * z), 0, 1); V[:, 0] -= z * d * np.clip(q, 0, 1)
+        for i in suite: P[i][0] -= z * d
+    return V, P
+
 def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
     """Écrit nom.js : en-tête JSON et octets compressés, en base64. Décodé par cine/decoder.js."""
+    if P is not None: r = dict(r); r['v'], P = affiner(r, P)
     n = len(r['v']); lo, hi = r['v'].min(0), r['v'].max(0); e = (hi - lo).max(); q = np.round((r['v'] - lo) / e * 65535).astype(np.uint16)
     lie = P is not None                                  # sans squelette : un objet, un décor
     i4 = np.argsort(-r['W'], 1)[:, :4]; w4 = np.take_along_axis(r['W'], i4, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-9); w8 = np.floor(w4 * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)

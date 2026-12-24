@@ -111,24 +111,40 @@ class Acteur {
     if (this.penche.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((this.penche.x + W.x) * .4, (this.penche.y + W.y) * .4, (this.penche.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
     if (this.assise) { const S = this.assise, w = AISANCES.doux(borne(S.p ?? 1)), Q = Acteur.Q5; if (w > 0) { for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { Q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') Q.multiply(q.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].slerp(Q, w); } this.pos.y = mele(this.pos.y, S.h ?? .17, w); if (S.droit !== undefined) { Q.setFromAxisAngle(T.HAUT, this.lieu.a); q.setFromAxisAngle(T.X, S.droit); Q.multiply(q); this.q[0].slerp(Q, w); } } }
-    this._mains(); this._epaules();
+    this._mains(); this._epaules(dt);
     this.os.forEach((o, i) => o.quaternion.copy(this.q[i])); this.racine.position.copy(this.pos);
     if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);
     if (this.appui.k > .005) this.racine.position.y -= this.appui.baisse * this.appui.k * this.P[0].y;
     this._monde(); if (this.appui.k > .005) this._fente();
     if (this.regard) this._regarder(dt); else this.regardP = Math.max(0, this.regardP - dt * 3);
-    if (this.sol) this._pieds();
+    if (this.sol) this._pieds(); this._plat();
     for (const f of this.avant) f(dt);
     for (const c of 'GD') if (this.ik[c]) this.tendre(c, this.ik[c].cible, this.ik[c].poids ?? 1, this.ik[c].q, this.ik[c].coude);
     if (this.apres.length) { const L = this.apres; this.apres = []; for (const f of L) f(); }
   }
   _monde() { this.racine.updateMatrixWorld(true); }
 
-  /** Quand un bras pend, l'épaule tombe avec lui : la clavicule descend, le bras garde sa direction. */
-  _epaules() {
+  /** Quand un bras pend, l'épaule tombe avec lui : la clavicule descend, et le bras se rapproche du corps. */
+  _epaules(dt = 0) {
+    const H = this.couches[this.couches.length - 1], oisif = H && /^(repos2?|attend)$/.test(H.clip.nom || '') && !this.haut.length && !this.assise ? 1 : 0; this.oisif = this.oisif === undefined ? oisif : this.oisif + (oisif - this.oisif) * (1 - Math.exp(-dt * 4));
     const T = Acteur, L = this.dirBras ??= [7, 15].map(k => new THREE.Vector3().subVectors(this.P[k + 2], this.P[k + 1]).normalize());
     for (let i = 0; i < 2; i++) { const k = 7 + 8 * i, tout = T.Q3.copy(this.q[k]).multiply(this.q[k + 1]), v = T.V3.copy(L[i]).applyQuaternion(tout), bas = doux(.30, .88, -v.y); if (bas < .01) continue;
-      this.q[k].premultiply(T.Q4.setFromAxisAngle(T.Z ??= new THREE.Vector3(0, 0, 1), (i ? 1 : -1) * .17 * bas)); this.q[k + 1].copy(this.q[k]).invert().multiply(tout); }
+      this.q[k].premultiply(T.Q4.setFromAxisAngle(T.Z ??= new THREE.Vector3(0, 0, 1), (i ? 1 : -1) * .25 * bas)); tout.premultiply(T.Q4.setFromAxisAngle(T.Z, (i ? 1 : -1) * .085 * bas)); this.q[k + 1].copy(this.q[k]).invert().multiply(tout);
+    }
+    if (this.oisif > .02) this._detendre();
+  }
+  /** Un bras qui ne fait rien pend : le coude s'ouvre, la main revient le long de la cuisse. */
+  _detendre() {
+    const T = Acteur, F = this.dirAvant ??= [7, 15].map(k => new THREE.Vector3().subVectors(this.P[k + 4], this.P[k + 2]).normalize()), L = this.dirBras, w = this.oisif * (this.detente ?? .72), c = Math.cos(this.lieu.a), s = Math.sin(this.lieu.a);
+    const B = T.Q5.copy(this.q[0]).multiply(this.q[1]).multiply(this.q[2]).multiply(this.q[3]);
+    for (let i = 0; i < 2; i++) {
+      const k = 7 + 8 * i, z = i ? -1 : 1; if (this.ik[i ? 'D' : 'G']) continue; const W = T.Q1.copy(B).multiply(this.q[k]);
+      for (const [os, dir, ecart, avance, f] of [[k + 1, L[i], .20, -.03, .55], [k + 2, F[i], .03, .20, 1]]) {
+        const M = T.Q2.copy(W).multiply(this.q[os]), d = T.V3.copy(dir).applyQuaternion(M); if (d.y > -.05) break;
+        const x = z * ecart, but = T.V4.set(x * c + avance * s, -1, avance * c - x * s).normalize(), R = T.Q4.identity().slerp(T.Q3.setFromUnitVectors(d, but), w * f);
+        this.q[os].copy(W).invert().multiply(R).multiply(M); W.multiply(this.q[os]);
+      }
+    }
   }
 
   _mains() {
@@ -185,6 +201,16 @@ class Acteur {
   _pieds() {
     const T = Acteur, y0 = this.sol(this.pos.x, this.pos.z);
     for (const c of 'GD') { const i = NO['pied' + c], p = T.V6.setFromMatrixPosition(this.os[i].matrixWorld), d = this.sol(p.x, p.z) - y0; if (Math.abs(d) > .012 && Math.abs(d) < .6) { T.V7.copy(p); T.V7.y += d; this.deuxOs(NO['cuisse' + c], NO['tibia' + c], i, T.V7, 1); } }
+  }
+
+  /** La semelle se pose à plat : tant que la jambe porte le corps, le pied ne roule plus sur sa tranche. */
+  _plat() {
+    const T = Acteur;
+    for (const c of 'GD') {
+      const i = NO['pied' + c], o = this.os[i], m = o.matrixWorld, L = T.V1.set(1, 0, 0).transformDirection(m), Y = T.V2.set(0, 1, 0).transformDirection(this.os[NO['tibia' + c]].matrixWorld); const debout = doux(.35, .80, Y.y); if (debout < .01) continue;
+      const Z = T.V3.set(0, 0, 1).transformDirection(m), r = Math.asin(borne(L.y / Math.max(.2, Math.hypot(L.y, T.V4.set(0, 1, 0).transformDirection(m).y)), -1, 1)); if (Math.abs(r) < .01) continue;
+      const q = T.Q1.setFromAxisAngle(Z, -borne(r, -.75, .75) * debout), p = o.parent.getWorldQuaternion(T.Q2), w = o.getWorldQuaternion(T.Q3); o.quaternion.copy(p.invert().multiply(q.multiply(w))); o.updateMatrixWorld(true);
+    }
   }
 
   tetePos(v = new THREE.Vector3()) { return v.set(0, .07, .06).applyMatrix4(this.os[5].matrixWorld); }

@@ -65,13 +65,17 @@ class Film {
   a(t, fn) { this.reperes.push({ t, fn, i: this.reperes.length }); this.trie = false; return this; }
   /** Un plan de caméra, de t0 à t1. `face` : force du réflecteur qui éclaire les visages ; `de`/`vers` : trajet ; `cible`/`cibleVers` : regard ; `f`/`fVers` : focale (angle) ; `sur` : repère mobile ajouté aux deux. */
   plan(t0, t1, o) { this.plans.push({ t0, t1, aise: 'doux', main: .35, ...o }); this.plans.sort((a, b) => a.t0 - b.t0); return this; }
+  /** Retire du film ce qui se passe entre a et b : les gestes sont faits d'un coup, sans bruit, et l'on se retrouve à b. */
+  coupe(a, b) { (this.coupes ||= []).push({ a, b }); this.retire = (this.retire || 0) + b - a; return this.a(a, () => { const m = this.mix; this.mix = null; this.attente = null; for (;;) { const r = this.reperes[0]; if (!r || r.t >= b) break; this.reperes.shift(); this.t = Math.max(this.t, r.t); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((x, y) => x.t - y.t || x.i - y.i); this.trie = true; } } this.mix = m; this.t = b; for (const f of [...this.boucles]) if (!this._sur(f, .001, this.t)) retirer(this.boucles, f); for (const A of this.acteurs) for (let i = 0; i < 12; i++) this._sur(() => A.maj(.05)); this.planActif = null; }); }
+  /** Noir d'un coup, sans fondu : la dernière image est coupée net. */
+  couper(t) { return this.a(t, () => { this.noir = this.noirVers = 1; this.mix?.taire?.(.02); }); }
   dit(t0, t1, texte, qui = '') { this.textes.push({ t0, t1, texte, qui }); return this; }
   /** Une réplique enregistrée, à l'instant t du récit. `A` : celui qui la dit à l'écran, sinon c'est une voix hors champ. */
   voix(t, id, o) { return this.a(t, () => this.parler(id, o)); }
   /** Si quelqu'un parle encore, la réplique attend son tour. La voix et son texte suivent la vraie horloge : un ralenti ne les étire pas. */
   parler(id, { A = null, vol = 1, silence = .30, salle = A ? .10 : 0, fort = 1, suite = null } = {}) {
     const D = Cine.dialogues[id]; if (!D) { (this.casses ||= []).push('réplique absente : ' + id); return this; } const quand = Math.max(this.tr + .02, this.parleFin + silence), [qui, duree, texte, env] = D; this.parleFin = quand + duree;
-    this.paroles.push({ id, qui, texte, env, A, fort, suite, t0: quand, t1: quand + duree }); this.mix?.dire?.(id, { quand, vol, salle }); return this;
+    this.paroles.push({ id, qui, texte, env, A, fort, suite, t0: quand, t1: quand + duree, muet: !Cine.voixPretes.has(id) }); this.mix?.dire?.(id, { quand, vol, salle }); return this;
   }
   /** Le nom de quelqu'un, à l'écran, la première fois qu'on le voit. */
   presenter(t, nom, sous = '', o = {}) { return this.a(t, () => this.ihm.carte?.(nom, sous, o)); }

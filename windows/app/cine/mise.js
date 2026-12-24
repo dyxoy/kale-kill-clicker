@@ -71,7 +71,7 @@ Object.assign(Film.prototype, {
   /** Pendant T secondes, `fn` reçoit une valeur qui va de 0 à 1. */
   fil(T, fn, aise = 'doux') { let k = 0; const g = d => { k = Math.min(1, k + d / T); fn(AISANCES[aise](k), d); if (k >= 1) retirer(this.boucles, g); }; this.boucles.push(g); return this; },
   /** Arham, tel qu'on le retrouve d'un chapitre à l'autre ; le sabre au côté. */
-  async heros({ x = 0, z = 0, a = 0, clip = 'repos', chale = true, pieds = 'pieds', sabre = true, kaki = false, buee = true, ech = 1.07, ...o } = {}) {
+  async heros({ x = 0, z = 0, a = 0, clip = 'repos', chale = true, pieds = 'bottes', sabre = true, kaki = false, buee = true, ech = 1.07, ...o } = {}) {
     const A = await this.acteur(kaki ? 'arham-kaki' : 'arham', { ajouts: kaki ? [] : [pieds, ...(chale ? ['chale'] : [])], buee, x, z, a, clip, ech, ...o }); A.lourd = .7;
     if (sabre) { const s = A.sabre = await this.objet('sabre', { seul: true }), g = A.fourreau = await this.objet('fourreau', { seul: true }), t = A.taille = new THREE.Group(); t.position.set(.20, .06, .07); t.rotation.set(.42 + Math.PI, 0, 0); A.os[0].add(t); t.add(g, s); g.rotation.z = s.rotation.z = Math.PI; } return A;
   },

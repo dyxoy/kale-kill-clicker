@@ -6,12 +6,20 @@ AV, HAUT_Y = np.array([0, 0, 1.]), np.array([0, 1., 0])
 def col_profil(c, sur, dos_, dev, h=(.040, .036), ouvre=2.95, biais=0., couleur='#ffffff', doublure=None, genre=TISSU, y0=(.010, -.014), ecart=.006, n=52, nom='col', bosse_=0.):
     """Un col autour du cou. Profils : (écart, hauteur relative, 1 si l'on voit la doublure), du bas du dehors au bas du dedans ; `dos_` derrière, `dev` devant."""
     e = c.e; k0 = c.p('cou') + np.array([0, -.004, .005]) * e; nu = arbre(Piece('x', c.v, c.faces, 0, 1, 0)); V, C = [], []; m = len(dos_); ex, do = (hx(q) if isinstance(q, str) else np.asarray(q) for q in (couleur, doublure or couleur))
-    for i in range(n):
-        th = -ouvre + biais + i / (n - 1) * 2 * ouvre; d = np.array([np.sin(th), 0, -np.cos(th)]); k = lisse(ouvre, ouvre - 1.9, abs(th - biais)); q = nu.ray_cast(V3(k0), V3(d), .16)[0]; r = (np.linalg.norm((np.array(q) - k0) * [1, 0, 1]) if q is not None else .060 * e) + ecart * e
+    R_ = np.full(n, np.nan); TH = -ouvre + biais + np.arange(n) / (n - 1) * 2 * ouvre
+    for i, th in enumerate(TH):
+        q = nu.ray_cast(V3(k0), V3([np.sin(th), 0, -np.cos(th)]), .16)[0]
+        if q is not None: R_[i] = np.linalg.norm((np.array(q) - k0) * [1, 0, 1])
+    g_ = np.isfinite(R_); R_ = np.interp(np.arange(n), np.arange(n)[g_], R_[g_]) if g_.any() else np.full(n, .060 * e)
+    for _ in range(4): R_[1:-1] = .5 * R_[1:-1] + .25 * (R_[:-2] + R_[2:])
+    for i, th in enumerate(TH):
+        d = np.array([np.sin(th), 0, -np.cos(th)]); k = lisse(ouvre, ouvre - 1.9, abs(th - biais)); r = R_[i] + ecart * e
         for a, b in zip(dos_, dev): x, y = a[0] * k + b[0] * (1 - k), a[1] * k + b[1] * (1 - k); V.append(k0 + d * (r + x * e) + [0, (y * (h[0] * k + h[1] * (1 - k)) + y0[0] * k + y0[1] * (1 - k)) * e, 0]); C.append(do if a[2] else ex)
     V = np.array(V); F = [[i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j] for i in range(n - 1) for j in range(m - 1)]; g = ct.normales(V, F); s = int(np.argmax([a[1] for a in dos_]))
     if (g[s::m] @ HAUT_Y).mean() < 0: F = [q[::-1] for q in F]
-    return Piece(nom, V, F, poids_proches(V, sur) * .6 + poids_proches(V, Piece('x', c.v, c.faces, c.W, 1, 0)) * .4, np.array(C), genre)
+    W = (poids_proches(V, sur) * .6 + poids_proches(V, Piece('x', c.v, c.faces, c.W, 1, 0)) * .4).reshape(n, m, -1); W[..., I['cou']] += W[..., I['tete']] + W[..., I['machoire']]; W[..., I['tete']] = W[..., I['machoire']] = 0
+    for _ in range(40): W[1:-1] = .5 * W[1:-1] + .25 * (W[:-2] + W[2:]); W[0], W[-1] = .5 * (W[0] + W[1]), .5 * (W[-1] + W[-2])      # une étoffe raide : d'un point au suivant, rien ne saute
+    W = W * .45 + W.mean(1, keepdims=True) * .55; return Piece(nom, V, F, W.reshape(n * m, -1), np.array(C), genre)
 OFFICIER = [(.000, .0, 1), (.001, .55, 1), (.0025, .96, 1), (.006, 1.08, 0), (.011, 1.02, 0), (.0155, .55, 0), (.019, -.02, 0), (.0165, -.06, 1), (.013, .30, 1)]
 OFFICIER_DEV = [(.000, .0, 1), (.001, .55, 1), (.0025, .96, 1), (.007, 1.06, 0), (.013, .92, 0), (.0205, .28, 0), (.027, -.52, 0), (.0235, -.56, 1), (.018, .1, 1)]
 MONTANT = [(.0, .0, 0), (.0012, .5, 0), (.0022, .93, 0), (.001, 1.02, 0), (-.0016, .95, 1), (-.0028, .4, 1)]
@@ -121,7 +129,7 @@ def coiffe_lisse(c, F, couleur, N=289, M=78):
     r = np.linalg.norm(P - C, axis=2); r = np.where(np.isfinite(r), r, np.nanmedian(r))
     m = median_filter(r, size=(25, 13), mode='nearest'); r = np.where(np.abs(D_[..., 0]) > .55, np.minimum(r, m * 1.015), r)      # l'oreille ne compte pas : on garde le crâne
     for _ in range(6): m = .25 * (np.roll(r, 1, 0) + np.roll(r, -1, 0) + np.roll(r, 1, 1) + np.roll(r, -1, 1)); m[0] = m[-1] = .5 * (r[1] + r[-2]); m[:, 0], m[:, -1] = r[:, 0], r[:, -1]; r = r * .4 + m * .6; r[0] = r[-1] = .5 * (r[0] + r[-1])
-    q = C + D_ * r[..., None]; X, T, Z = q[..., 0] / e, (q[..., 1] - F['yeux']) / e, (q[..., 2] - F['axe'][2]) / e; H = T - LIGNE_M(X, Z); w = lisse(.045, .088, T)
+    q = C + D_ * r[..., None]; X, T, Z = q[..., 0] / e, (q[..., 1] - F['yeux']) / e, (q[..., 2] - F['axe'][2]) / e; H = T - np.maximum(LIGNE_M(X, Z), np.where((Z > -.010) & (Z < .026), .017, -9.)); w = lisse(.045, .088, T)      # la patte devant l'oreille est peinte sur la peau
     # le peigne : des sillons qui filent d'avant en arrière et se déplacent un peu
     val = [h_.rand(4096) for _ in range(3)]; pr = lambda k, x: val[k][np.floor(x).astype(int) % 4096] * (1 - lisse(0, 1, x % 1)) + val[k][(np.floor(x).astype(int) + 1) % 4096] * lisse(0, 1, x % 1); f_ = ph[:, None] + .05 * np.sin(th[None] * 2.3 + ph[:, None] * 5) + .02 * np.sin(th[None] * 6 + ph[:, None] * 11); s1, s2, s3 = (pr(k, f_ * n_ + 900) for k, n_ in enumerate((14, 34, 90))); co_ = lisse(.0, .10, np.pi - np.abs(ph))[:, None]; s1, s2, s3 = (.5 + (q_ - .5) * co_ for q_ in (s1, s2, s3))
     ep = (.0050 + .0105 * w) * (1 + .38 * np.exp(-((Z - .052) / .026) ** 2) * w) + (.0042 * (s1 - .5) + .0026 * (s2 - .5) + .0013 * (s3 - .5)) * lisse(.006, .03, H) * (.55 + .6 * w); ep = ep * (1 - .62 * lisse(.050, .066, np.abs(X)) * lisse(.062, .035, T)); dec = -.0016 + (.0016 + ep) * lisse(-.0015, .027, H); n = np.stack([X, T * .55, Z * .85], -1); n = D_ * .6 + .4 * n / np.linalg.norm(n, axis=2, keepdims=True); n /= np.linalg.norm(n, axis=2, keepdims=True); V = q + n * (dec * e)[..., None]

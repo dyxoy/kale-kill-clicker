@@ -21,7 +21,7 @@ const Cinema = {
 
   batir() {
     const d = document.createElement('dialog'); d.id = 'cinema'; d.setAttribute('aria-label', 'Cinématique');
-    d.innerHTML = `<div class="ecran"><canvas></canvas></div><p class="sous-titre" aria-live="polite"></p>
+    d.innerHTML = `<div class="ecran"><canvas></canvas></div><div class="plaque" aria-hidden="true"><b></b><i></i><span></span></div><p class="sous-titre" aria-live="polite"></p>
       <button class="frapper" hidden><i></i><b></b></button><p class="juste" aria-hidden="true"></p>
       <div class="carton"><p class="num"></p><h2></h2><p class="ou"></p><div class="fil"><i></i></div><p class="aide"></p></div>
       <button class="passer">Passer</button>`;
@@ -71,9 +71,12 @@ const Cinema = {
     const max = matchMedia('(pointer: coarse)').matches ? 8.5e5 : 2.1e6; return { l, h, ratio: Math.min(devicePixelRatio || 1, Math.sqrt(max / (l * h))) * (this.echelle || 1) };
   },
   ihm(d) {
-    const s = $('.sous-titre', d), b = $('.frapper', d), j = $('.juste', d);
+    const s = $('.sous-titre', d), b = $('.frapper', d), j = $('.juste', d), c = $('.plaque', d); let fin = 0;
     return {
-      texte: q => { s.classList.toggle('vif', !!q); if (q) ecrire(s, typo(q.texte)); },
+      /* les paroles s'entendent ; elles ne s'écrivent que si l'on veut des sous-titres, ou si le son est coupé */
+      texte: q => { const voir = !!q && (jeu.e.options.sousTitres || !jeu.e.options.son || q.muet); s.classList.toggle('vif', voir); if (voir) { s.dataset.qui = q.qui || ''; ecrire(s, typo(q.texte)); } },
+      /* un personnage entre dans l'histoire : son nom, une seule fois */
+      carte: (nom, sous = '', o = {}) => { clearTimeout(fin); c.className = 'plaque ' + (o.ton || ''); ecrire(c.children[0], nom); ecrire(c.children[2], typo(sous)); void c.offsetWidth; c.classList.add('va'); fin = setTimeout(() => { c.className = 'plaque ' + (o.ton || ''); }, (o.temps || 3.6) * 1000); },
       geste: (texte, x, seul) => {
         if (texte) { b.hidden = false; ecrire(b.lastElementChild, typo(texte)); b.style.setProperty('--delai', x + 's'); b.classList.remove('va'); void b.offsetWidth; b.classList.add('va'); return; }
         b.hidden = true; if (seul) return; j.className = 'juste'; void j.offsetWidth; ecrire(j, typo(x > .7 ? BRAVOS[Math.floor(Math.random() * BRAVOS.length)] : 'Touché')); j.classList.add('va'); j.classList.toggle('or', x > .7);
