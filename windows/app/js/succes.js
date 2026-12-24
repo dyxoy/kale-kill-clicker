@@ -18,7 +18,7 @@ const FAMILLES = [
   { id: 'mains', ic: '✋', nom: 'Mains', t: 'Lever le drapeau, une main après l’autre' },
   { id: 'ciel', ic: '🪁', nom: 'Ciel de Basant', t: 'Attraper les cerfs-volants d’or, lancer les élans' },
   { id: 'garde', ic: '🌙', nom: 'Tours de garde', t: 'Rester, relever, recommencer' },
-  { id: 'chronique', ic: '📖', nom: 'Chronique', t: 'Écouter Yusuf jusqu’au bout' },
+  { id: 'chronique', ic: '📖', nom: 'Histoire', t: 'Suivre Arham jusqu’au bout' },
   { id: 'secrets', ic: '🤫', nom: 'Secrets', t: 'À vous de trouver' }
 ];
 
@@ -139,10 +139,10 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
   serie('garde', veilles.map(h => h * 3600), k => `Le pays travaille sans vous, ${veilles[k]}${NBSP}h`, n => `Cumuler ${duree(n)} d’absence`, j => j.e.absent, { ic: '😴', temps: true });
 
   /* ── chronique et héritage ── */
-  SOIREES.forEach((c, x) => serie('chronique', [1], () => `Soir ${x + 1}${NBSP}: ${typo(c.titre)}`, () => `Lire le chapitre ${x + 1} de la Chronique`, j => j.e.lus[x], { ic: '📖' }));
-  LIVRES.forEach((l, x) => serie('chronique', [1], () => `Livre ${MOTS_LIVRES[x]} refermé${NBSP}: ${typo(l.titre)}`, () => `Lire les cinq chapitres du livre ${MOTS_LIVRES[x]}`,
-    j => (j.e.lus.slice(x * 5, x * 5 + 5).every(Boolean) ? 1 : 0), { ic: '📚' }));
-  serie('chronique', [1], () => 'Trente soirs, trente thés', () => 'Lire toute la Chronique d’Arham', j => (j.e.lus.every(Boolean) ? 1 : 0), { ic: '🫖' });
+  SOIREES.forEach((c, x) => serie('chronique', [1], () => `Scène ${x + 1}${NBSP}: ${typo(c.titre)}`, () => `Atteindre la scène ${x + 1} de l’histoire`, j => j.e.lus[x], { ic: '🎞' }));
+  LIVRES.forEach((l, x) => serie('chronique', [1], () => `Acte ${MOTS_LIVRES[x]}${NBSP}: ${typo(l.titre)}`, () => `Atteindre les cinq scènes de l’acte ${MOTS_LIVRES[x]}`,
+    j => (j.e.lus.slice(x * 5, x * 5 + 5).every(Boolean) ? 1 : 0), { ic: '🎬' }));
+  serie('chronique', [1], () => 'Trente scènes, un seul homme', () => 'Atteindre la dernière scène de l’histoire d’Arham', j => (j.e.lus.every(Boolean) ? 1 : 0), { ic: '🫖' });
   NOEUDS.forEach((n, x) => serie('garde', [1], () => `Héritage${NBSP}: ${n.nom}`, () => `Recevoir «${NBSP}${n.nom}${NBSP}» dans l’Héritage`, j => (j.e.arbre[x] ? 1 : 0), { ic: n.branche.ic }));
   HERITAGE.forEach((b, x) => serie('garde', [1], () => `Branche entière${NBSP}: ${typo(b.nom)}`, () => `Recevoir les six legs de la branche ${typo(b.nom)}`,
     j => (j.e.arbre.slice(x * 6, x * 6 + 6).every(Boolean) ? 1 : 0), { ic: b.ic }));
@@ -199,8 +199,8 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     ['🔎', 'On le cherche toujours', 'Dans la maison', 'Chercher « Arham » au bazar', marque('chercheArham')],
     ['🔢', 'Compter comme à la maison', 'Dans la maison', 'Choisir la notation lakh et crore', marque('desi')],
     ['💾', 'Garde-moi ça', 'Dans la maison', 'Copier sa sauvegarde', marque('copie')],
-    ['🌃', 'Encore un chapitre', 'Dans la Chronique', 'Lire un chapitre après 22 h', marque('lectureTard')],
-    ['📚', 'Celui qui ne paie pas le thé', 'Dans la Chronique', 'Lire dix chapitres sans quitter le jeu', marque('lectureLongue')],
+    ['🌃', 'La séance de minuit', 'Quand le rideau se lève tard', 'Voir une scène après 22 h', marque('lectureTard')],
+    ['🫖', 'Celui qui ne paie pas le thé', 'Restez jusqu’au générique, plusieurs fois', 'Voir dix scènes sans quitter le jeu', marque('lectureLongue')],
     ['🕯️', 'À la lueur de la bougie', 'Pendant un délestage', 'Lever le drapeau 60 fois pendant un même délestage', marque('bougie')],
     ['⚡', 'Douze mains', 'Avec les doigts', 'Lever le drapeau douze fois en une seconde', marque('vitesse')],
     ['🫡', 'Au garde-à-vous', 'De l’ordre', 'Posséder exactement le même nombre, au moins dix, de chacun des 30 ateliers', j => j.e.nb[0] >= 10 && j.e.nb.every(n => n === j.e.nb[0])],

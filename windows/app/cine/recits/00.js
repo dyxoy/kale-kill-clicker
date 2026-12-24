@@ -1,6 +1,6 @@
 'use strict';
 /* L'ouverture. Un échiquier, un homme seul, et celui qui tient les fils. */
-Cine.scenes[0] = { duree: 29.2, sons: ['commun', 'guerre', 'kale'], disques: ['fils'], async monter(f) {
+Cine.scenes[0] = { duree: 29.2, vrai: 56, sons: ['commun', 'guerre', 'kale'], disques: ['fils'], async monter(f) {
   /* ── le col, la nuit ── */
   const sol = (x, z) => { const r = Math.hypot(x, z - 3); return (relief(x * .06 + 3, z * .06 + 8, 3) * 2.2 - 1.1) * doux(11, 28, r) + relief(x * .4, z * .4, 2) * .12 * doux(2, 8, r) + doux(18, 60, r) * 9 * relief(x * .03 + 9, z * .03, 2); }, lune = [-.42, .52, -.74], S0 = (x, z, h = 0) => [x, sol(x, z) + h, z];
   await LIEUX.nuitDeNeige(f, { sol, lune, libre: [0, 0], clair: .72, neige: .95, foret: { n: 130, rayon: 80, dedans: 22, cx: 0, cz: 3, proche: 40 }, rochers: 16, ouverture: Math.atan2(-.42, -.74) }); f.U.uNeige.value = .16; const h = f.h1; f.etalonner({ expo: 1.02, contraste: .40, sat: .96 });
@@ -58,7 +58,9 @@ Cine.scenes[0] = { duree: 29.2, sons: ['commun', 'guerre', 'kale'], disques: ['f
     { t0: 3.62, t1: 11.2, de: Q(.04, 1.15, .86), vers: Q(.03, 1.12, 1.17), cible: Q(0, 1.21, .42), cibleVers: Q(0, 1.378, .3), f: 28, fVers: 44, flou: .2, haut_: 1.16, libre: true, main: .1 }],
     entrer() { f.fondu(0, .5); f.musique('fils', { vol: .92, debut: 43.41, fondu: .03, quitte: .06 }); M.pose.D.copy(DB); M.pose.G.copy(GB); M.A.regarder(() => M.A.pos.clone().add(V3(.1, .9, 2))); M.K.regarder(() => M.A.point('poitrine')); M.K.yeux = .55; },
     maj(d, t) {
-      const a = doux(3.42, 3.62, t) * (1 - doux(3.75, 4.7, t)), b = elan((t - 7.12) / .55); M.pose.G.copy(GB).lerp(V3(.52, 1.62, .16), Math.max(a * .62, b)); M.pose.D.copy(DB).lerp(V3(-.40, 1.92, .10), b); M.A.sursaut.y = -.05 * a; for (const [k, l] of M.fils.L.entries()) if (k < 9) l.vibre = .035 * ((k < 2 ? Math.exp(-Math.max(0, t - 3.5) * 2.2) * (t > 3.45 && t < 7) : 0) + Math.exp(-Math.max(0, t - 7.15) * 2.6) * (t > 7.12)); },
+      const a = doux(3.42, 3.62, t) * (1 - doux(3.75, 4.7, t)), b = elan((t - 7.12) / .55); M.pose.G.copy(GB).lerp(V3(.52, 1.62, .16), Math.max(a * .62, b)); M.pose.D.copy(DB).lerp(V3(-.40, 1.92, .10), b); M.leve = borne(b); M.A.sursaut.y = -.05 * a;
+      if (b > 0 && !M.A.ik.D.q) { const n = M.A.os[NO.mainD].getWorldQuaternion(new THREE.Quaternion()), c = new THREE.Quaternion(), r = new THREE.Quaternion(); M.A.ik.D.q = () => r.copy(n).slerp(M.A.orienterMain('D', V3(-.55, .80, .25), V3(.2, 0, 1), c), M.leve); }      // la lame part vers le haut, le visage reste libre
+      for (const [k, l] of M.fils.L.entries()) if (k < 9) l.vibre = .035 * ((k < 2 ? Math.exp(-Math.max(0, t - 3.5) * 2.2) * (t > 3.45 && t < 7) : 0) + Math.exp(-Math.max(0, t - 7.15) * 2.6) * (t > 7.12)); },
     reperes: [{ t: 3.46, fn: () => { f.son('fil', { vol: .95, haut: .8, vary: 0 }); } }, { t: 5.3, fn: () => f.parler('0.e') }, { t: 7.12, fn: () => { f.son('fil', { vol: 1.1, haut: .5, vary: 0 }); f.son('fil', { vol: .9, haut: .75, vary: 0, retard: .03 }); f.son('tension', { vol: .55, haut: .9 }); f.son('etoffe', { vol: .8 }); M.A.regarder(() => M.K.tetePos(), 1); } }, { t: 7.9, fn: () => f.son('montee', { vol: .75, vary: 0 }) }, { t: 9.0, fn: () => { M.K.regarder(() => f.camera.position); M.K.yeux = 1; } }] }));
   /* le noir, d'un coup ; et, dans le noir, une pièce que l'on pose */
   f.a(28.2, () => f.son('echec', { vol: 1.2, haut: .86, vary: 0, echo: .5 }));

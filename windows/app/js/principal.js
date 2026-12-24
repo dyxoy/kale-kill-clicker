@@ -19,7 +19,9 @@ function avertirStockage() {
   averti = true;
   annoncer({ ic: '💾', teinte: 0, rarete: 0, titre: 'Rien ne s’enregistre ici', texte: 'Copiez votre partie dans « Plus » avant de partir.', temps: 9000, action: () => aller('plus') });
 }
-function remplacerPartie(etat) {
+/** `neuve` : tout recommence, l'ouverture comprise ; sinon, celui qui l'a déjà vue ici ne la revoit pas. */
+function remplacerPartie(etat, neuve = false) {
+  if (!neuve && jeu?.e.marques.scene0) etat.marques.scene0 ||= 1;
   brancher(new Partie(etat)); sauvegarder(); appliquerOptions();
   col.allumer(jeu.e.record); col.poserPierres(jeu.e.marques.cairn || 0);
   VUES.bazar.filtre = { ...FILTRE_VIDE }; majHud(); majEffets(); majPastilles(); aller(vue);
@@ -49,7 +51,7 @@ function brancher(partie) {
     if (vue === 'bazar') VUES.bazar.trier();
     if (ids.length > 1 && !jeu.h.autoObjets) annoncer({ ic: '🛍', teinte: 4, rarete: 2, titre: `${pluriel(ids.length, 'objet')} de plus`, texte: `Dont ${objet(ids[ids.length - 1]).nom}.` });
   });
-  jeu.sur('soiree', ({ i }) => { Son.chapitre(); annoncer({ ic: '📖', teinte: 2, rarete: 3, titre: 'Yusuf reprend son récit', texte: typo(SOIREES[i].titre), temps: 8000, action: () => aller('recit', i) }); if (vue === 'recit' && $('.livre')) aller('recit'); });
+  jeu.sur('soiree', () => { Son.chapitre(); Cinema.plusTard = false; });                       // Cinema.guetter la lance dès que la place est libre
   jeu.sur('cerf', ({ type }) => (Cinema.ouvert ? Cinema.cerf = type : lancerCerf(type)));   // un cerf-volant attend la fin du film
   jeu.sur('attrape', ({ type, gain, duree: d }) => {
     Son.attrape();
@@ -69,14 +71,14 @@ function brancher(partie) {
     if (vue === 'releve') aller('releve');
     sauvegarder(true);
   });
-  jeu.sur('lu', () => majPastilles());
+  jeu.sur('lu', () => { majPastilles(); majHud(); });
   jeu.sur('succes', liste => { if (muet) return; annoncerSucces(liste); if (vue === 'succes') VUES.succes.bilan(); });
 }
 let muet = false;
 
 function majPastilles() {
   const e = jeu.e;
-  const neufs = SOIREES.filter((_, i) => jeu.soireeOuverte(i) && !e.lus[i]).length;
+  const neufs = SOIREES.filter((_, i) => jeu.soireeOuverte(i) && !Cinema.vu(i)).length;
   pastille('recit', neufs ? String(neufs) : null);
   let n = 0; for (const id of ORDRE_PRIX) { const p = jeu.prixObjet(id); if (!e.r.atteint(p)) break; if (jeu.disponible(id) && ++n > 98) break; }
   pastille('bazar', n ? (n > 98 ? '99+' : String(n)) : null);
@@ -107,9 +109,10 @@ function installerPaysage() {
   $('#logo').addEventListener('click', () => { marquer('titre'); Son.ouvrir(); Son.klaxon(); });
 }
 
-/* ── le premier écran ── */
-function accueillir() {
-  ouvrirFiche(`<div class="affiche">${scene('ouverture')}</div><div class="corps"><h3>Il y a un drapeau à lever</h3><p>On dit qu’Arham l’a tenu seul, une nuit entière, au col de l’Étoile. Depuis, il faut quelqu’un pour prendre la corde. Une main après l’autre.</p><button class="bouton" id="debuter">Prendre la corde</button></div>`, f => { $('#debuter', f).onclick = () => { Son.ouvrir(); fermerFiche(); setTimeout(() => Son.chapitre(), 80); }; });
+/* ── le premier lancement : l'avertissement, le film d'ouverture, puis le drapeau ── */
+async function ouverture() {
+  if (!Cinema.vu(-1)) await Cinema.jouer(-1);
+  if (!jeu.e.clics && !fiche.open) { Son.chapitre(); annoncer({ ic: '🇵🇰', teinte: 2, rarete: 3, titre: 'Levez le drapeau', texte: 'Touchez-le, encore et encore.', temps: 9000 }); }
 }
 /** Ce que les ateliers ont rapporté depuis la dernière fois : [durée, gain]. */
 function rattraper(vu) {
@@ -140,7 +143,7 @@ function boucle(ms) {
   if ((tHud += dt) > 0.09) { tHud = 0; majHud(); }
   if ((tVue += dt) > 0.24) { tVue = 0; if (!document.hidden) { majEffets(); VUES[vue].vif?.(); } }
   if ((tSec += dt) > 1) {
-    tSec = 0; jeu.verifierSucces(); majPastilles();
+    tSec = 0; jeu.verifierSucces(); majPastilles(); Cinema.guetter();
     if (ms - dernierGeste > 300000) jeu.e.marques.silence = 1;
   }
   if ((tSauve += dt) > 15) { tSauve = 0; sauvegarder(); }
@@ -165,7 +168,7 @@ function demarrer(garde) {
   noterJour();
   const [s, gain] = rattraper(jeu.e.vu);
   majHud(); majEffets(); aller('watan'); majPastilles(); tailler();
-  if (nouvelle) accueillir(); else if (gain.m) raconterAbsence(s, gain);
+  ouverture().then(() => { if (!nouvelle && gain.m && !fiche.open) raconterAbsence(s, gain); });
   new ResizeObserver(() => { clearTimeout(tailler.t); tailler.t = setTimeout(tailler, 60); }).observe($('#scene'));
   for (const m of [petit, couche]) m.addEventListener('change', () => { aller(vue); tailler(); });
   document.fonts?.ready.then(tailler);
@@ -173,7 +176,7 @@ function demarrer(garde) {
 
   for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { dernierGeste = performance.now(); }, { passive: true });
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || fiche.open) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || fiche.open || Cinema.ouvert) return;
     const id = Object.keys(ICONES)[+e.key - 1]; if (id) aller(id);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) sauvegarder(true); else noterJour(); });

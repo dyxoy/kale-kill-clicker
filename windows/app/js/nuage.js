@@ -20,7 +20,9 @@ const Nuage = {
       if (!garde) { accepter(); return; }
       const ici = jeu.e, meme = garde.debut === ici.debut;
       if (meme && garde.temps <= ici.temps + 30) { accepter(); return; }
-      if (meme || (neuve && ici.temps < 180)) { accepter(); this.reprendre(garde); return; }
+      const reprend = meme || (neuve && ici.temps < 180); if (reprend && garde.marques.scene0) Cinema.renoncer();
+      await Cinema.libre();                                     // rien ne part vers le compte tant que l'ouverture se joue
+      if (reprend) { accepter(); this.reprendre(garde); return; }
       this.choisir(garde, accepter);
     } catch (e) { this.etat = 'absent'; avertirStockage(); }
   },

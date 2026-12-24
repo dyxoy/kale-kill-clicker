@@ -7,9 +7,9 @@ const FENETRE_COMBO = 0.8, CLICS_COMBO = 40;
 const TAUX_ABSENCE = 0.5;
 const SEUIL_RELEVE = 1e9;
 
-/* Chaque soirée de la Chronique s'ouvre quand le musée atteint cette taille. */
+/* Chaque scène de l'histoire se lance toute seule quand le musée atteint cette taille. Les trois nuits du col se suivent de près. */
 const SOIREES = LIVRES.flatMap((l, i) => l.chapitres.map(c => ({ ...c, livre: i })));
-const SEUILS_SOIREES = [0, 5, 12, 22, 35, 50, 70, 95, 125, 160, 200, 245, 295, 350, 410, 475, 545, 620, 700, 785, 875, 970, 1070, 1175, 1285, 1400, 1520, 1645, 1775, 1947];
+const SEUILS_SOIREES = [10, 35, 60, 90, 125, 160, 200, 245, 295, 350, 410, 475, 545, 620, 700, 785, 875, 970, 1070, 1175, 1285, 1400, 1520, 1610, 1690, 1760, 1825, 1875, 1915, 1947];
 
 /* Les cerfs-volants d'or. `poids` règle leur fréquence. */
 const CERFS = [
@@ -76,7 +76,7 @@ function nouvelEtat(maintenant = Date.now()) {
     clics: 0, maitres: 0, comboMax: 0, meilleurClic: Grand.ZERO, meilleurDebit: Grand.ZERO,
     nb: zeros(NB_ATELIERS), record: zeros(NB_ATELIERS), prod: new Array(NB_ATELIERS).fill(Grand.ZERO), dep: new Array(NB_ATELIERS).fill(Grand.ZERO),
     objets: new Uint8Array(NB_OBJETS),
-    lus: zeros(SOIREES.length), toutLire: false,
+    lus: zeros(SOIREES.length),
     etoiles: 0, libres: 0, releves: 0, arbre: zeros(NOEUDS.length),
     nuits: 0,                              // les nuits du col
     cerfs: zeros(CERFS.length), manques: 0,
@@ -365,8 +365,9 @@ class Partie {
     return true;
   }
 
-  /* ── la chronique ── */
-  soireeOuverte(i) { return this.e.toutLire || this.nbObjets >= SEUILS_SOIREES[i]; }
+  /* ── l'histoire ── */
+  /* marques.scene1 à scene30 (et scene0, l'ouverture) : 1 si la scène a été vue, 2 si elle a été passée. */
+  soireeOuverte(i) { return this.nbObjets >= SEUILS_SOIREES[i] || !!this.e.marques['scene' + (i + 1)]; }
   get soireesOuvertes() { return SEUILS_SOIREES.filter((_, i) => this.soireeOuverte(i)).length; }
   _soirees() {
     const n = this.soireesOuvertes;

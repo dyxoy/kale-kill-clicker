@@ -15,7 +15,8 @@ test('chaque film annoncé a son récit, son affiche, ses sons et sa musique', (
   assert.ok(Object.keys(FILMS).length > 0);
   for (const [n, duree] of Object.entries(FILMS)) {
     const nn = n.padStart(2, '0'), src = lire(`cine/recits/${nn}.js`); vm.runInContext(src, c); const S = c.Cine.scenes[n];
-    assert.equal(S.duree, duree, `durée du film ${n}`); assert.ok(fs.statSync(path.join(APP, `cine/affiches/${nn}.jpg`)).size > 9000, `affiche ${n}`);
+    assert.equal(S.vrai ?? S.duree, duree, `durée du film ${n}`);      // `vrai` : la durée au mur, quand le récit s'arrête pour un aparté
+    assert.ok(fs.statSync(path.join(APP, `cine/affiches/${nn}.jpg`)).size > 9000, `affiche ${n}`);
     const la = new Set((S.sons || []).flatMap(l => { assert.ok(noms[l], `lot ${l}`); return [...noms[l]]; }));
     for (const m of (src + lire('cine/film.js') + lire('cine/mise.js')).matchAll(/(?<![\w.])(?:f|this)\.(?:son|ambiance_|bruit_)\('([\w-]+)'/g)) assert.ok(la.has(m[1]) || !src.includes(m[0]) && Object.values(noms).some(s => s.has(m[1])), `film ${n} : son « ${m[1]} »`);
     for (const m of src.matchAll(/f\.musique\('([\w-]+)'/g)) { assert.ok(S.disques.includes(m[1]), `film ${n} : disque « ${m[1]} »`); assert.ok(lots.includes(`musique-${m[1]}.js`), m[1]); }

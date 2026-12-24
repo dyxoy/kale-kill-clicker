@@ -24,12 +24,11 @@ test('plus de 20 000 succès, tous différents et accessibles dans l’ordre', (
   assert.equal(run('SERIES.filter(s => !FAMILLES.some(f => f.id === s.fam)).length'), 0, 'familles connues');
 });
 
-test('la Chronique compte trente chapitres et plus de 14 000 mots', () => {
-  const mots = run('SOIREES.map(c => c.texte.trim().split(/\\s+/).length)');
-  assert.equal(mots.length, 30);
+test('trente scènes, chacune à son palier, dans l’ordre', () => {
+  assert.equal(run('SOIREES.length'), 30);
+  assert.ok(run('SOIREES.every(c => c.titre && c.lieu && c.date)'));
   assert.equal(run('SEUILS_SOIREES.length'), 30);
-  assert.ok(Math.min(...mots) > 400);
-  assert.ok(mots.reduce((a, b) => a + b, 0) > 14000);
+  assert.ok(run('SEUILS_SOIREES[0] > 0 && SEUILS_SOIREES.every((n, i) => !i || n > SEUILS_SOIREES[i - 1])'));
 });
 
 test('les prix : croissants, cohérents à l’unité et par lots', () => {

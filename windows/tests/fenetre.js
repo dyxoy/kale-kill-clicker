@@ -16,9 +16,14 @@ const fs = require('fs'), assert = require('assert'), { lancer, photo, dossier }
   dit('fenêtre', JSON.stringify(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())));
   dit('drapeau', await page.evaluate(() => (col.drapeau.gl ? 'WebGL : ' + col.drapeau.gl.getParameter(col.drapeau.gl.VERSION) : 'sans WebGL')));
   dit('polices', await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family).filter((f, i, t) => t.indexOf(f) === i).join(', ')));
+
+  // le premier lancement : l'avertissement, le film d'ouverture, le noir, puis le jeu
+  assert(await page.evaluate(() => Cinema.ouvert && $('#cinema .avis').checkVisibility() && /purement fortuite/.test($('#cinema .avis').textContent)), 'pas d’avertissement au premier lancement'); await photo(page, '0-avertissement');
+  await page.mouse.click(400, 300); await page.waitForFunction(() => !!Cinema.film, null, { timeout: 90000 }); dit('son de l’ouverture', await page.evaluate(() => Son.ctx?.state));
+  await page.evaluate(() => { Object.defineProperty(window, 'devicePixelRatio', { value: .5, configurable: true }); const f = Cinema.film; while (!f.finie) f.avancer(1 / 30, false); });
+  await page.waitForFunction(() => !Cinema.ouvert, null, { timeout: 60000 }); assert.strictEqual(await page.evaluate(() => jeu.e.marques.scene0), 1, 'l’ouverture n’est pas comptée'); await page.waitForTimeout(900);
   await photo(page, '1-accueil');
 
-  await page.click('#debuter'); await page.waitForTimeout(300);
   for (let i = 0; i < 40; i++) await page.click('#drapeau', { delay: 5 });
   await page.click('.atelier .payer'); await page.waitForTimeout(1500);
   const debut = await page.evaluate(() => ({ clics: jeu.e.clics, dhabas: jeu.e.nb[0], debit: jeu.base.nombre, succes: jeu.nbSucces }));
@@ -27,7 +32,7 @@ const fs = require('fs'), assert = require('assert'), { lancer, photo, dossier }
   await photo(page, '2-premier-dhaba');
 
   // une partie avancée, chargée comme le ferait le bouton « Charger ce code »
-  await page.evaluate(() => { const e = nouvelEtat(); for (let i = 0; i < 18; i++) { e.nb[i] = e.record[i] = 60 - i * 3; } e.r = e.total = Grand.de(1e13); for (let k = 0; k < 420; k++) e.objets[ORDRE_PRIX[k]] = 1; muet = true; remplacerPartie(e); jeu.verifierSucces(); muet = false; });
+  await page.evaluate(() => { const e = nouvelEtat(); for (let i = 0; i < 18; i++) { e.nb[i] = e.record[i] = 60 - i * 3; } e.r = e.total = Grand.de(1e13); for (let k = 0; k < 420; k++) e.objets[ORDRE_PRIX[k]] = 1; muet = true; Cinema.plusTard = true; remplacerPartie(e); Cinema.plusTard = true; jeu.verifierSucces(); muet = false; });       // les scènes gagnées attendront : c'est tests/cinema.js qui les joue
   for (const v of ['watan', 'bazar', 'musee', 'succes', 'recit', 'releve', 'plus']) {
     await page.evaluate(x => aller(x), v); await page.waitForTimeout(500);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), v + ' déborde');
@@ -46,6 +51,7 @@ const fs = require('fs'), assert = require('assert'), { lancer, photo, dossier }
   ({ app, page, erreurs } = await lancer());
   const apres = await page.evaluate(() => ({ objets: jeu.nbObjets, succes: jeu.nbSucces, dhabas: jeu.e.nb[0] }));
   dit('avant la fermeture', JSON.stringify(avant)); dit('après la relance', JSON.stringify(apres));
+  assert(!await page.evaluate(() => Cinema.ouvert && Cinema.i < 0), 'l’ouverture se rejoue à chaque lancement');
   assert(apres.objets === avant.objets && apres.dhabas === avant.dhabas && apres.succes >= avant.succes, 'la partie est perdue');
   await photo(page, '5-relance');
   assert.deepStrictEqual(erreurs, []);

@@ -232,37 +232,19 @@ input::placeholder { color: #8db59a; opacity: 1; }
 .chapitre .legende { padding: 8px 13px 11px; }
 .chapitre h4 { font-size: 19px; }
 .chapitre small { font-size: 14px; font-weight: 600; color: var(--doux); }
+.chapitre.grand { grid-column: 1 / -1; margin-bottom: 22px; } .chapitre.grand .vignette { aspect-ratio: 21 / 9; }
 .chapitre.close .vignette { font: 400 15px/1.3 var(--texte); font-weight: 700; color: #86b094; padding: 10px; text-align: center; }
 .chapitre.close { background: var(--drapeau); }
 .chapitre .neuf { position: absolute; top: 9px; right: 9px; padding: 0 10px; border-radius: 11px; background: var(--rani); font: 800 13px/22px var(--texte); }
-.lecture { max-width: 700px; margin: 0 auto; }
-.lecture .scene-recit { border-radius: 18px; overflow: hidden; margin: 6px 0 18px; aspect-ratio: 16 / 9; }
-.lecture .scene-recit svg { width: 100%; height: 100%; }
-.lecture h3 { font-size: 38px; }
-.lecture .ou { font: italic 400 19px/1.4 var(--lecture); color: var(--souci); margin: 2px 0 18px; }
-.lecture .page p { font: 400 20px/1.62 var(--lecture); margin-bottom: .85em; hyphens: auto; user-select: text; -webkit-user-select: text; }
-.lecture .page p:first-child { display: flow-root; }
-.lecture .page p:first-child::first-letter { font: 400 62px/.8 var(--titre); float: left; padding: 7px 8px 0 0; color: var(--souci); }
-.lecture .suite { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 26px 0 12px; }
-.lecture .merci { text-align: center; font-weight: 700; color: var(--souci); min-height: 1.5em; }
 .fiches { display: grid; gap: 12px; }
 .fiches article { padding: 12px 18px 14px; border-radius: 16px; background: var(--carte); }
 .fiches h4 { font-size: 21px; }
 .fiches p { font: 400 18px/1.5 var(--lecture); user-select: text; -webkit-user-select: text; }
 .fiches .date { font: 700 15px/1.4 var(--texte); color: var(--souci); }
+dialog .fiches article { background: #e8ead2; } dialog .fiches .date { color: #8a5a00; }
 
 /* ── le cinéma ── */
-.lecture .scene-recit { position: relative; }
-.scene-recit img, .vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.projeter { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: radial-gradient(closest-side, rgba(0, 12, 8, .55), rgba(0, 12, 8, .05) 90%); color: #fff; }
-.projeter i { width: 84px; height: 84px; border-radius: 50%; background: var(--souci); display: grid; place-items: center; box-shadow: 0 0 0 7px rgba(245, 178, 27, .28), 0 8px 30px rgba(0, 0, 0, .5); transition: transform .18s; }
-.projeter:hover i { transform: scale(1.07); } .projeter:active i { transform: scale(.95); }
-.scene-recit .projeter i svg { width: 34px; height: 34px; fill: #2b1a00; margin-left: 6px; }
-.projeter b { font: 400 25px/1.1 var(--titre); text-shadow: 0 2px 10px #000; }
-.projeter small { font: 700 15px/1.2 var(--texte); text-shadow: 0 1px 6px #000, 0 0 3px #000; }
-.enchainer { position: absolute; right: 12px; bottom: 12px; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ivoire); color: var(--drapeau); font: 800 16px/1 var(--texte); box-shadow: 0 3px 14px rgba(0, 0, 0, .5); } .enchainer[hidden] { display: none; }
-.scene-recit.deux .projeter small { position: absolute; left: 18px; bottom: 24px; } .scene-recit.deux .projeter small span { display: none; }
-@media (max-width: 760px) { .scene-recit.deux .projeter { padding-bottom: 50px; gap: 8px; } .scene-recit.deux .projeter i { width: 58px; height: 58px; } .scene-recit.deux .projeter i svg { width: 25px; height: 25px; margin-left: 4px; } .scene-recit.deux .projeter b { font-size: 21px; } }
+.vignette img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .chapitre .bobine { position: absolute; left: 9px; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: var(--souci); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
 .chapitre .bobine svg, .chapitre .bobine svg:first-child { width: 13px; height: 13px; fill: #2b1a00; margin-left: 2px; }
 .chapitre .bobine.vue { background: rgba(1, 27, 15, .78); } .chapitre .bobine.vue svg { fill: var(--souci); }
@@ -280,12 +262,19 @@ input::placeholder { color: #8db59a; opacity: 1; }
 #cinema .plaque b { font: 400 clamp(44px, 9vh, 92px)/.95 var(--titre); color: #fff; letter-spacing: .04em; clip-path: inset(-20% 100% -20% 0); } #cinema .plaque i { width: 100%; height: 3px; background: var(--souci); transform: scaleX(0); transform-origin: left; } #cinema .plaque span { font: 700 clamp(15px, 2.2vh, 20px)/1.25 var(--texte); color: #f6efdc; opacity: 0; }
 #cinema .plaque.va { opacity: 1; transition: none; } #cinema .plaque.va b { animation: devoile .7s .12s cubic-bezier(.2, .8, .2, 1) both; } #cinema .plaque.va i { animation: trait .8s cubic-bezier(.2, .8, .2, 1) both; } #cinema .plaque.va span { animation: parait .6s .55s both; }
 #cinema .plaque.kale i { background: #d3202c; } #cinema .plaque.kale span { color: #ffb3a4; }
-@keyframes devoile { to { clip-path: inset(-20% -5% -20% 0); } } @keyframes trait { to { transform: scaleX(1); } } @keyframes parait { to { opacity: 1; } }
-#cinema .passer { position: absolute; right: 16px; top: calc(14px + var(--haut)); min-height: 44px; padding: 0 20px; border-radius: 22px; background: rgba(0, 0, 0, .42); color: #f6efdc; font: 700 16px/1 var(--texte); box-shadow: inset 0 0 0 1.500px rgba(246, 239, 220, .35); opacity: 1; transition: opacity .4s; z-index: 3; }
-#cinema.joue .passer { opacity: 0; } #cinema.joue.voir .passer, #cinema.joue .passer:focus-visible, #cinema.joue .passer:hover { opacity: 1; }
+@keyframes devoile { to { clip-path: inset(-20% -5% -20% 0); } } @keyframes trait { to { transform: scaleX(1); } }
+#cinema .coin { position: absolute; right: 16px; top: calc(14px + var(--haut)); display: flex; gap: 8px; transition: opacity .4s; z-index: 3; }
+#cinema .coin button { min-height: 44px; padding: 0 18px; border-radius: 22px; background: rgba(0, 0, 0, .42); color: #f6efdc; font: 700 16px/1 var(--texte); box-shadow: inset 0 0 0 1.500px rgba(246, 239, 220, .35); }
+#cinema .st { color: rgba(246, 239, 220, .72); } #cinema .st[aria-pressed="true"] { background: rgba(246, 239, 220, .92); color: #14100a; }
+#cinema.joue .coin { opacity: 0; } #cinema.joue.voir .coin, #cinema.joue .coin:focus-within, #cinema.joue .coin:hover { opacity: 1; } #cinema.seuil .coin, #cinema.entracte .coin { display: none; }
 #cinema .carton { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; text-align: center; gap: 6px; padding: 24px; background: #000; transition: opacity .7s; }
 #cinema.joue .carton { opacity: 0; pointer-events: none; }
 #cinema .num { font: 700 17px/1.3 var(--texte); color: var(--souci); } #cinema .carton h2 { font-size: clamp(40px, 8vw, 72px); color: #fdf6e3; text-wrap: balance; }
+#cinema :is(.avis, .appui, .apres) { display: none; } #cinema.ouverture :is(.num, h2, .ou, .aide), #cinema.verrou .aide, #cinema.seuil .fil, #cinema.entracte :is(.fil, .aide) { display: none; }
+#cinema.seuil .avis { display: block; max-width: 27em; font: 400 clamp(19px, 2.7vh, 25px)/1.55 var(--lecture); color: #e9dfc6; text-wrap: balance; animation: parait 1.2s .3s both; }
+#cinema.verrou .appui { display: grid; gap: 6px; margin-top: 34px; font: 700 17px/1.3 var(--texte); color: var(--souci); animation: parait .8s .6s both; } #cinema .appui small { font: 600 15px/1.3 var(--texte); color: #a99f86; } #cinema.verrou { cursor: pointer; } #cinema.seuil .appui { animation-delay: 1.6s; margin-top: 7vh; }
+#cinema.entracte .apres { display: grid; gap: 10px; width: min(300px, 76vw); margin-top: 14px; } #cinema.entracte .suite { position: relative; overflow: hidden; } #cinema.entracte .suite::after { content: ""; position: absolute; inset: auto 0 0 0; height: 5px; background: rgba(43, 26, 0, .45); transform-origin: left; animation: attente 9s linear both; } #cinema .apres .bouton { margin: 0; } #cinema .apres .creux { box-shadow: inset 0 0 0 2px rgba(246, 239, 220, .4); color: #f6efdc; }
+@keyframes parait { from { opacity: 0; } to { opacity: 1; } } @keyframes attente { from { transform: scaleX(0); } }
 #cinema .carton .ou { font: italic 400 20px/1.4 var(--lecture); color: #cdbf9d; margin: 0 0 20px; text-wrap: balance; } #cinema .aide { font: 600 15px/1.4 var(--texte); color: #a99f86; margin-top: 16px; max-width: 34ch; text-wrap: balance; }
 #cinema .fil { width: min(320px, 70vw); height: 4px; border-radius: 2px; background: #2c2618; overflow: hidden; } #cinema .fil i { display: block; height: 100%; background: var(--souci); transform-origin: left; transform: scaleX(var(--part, 0)); transition: transform .3s; }
 #cinema .frapper { position: absolute; left: 50%; top: 62%; width: 118px; height: 118px; margin: -59px; border-radius: 50%; display: grid; place-items: center; pointer-events: none; }
@@ -430,7 +419,6 @@ dialog textarea { background: #e4ead6; color: var(--encre); margin-top: 10px; }
   .objet { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 11px; padding: 7px 9px; } .objet .ic { width: 58px; height: 58px; }
   .objet h4 { font-size: 15px; } .objet .payer { min-width: 82px; font-size: 16px; }
   .cases { gap: 3px; } .cases button { border-radius: 5px; }
-  .lecture h3 { font-size: 31px; } .lecture .page p { font-size: 19px; }
   .passage { padding: 14px 16px; } .passage .gros { font-size: 40px; } .passage .gros.long { font-size: 26px; }
   .atelier .prod { line-height: 1.2; } .geant .atelier .prod { font-size: 12.5px; } .geant .atelier .payer { font-size: 14.5px; }
   dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 26px 26px 0 0; max-height: calc(100dvh - 24px); }
