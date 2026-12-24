@@ -1,6 +1,6 @@
 'use strict';
 /* XVIII. Dix contre un */
-Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente', 'charge', 'minute'], async monter(f) {
+Cine.scenes[18] = { duree: 109, vrai: 119, sons: ['commun', 'guerre', 'kale'], disques: ['attente', 'charge', 'minute'], async monter(f) {
   const bosse_ = (x, z) => { const ax = -17, az = -18, bx = -11.2, bz = .6, t = borne(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)), d = Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) + (relief(x * .28 + 5, z * .28 + 2, 3) - .45) * 4.2; return 6.6 * doux(8.2, 2.6, d) * (.86 + .14 * relief(x * .5, z * .5, 2)); }, sol = (x, z) => { const m = relief(x * .05 + 3, z * .05 + 8, 3) * 2.4 - 1.2, plat = doux(11, 24, Math.hypot(x, z - 14)); return m * plat + doux(-7, -46, z) * 17 + relief(x * .35, z * .35, 2) * .2 + doux(15, 30, x) * -15 + bosse_(x, z); };
   const lune = [-.55, .315, -.78], S0 = (x, z, h = 0) => [x, sol(x, z) + h, z];
   await LIEUX.nuitDeNeige(f, { sol, lune, libre: [-1.4, 17.4], foret: { n: 250, rayon: 90, dedans: 12, cx: -1, cz: 16, proche: 40, ou: (x, z) => x < 14 && !(Math.abs(x) < 7 && z < 3 && z > -11) && !(x > -17 && x < 2 && z > -9 && z < 16) && !(x > -7 && x < 1 && z > 18 && z < 48) }, rochers: 20, ouverture: Math.atan2(-.48, -.84) });
@@ -21,17 +21,19 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   const tronc = await f.decor('mat', { x: -14, z: 36, t: 3.6, neige: .3 }); void tronc;
   const montrer = (L, oui) => { for (const s of L) { s.montrer(oui); if (s.arme?.tenue) s.arme.o.visible = oui; } }; montrer(S, false);
 
+  f.voix(1.0, '18.a'); f.voix(6.5, '18.b', { A }); f.voix(24.2, '18.c', { A }); f.voix(27.7, '18.d', { A }); f.voix(63.1, '18.e'); f.voix(83.6, '18.f'); f.voix(88.4, '18.g', { A }); f.voix(101.5, '18.h', { salle: .30 }); f.voix(104.6, '18.i', { salle: .30, silence: .55 }); f.voix(105.6, '18.j', { salle: .30, silence: .85 });
+
   /* ── 1. La cabane ── */
-  f.fondu(0, 2.2); f.musique('attente', { vol: .5 }); f.ambiance_('vent', { vol: .5 }); f.dit(1.6, 5.4, "Dans une cabane de berger, il y avait quatorze blessés, un poêle, et moi.");
+  f.fondu(0, 2.2); f.musique('attente', { vol: .5 }); f.ambiance_('vent', { vol: .5 });
   f.plan(0, 5.6, { de: S0(9, 27, 5.5), vers: S0(5.4, 13.5, 2.0), cible: [-1, 3.4, -4], cibleVers: [-1, 1.6, -4], f: 40, fVers: 34, flou: .15 });
   A.montrer(false); f.a(3.2, () => { A.montrer(true); f.venir(A, 'pas-de-loup', { x: porte[0], z: .4, a: 0, T: 3.4, vitesse: 1.6 }); }); f.a(5.2, () => f.son('porte', { ou: porte, vol: .8 }));
-  f.plan(5.6, 8.0, { de: S0(.15, 1.7, .22), cible: () => A.point('piedD', 0, .06, .1), vers: S0(.35, 1.9, .3), f: 34, fVers: 30, flou: .8, colle: 5 }); f.dit(6.2, 8.9, '— Ils sont dix, dit-il. Mets de l’eau à chauffer.');
+  f.plan(5.6, 8.0, { de: S0(.15, 1.7, .22), cible: () => A.point('piedD', 0, .06, .1), vers: S0(.35, 1.9, .3), f: 34, fVers: 30, flou: .8, colle: 5 });
   f.plan(8.0, 9.7, { de: () => A.point('poitrine', -.7, .1, 2.1), cible: () => A.tetePos(), f: 26, flou: .85 }); f.a(8, () => A.regarder([-6, 1.4, 30]));
 
   /* ── 2. La file ── */
   f.a(9.7, () => { montrer(S, true); A.montrer(false); S.forEach((s, i) => { f.venir(s, 'marche', { x: -3 + .25 * Math.sin(i * 2.1), z: 25 + i * 1.65, a: Math.PI, T: 4.4, vitesse: .8 + .04 * (i % 3), debut: h() }); }); f.lampe(0, () => lampe.localToWorld(V3(0, -.17, 0)).add(V3(.1, -.25, -.3)), 4.2, 0xffa552, 16); });
   f.plan(9.7, 13.4, { sur: () => S[0].pos.clone().setY(sol(-3, S[0].pos.z)), de: [1.3, 1.25, -3.6], vers: [.7, 1.45, -2.7], cible: [.0, 1.35, 3], f: 36, flou: .6, netF: 1.6, main: .7 });
-  f.dit(10, 13.2, 'Un sergent, neuf hommes, une mitrailleuse. Ils avaient vu la fumée du poêle.');
+
   f.a(14.1, () => S.forEach((s, i) => f.poster(s, 'guet', { a: Math.PI + (h() - .5) * .3 })));
   for (const t of [13.5, 14.15]) f.a(t, () => { branle = 1; f.son('clochette', { ou: gc, vol: 1.6, vary: .02 }); });
   f.plan(13.4, 15.3, { de: [-10.3, sol(-10.3, 31) + 1.7, 31.2], cible: () => cloche.getWorldPosition(V3()), f: 24, flou: 1, netF: .3 });
@@ -42,22 +44,22 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   f.a(16.85, () => { f.porter(A, 'G', () => S[8].point('cou', .02, .03, -.06), { T: .22, reste: 9, poing: .9 }); f.porter(A, 'D', () => S[9].point('cou', -.02, .03, -.06), { T: .20, reste: 9, poing: .9 }); });
   f.a(17.12, () => { f.son('etouffe', { ou: S[9], vol: .9 }); for (const [i, c] of [[8, 'G'], [9, 'D']]) { f.faucher(S[i], { v: [.1, .1, 1.2], son: false }); const p = A.point('main' + c); S[i].mou.fixes = { 1: () => A.point('main' + c, 0, -.05, 0) }; void p; } f.poster(A, 'tirer', { fondu: .15 }); f.glisser(A, [-.4, 0, 4.4], 1.6); });
   f.a(18.2, () => S.slice(0, 8).forEach(s => { s.regard = null; })); f.a(18.5, () => { S[7].regarder([-3, 1.2, 46]); f.poster(S[7], 'guet', { a: .3, fondu: .5 }); });
-  f.dit(15.6, 19.5, 'Dix têtes se tournèrent. Quand elles revinrent, il n’y en avait plus que huit.');
+
   f.a(19.6, () => { montrer(S, false); A.montrer(false); for (const [i, a] of [[8, -.9], [9, Math.PI - .9]]) { const s = S[i]; s.mou = null; s.montrer(true); s.sol = f.sol; s.pas = false; s.placer(-14 + Math.sin(a) * .40, 36 + Math.cos(a) * .40, a); s.couches = []; s.jouer('guet', { boucle: true, lieu: { x: -14 + Math.sin(a) * .42, z: 36 + Math.cos(a) * .42, a } }); s.assise = { h: .16, cuisse: -1.38, tibia: .5, droit: -.08 }; s.ik = {}; for (const c of 'GD') s.ik[c] = { cible: () => s.point('bassin', c === 'G' ? .22 : -.22, .05, -.18), poids: 1 }; s.machoire = .8; s.regarder(i === 8 ? [-10, 1.0, 41] : [-19, 2, 30]); }
     const m = new THREE.MeshStandardMaterial({ color: 0x9a7848, roughness: 1 }); for (let k = 0; k < 4; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.60, .016, 6, 48).rotateX(Math.PI / 2).scale(1.02, 1, .44), m); r.position.set(-14, sol(-14, 36) + .42 + k * .055, 36); r.rotation.set(0, -.9 + Math.PI / 2, 0); r.rotateX(.05 * Math.sin(k * 3)); r.rotateZ(.04 * Math.cos(k * 2)); f.scene.add(r); } f.lampe(0, [-12.6, sol(-12.6, 38) + 1.1, 38.6], 2.2); });
-  f.plan(19.6, 22.8, { de: S0(-12.1, 39.4, .75), vers: S0(-12.5, 38.7, .7), cible: S0(-14, 36, .72), f: 30, flou: .6 }); f.dit(19.8, 22.8, '… et ficelés dos à dos contre un tronc, avec chacun une poignée de neige dans la bouche, pour la conversation.');
+  f.plan(19.6, 22.8, { de: S0(-12.1, 39.4, .75), vers: S0(-12.5, 38.7, .7), cible: S0(-14, 36, .72), f: 30, flou: .6 });
 
   /* ── 3. Le cercle ── */
   const C = [-1, 18]; f.a(22.8, () => { montrer(S.slice(0, 8), true); montrer(S.slice(8), false); f.lampe(0, () => lampe.localToWorld(V3(0, -.17, 0)).add(V3(0, -.3, .2)), lampeOn ? 3 : 0, 0xffa552, 18); mit.visible = true;
     S.slice(0, 8).forEach((s, i) => { s.ik.X = null; const a = i * 6.283 / 6 + .4, r = i < 1 ? .9 : i === 1 ? .85 : 2.5, d = i === 0 ? 2.6 : i === 1 ? mit.rotation.y : a; s.couches = []; const x = C[0] + (i === 1 ? -Math.sin(d) * .62 : Math.sin(i ? a : 1.2) * r), z = C[1] + (i === 1 ? -Math.cos(d) * .62 : Math.cos(i ? a : 1.2) * r); s.auSol = { G: true, D: true }; if (i === 1 || i === 3 || i === 6) s.jouer('accroupi', { debut: 1.7, vitesse: .0001, lieu: { x, z, a: d }, fondu: 0 }); else s.jouer('guet', { boucle: true, debut: h() * .5, lieu: { x, z, a: d }, fondu: 0 }); s.regard = null; if (i > 1) { s.arme.passer(i % 2 ? 'visee' : 'hanche', .1).viser([x + Math.sin(a) * 30, 2.2, z + Math.cos(a) * 30]); } if (i === 1) { s.arme.o.visible = false; s.arme.lacher(); f.scene.remove(s.arme.o); for (const c of 'GD') s.ik[c] = { cible: () => mit.localToWorld(V3(c === 'G' ? .07 : -.07, -.02, -.10)), poids: 1 }; } }); });
   f.plan(22.8, 27.6, { de: (k, t) => { const a = .3 + t * .16; return [C[0] + Math.sin(a) * 6.6, sol(C[0], C[1]) + 1.9 - t * .1, C[1] + Math.cos(a) * 6.6]; }, cible: [C[0], 1.15, C[1]], f: 36, flou: .3, main: .8 });
   f.a(23.6, () => { montrer([A], true); f.poster(A, 'guet', { x: -12.5, z: 1.7, a: .5, fondu: 0 }); A.ik = {}; A.regarder([-1, 1, 18]); S.slice(0, 8).forEach((s, i) => { if (i !== 1) s.regarder([-12.5, 8, 1.7], .7); }); });
-  f.dit(24.2, 26.6, '— Bonsoir. Vous êtes huit.'); f.dit(27.0, 31.4, '— Moi, je suis seul. Je préfère vous le dire, pour que ce soit loyal.');
+
   f.plan(27.6, 31.6, { de: S0(-1.4, 17.4, 1.2), vers: S0(-1.7, 16.9, 1.25), cible: [-12.3, sol(-12.5, 1.7) + .85, 1.7], f: 19, fVers: 14, flou: .2, net: 20, main: .5 });
   /* ils tirent sur la voix */
   const tireurs = [2, 3, 4, 5, 6, 7]; for (let k = 0; k < 13; k++) f.a(31.7 + k * .23 + h() * .1, () => f.tir(S[tireurs[k % 6]], { vol: .8 })); f.rafale(32.1, 14, .085, i => [mit.localToWorld(V3(0, .03, .95)), V3(Math.sin(i * .7) * .05, .12, 1).transformDirection(mit.matrixWorld)]);
   f.a(31.6, () => { tireurs.forEach(i => S[i].arme.viser([-10 + h() * 3, 7, 1])); mit.rotation.y = Math.atan2(-9.4, -17) ; mit.rotation.x = -.12; });
-  f.plan(31.6, 35.2, { de: (k, t) => { const a = 2.1 - t * .22; return [C[0] + Math.sin(a) * 5.4, sol(C[0], C[1]) + .75, C[1] + Math.cos(a) * 5.4]; }, cible: [C[0], 1.2, C[1] - .5], f: 40, flou: .2, main: 1.2 }); f.dit(32.4, 35.2, 'Huit armes qui tirent la nuit, ce sont huit lanternes qui s’allument.');
+  f.plan(31.6, 35.2, { de: (k, t) => { const a = 2.1 - t * .22; return [C[0] + Math.sin(a) * 5.4, sol(C[0], C[1]) + .75, C[1] + Math.cos(a) * 5.4]; }, cible: [C[0], 1.2, C[1] - .5], f: 40, flou: .2, main: 1.2 });
   /* première et deuxième cartouches */
   const visA = [mit.position.x, mit.position.y - .1, mit.position.z]; f.a(35.2, () => { f.scene.add(fusil); A.arme = new ArmeLongue(A, fusil, f.scene, 'visee'); A.arme.viser(visA); f.poster(A, 'guet', { x: -12.0, z: 2.2, a: Math.atan2(11, 15.8), fondu: 0 }); A.regard = null; });
   f.plan(35.2, 37.4, { de: f.pres(A, 1.05, 1.42, 1.75), vers: f.pres(A, .95, 1.44, 1.62), cible: () => A.tetePos().lerp(A.arme.canon, .40), f: 36, fVers: 34, net: () => A.tetePos(), netF: .5, flou: .8, main: .5, face: 1.6 });
@@ -65,13 +67,13 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   f.plan(37.4, 39.3, { de: S0(1.4, 16.4, .55), vers: S0(1.1, 16.7, .5), cible: () => [mit.position.x, sol(...C) + .35, mit.position.z], f: 32, flou: .6 });
   f.a(37.62, () => { const p = [mit.position.x, sol(...C) + .22, mit.position.z + .15]; f.etincelles(p, [.4, .8, .8], 60, 1.3); f.impact({ force: .9, ou: p, dir: [.5, -.2, .8] }); f.son('metal', { ou: p, vol: 1.2 }); let t = 0; const y0 = mit.position.y, fn = d => { t += d; const k = Math.min(1, t / .26); mit.position.y = y0 - .30 * k * k; mit.rotation.z = .42 * k; mit.rotation.x = -.12 + .50 * k * k; if (k >= 1) { retirer(f.boucles, fn); f.neige([mit.position.x, sol(...C) + .1, mit.position.z - .5], [0, 1, 0], 22, .9); f.son('arme-tombe', { ou: p, vol: 1 }); } }; f.boucles.push(fn); S[1].ik = {}; S[1].sursaut.set(-1.4, 0, 0); });
   f.a(39.1, () => { f.tir(A, { vol: 1.1, son: 'fusil-proche' }); }); f.plan(39.3, 41.2, { de: () => S[0].pos.clone().add(V3(1.5, sol(...C) + .55, 1.7)), cible: () => S[0].point('poitrine', .2, -.05, .1), f: 32, flou: .55 });
-  f.a(39.55, () => { const p = lampe.localToWorld(V3(0, -.17, 0)); lampeOn = false; f.lampes[0].userData.force = 0; f.impact({ force: .7, ou: p, dir: [.5, -.1, .8], lent: .22, duree: .5 }); f.etincelles(p, [.4, .3, .8], 46, .8); f.eclats(p, [.4, .3, .8], 30, [.5, .55, .6], .8); f.son('verre', { ou: p, vol: 1.1 }); S[0].sursaut.set(-.6, .8, 0); S[0].regarder([-9, 6, 2]); }); f.dit(37.7, 41, 'Première cartouche : le trépied. Deuxième : la lampe du sergent. La troisième, il la garda toute sa vie.');
+  f.a(39.55, () => { const p = lampe.localToWorld(V3(0, -.17, 0)); lampeOn = false; f.lampes[0].userData.force = 0; f.impact({ force: .7, ou: p, dir: [.5, -.1, .8], lent: .22, duree: .5 }); f.etincelles(p, [.4, .3, .8], 46, .8); f.eclats(p, [.4, .3, .8], 30, [.5, .55, .6], .8); f.son('verre', { ou: p, vol: 1.1 }); S[0].sursaut.set(-.6, .8, 0); S[0].regarder([-9, 6, 2]); });
 
   /* ── 4. Le rocher ── */
   f.a(41.2, () => { const o = A.arme.lacher(); A.arme = null; A.os[3].add(o); o.position.set(.05, .05, -.17); o.quaternion.setFromEuler(new THREE.Euler(-1.25, .15, .5)); f.lampe(0, [0, -99, 0], 0); f.poster(A, 'pousser', { x: -11.12, z: .62, a: Math.atan2(1.15, 1.5), fondu: 0, vitesse: .7 }); f.scene.updateMatrixWorld(true); for (const c of 'GD') A.ik[c] = { cible: () => rocher.position.clone().add(V3(c === 'G' ? -.22 : -.66, .50, c === 'G' ? -.74 : -.38)), poids: 1 }; montrer(S.slice(1, 8), true); });
   f.plan(41.2, 44.2, { de: [-7.3, sol(-10.7, 1) + .75, -.9], vers: [-6.9, sol(-10.7, 1) + .95, -.3], cible: () => A.point('poitrine').lerp(rocher.position, .40), f: 38, flou: .3, main: .8, libre: false }); f.a(41.8, () => f.son('effort', { ou: A, vol: .8 })); f.a(42.3, () => f.son('grondement', { ou: rocher, vol: .8 }));
   f.chaque(d => { if (f.t > 41.8 && f.t < 43.6) rocher.rotation.z = Math.sin(f.t * 17) * .015 * (f.t - 41.8); });
-  f.dit(41.4, 44.2, 'Il avait mis l’épaule contre un rocher de la taille d’un buffle, et il lui avait donné une opinion.');
+
   const ens = [[-5.6, 15.6], [-4.6, 18.6], [-6.8, 17.9]]; f.a(43.5, () => { f.devaler(rocher, [-9.6, 2.6], [-8.6, 20], 2.5, { rayon: .85, sauts: 4 }); A.ik = {}; f.poster(A, 'guet', { fondu: .5 }); f.son('effort', { ou: A, vol: 1, haut: .9 }); }); f.a(44.0, () => f.coulee({ de: [-10, 4.5], vers: [-5.2, 19], large: 4.4, T: 2.1 }));
   f.a(44.2, () => { [5, 6, 7].forEach((i, k) => { const s = S[i]; s.arme.passer('port', .2); f.poster(s, 'guet', { x: ens[k][0], z: ens[k][1], a: Math.atan2(-10 - ens[k][0], 2 - ens[k][1]), fondu: 0 }); s.regarder([-9, 5, 5]); }); for (const [i, x, z] of [[0, 1.6, 21.5], [1, -.4, 20.6], [2, 1.2, 18.4], [3, 2.8, 20], [4, 3.4, 22.4]]) { f.poster(S[i], 'guet', { x, z, a: Math.PI + .8, fondu: 0 }); if (S[i].arme?.tenue) S[i].arme.passer('garde', .1).viser(null); S[i].regarder([-8, 4, 8]); } });
   f.plan(44.2, 46.9, { de: S0(-1.6, 23.4, 1.0), vers: S0(-2.2, 22.6, 1.3), cible: [-7.6, 2.6, 8], cibleVers: [-5.6, .9, 16], f: 42, flou: .15, main: 1.4 });
@@ -79,18 +81,18 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   const tas = []; for (const [x, z] of ens) for (let k = 0; k < 2; k++) { const c = await f.decor('congere', { x: x + (k ? .7 : -.15), z: z + (k ? -.5 : .1), a: k * 2 + x, t: k ? .8 : .72 }); c.visible = false; tas.push(c); } f.a(46.0, () => tas.forEach(c => { c.visible = true; }));
   f.a(46.9, () => { f.venir(A, 'course', { x: -3.4, z: 15.8, a: 2.2, T: 1.8, vitesse: 1.5 }); }); f.plan(46.9, 50.4, { de: S0(-2.3, 20.6, .62), vers: S0(-2.6, 20.1, .7), cible: () => [-5.4, 1.0, 17.0], f: 38, flou: .3, main: .8 });
   [[47.15, 7], [47.6, 5], [48.4, 6]].forEach(([t, i]) => f.a(t, () => { const s = S[i], o = s.arme.o; f.son('arme-prise', { ou: o, vol: .8 }); f.neige(o.position, [0, 1, 0], 10, .6); A.os[3].add(o); o.position.set(.10 - .05 * (i - 5), .02 + .03 * i - .15, -.21 - .03 * (i - 5)); o.quaternion.setFromEuler(new THREE.Euler(-1.2 - .12 * (i - 5), .1, .5 + .1 * (i - 5))); s.sursaut.set(.6, 1.2, 0); }));
-  f.dit(47, 50.3, 'Il passa entre eux en courant et ramassa leurs fusils, comme un maître d’école ramasse les copies.');
+
 
   /* ── 5. La charge ── */
   const A0 = [-1.6, 12.6]; f.a(50.4, () => { for (let i = 1; i < 5; i++) { const s = S[i]; if (!s.arme.tenue) { s.arme.prendre(); s.arme.o.visible = true; f.scene.add(s.arme.o); } s.regard = null; f.poster(s, 'guet', { x: -4.2 + i * 1.7, z: 25 + (i % 2) * .7, a: Math.PI, fondu: 0 }); s.arme.passer('port', .1); } f.poster(S[0], 'guet', { x: 2.2, z: 28, a: Math.PI, fondu: 0 }); A.os[3].children.filter(o => o.isGroup).forEach(o => { o.visible = false; }); A.ik = {}; f.poster(A, 'guet', { x: A0[0], z: A0[1], a: 0, fondu: 0 }); A.regarder([-1, 1.2, 25]); mit.visible = false; });
   f.plan(50.4, 53.2, { de: S0(-4.4, 23.1, 1.25), vers: S0(-1.4, 22.8, 1.35), cible: [-3.4, 1.4, 25.4], cibleVers: [1.2, 1.4, 25.4], f: 36, flou: .45, netF: 1.2 });
   for (let i = 1; i < 5; i++) f.a(50.9 + i * .28, () => { S[i].arme.o.userData.baionnette.visible = true; S[i].arme.passer('pointe', .35).viser(A); f.son('baionnette', { ou: S[i], vol: .8 }); f.etincelles(S[i].arme.canon, [0, 1, 0], 4, .25, [2, 2.4, 3]); });
-  f.dit(50.6, 53.4, 'Ils mirent la baïonnette. C’étaient des hommes courageux, retenez-le.');
+
   /* le sabre sort */
   let E; f.a(53.2, () => { f.porter(A, 'D', () => sabre.localToWorld(V3(0, 0, 0)), { T: .5, reste: .25, poing: .85 }); f.porter(A, 'G', () => fourreau.localToWorld(V3(0, .02, .05)), { T: .4, reste: 1.6, poing: .7 }); });
   f.a(53.95, () => { sabre.removeFromParent(); sabre.position.set(0, 0, 0); sabre.rotation.set(0, 0, 0); delete A.ik.D; E = new Escrime(A, sabre, { garde: 'fourreau' }); E.cap = () => A.vise ? Math.atan2(enV(A.vise).x - A.pos.x, enV(A.vise).z - A.pos.z) : A.lieu.a; E.garde('travers', 1.0); f.son('sabre-sort', { ou: A, vol: 1.1 }); f.lame = f.sillage(A, sabre); });
   f.a(55.1, () => { f.eclairer_(E.pointe, 2.4, 3, 0xbfd6ff); f.nuees.un({ feu: true, p: E.le(.62), v: V3(), t: .5, d: .02, f: .5, c: [1.6, 2, 2.8], a: 1 }); E.garde('garde', .7); });
-  f.plan(53.2, 56.0, { de: () => A.point('poitrine', -.55, -.10, 1.35), vers: () => A.point('poitrine', -.85, .10, 1.5), cible: () => E ? E.le(.25).lerp(A.point('poitrine', 0, .1, 0), .45) : A.point('ventre', .1, 0, .1), f: 30, fVers: 36, flou: .7, netF: .6 }); f.dit(53.5, 56.2, 'Le sabre sortit du fourreau, et l’on entendit cette lame soupirer.');
+  f.plan(53.2, 56.0, { de: () => A.point('poitrine', -.55, -.10, 1.35), vers: () => A.point('poitrine', -.85, .10, 1.5), cible: () => E ? E.le(.25).lerp(A.point('poitrine', 0, .1, 0), .45) : A.point('ventre', .1, 0, .1), f: 30, fVers: 36, flou: .7, netF: .6 });
   f.a(54.6, () => f.musique('charge', { vol: .85 }));
   /* un : montante et coup de pied */
   const [t1, t2, t3] = [59.0, 61.5, 64.4], arrive = (s, t, dx, dz, r = 1.72) => { const a = Math.atan2(-dx, -dz), l = Math.hypot(dx, dz); f.venir(s, 'charge', { x: A0[0] + dx / l * r, z: A0[1] + dz / l * r, a, T: t, vitesse: 1.45, debut: .2 }); s.lourd = 1.4; s.arme.passer('pointe', .1).viser(A); };
@@ -108,12 +110,12 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   f.a(t2 + 1.0, () => { A.vise = S[3]; f.poster(A, 'garde', { x: A0[0], z: A0[1], a: -.82, fondu: .3 }); E.garde('garde', .3); });
   f.plan(63.0, 66.2, { de: S0(1.0, 15.6, .55), vers: S0(.3, 16.4, .8), cible: [-2.2, 1.3, 13.2], f: 42, flou: .22, main: .9, roulis: -.04, roulisVers: .03 });
   f.a(t3 - .62, () => { A.vise = null; f.pivoter(A, -.82 - 6.283, .62, { de: -.82, aise: 'plus' }); f.lame.actif = true; f.ralenti(.45, .7, .3); E.frapper('taille', { tc: .62, cible: f.prise(S[3]), apres: 'garde', appui: 1, suivi: .17, touche: () => { A.vise = S[3]; const p = f.trancher(S[3], [3.4, 5.4, -1.2], [6, 12, 9]); f.impact({ force: 1.25, ou: p, dir: [1, .1, .4], victime: S[3], lent: .16, duree: .8, retour: .5 }); f.son('tranche', { ou: p, vol: 1.5, haut: .95 }); const d = S[3].pos.clone().sub(A.pos).normalize(); f.faucher(S[3], { v: d.multiplyScalar(4.6).setY(3), tour: [1.5, -3, 1] }); } }); f.son('siffle', { ou: A, vol: 1, haut: .8, retard: .1 }); f.son('siffle', { ou: A, vol: 1, haut: 1, retard: .5 }); });
-  f.geste(t3 - .3, 'Tournez la lame !', 2); f.a(t3 + .5, () => { f.lame.actif = false; }); f.dit(63.2, 66.6, 'Elle ne toucha pas un homme. Trois crosses, trois canons, tranchés net.');
+  f.geste(t3 - .3, 'Tournez la lame !', 2); f.a(t3 + .5, () => { f.lame.actif = false; });
   /* la balle */
   f.a(65.4, () => { f.poster(S[4], 'guet', { x: 1.6, z: 21.4, a: Math.PI + .3, fondu: 0 }); S[4].arme.passer('visee', .1).viser(() => A.point('claviculeD', -.04, .02, .06)); }); f.a(66.2, () => { A.vise = S[4]; f.poster(A, 'garde', { x: A0[0], z: A0[1], a: .3, fondu: .2 }); });
   f.plan(66.2, 67.3, { de: () => S[4].point('tete', -.42, .16, -.7), cible: () => A.point('poitrine'), f: 26, flou: .5, net: 9, netF: 3 }); f.a(66.95, () => { f.tir(S[4], { vol: 1.3, son: 'fusil-proche' }); f.trembler(.3); });
   f.plan(67.3, 69.4, { de: () => A.point('poitrine', -.9, .15, 1.5), cible: () => A.point('cou'), f: 26, flou: .8 }); f.a(67.34, () => { const p = A.point('claviculeD', -.07, .02, .10); f.impact({ force: .9, ou: p, dir: [0, 0, -1], victime: A, lent: .3, duree: .5, eclat: .4 }); A.sursaut.set(-.55, -1.3, .25); f.son('balle-corps', { ou: p, vol: 1.2 }); f.eclats(p, [.2, .3, 1], 14, [.16, .012, .010], .45); f.fumee(p, { n: 4, v: [0, .1, .5], c: [.45, .40, .34], t: .6, f: .22, a: .3 }); A.machoire = .8; }); f.a(68.4, () => { A.machoire = 0; });
-  f.dit(67.7, 70.2, 'Il fit « ah », comme quand on se souvient de quelque chose.');
+
   /* la baïonnette, et l'homme à bout de bras */
   f.a(68.2, () => { arrive(S[4], 70.3 - 68.2, 3.1, 9.4, 1.30); S[4].arme.viser(() => A.point('cuisseD', -.04, -.20, .06)); f.son('cri', { ou: S[4], vol: 1, haut: .92 }); }); f.plan(69.4, 71.3, { de: S0(1.7, 12.0, .65), vers: S0(1.4, 12.2, .8), cible: () => A.point('bassin', 0, -.05, .5), f: 38, flou: .3, main: .9 });
   f.a(70.3, () => { const s = S[4], p = A.point('cuisseD', -.03, -.2, .09); f.impact({ force: 1, ou: p, dir: [0, 0, -1], victime: A, eclat: .3, lent: .3, duree: .4 }); f.son('baionnette-corps', { ou: p, vol: 1 }); A.sursaut.set(1.6, 0, 0); f.poster(s, 'garde', { fondu: .15 }); s.arme.viser(() => A.point('cuisseD', -.04, -.20, .06)); s.regarder(A); });
@@ -123,7 +125,7 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
     const fn = d => { R.t += d; const m = doux(0, .35, R.t), k = doux(.45, 1.55, R.t), tour = doux(1.7, 2.7, R.t), bas = doux(2.6, 3.15, R.t); if (lachee) return; A.peser('GD', m); const cap = cap0 + tour * 1.9, inc = mele(.12, -.62, k) + bas * .75, l = 1.02; qy.setFromAxisAngle(Acteur.HAUT, cap + Math.PI); qx.setFromAxisAngle(Acteur.X, inc); qy.multiply(qx); o.quaternion.copy(q0).slerp(qy, m); const c = A.point('poitrine', 0, 0, 0), f0 = V3(Math.sin(cap), 0, Math.cos(cap)), but = c.clone().addScaledVector(f0, l - .05 * k).setY(sol(A.pos.x, A.pos.z) + mele(1.0, 2.28, k) - bas * 1.1); o.position.copy(p0).lerp(but, m); o.updateMatrixWorld(true); for (const c of A.couches) c.lieu.a = cap; };
     f.boucles.push(fn); f.avantActeurs = fn; });
   f.a(71.5, () => { const s = S[4], o = R.o; s.tomber({ v: [0, .5, 0] }); s.mou.fixes = { 8: () => lachee ? null : o.localToWorld(V3(0, -.02, -.06)), 5: () => lachee ? null : o.localToWorld(V3(0, -.02, .20)) }; f.son('effort', { ou: A, vol: 1.1, haut: .85 }); });
-  f.plan(71.3, 74.4, { de: S0(2.9, 15.4, .5), vers: S0(2.6, 14.6, .45), cible: () => [A.pos.x + .3, 1.75, A.pos.z + .5], f: 44, flou: .15, main: .7 }); f.dit(71.4, 74.6, 'Il souleva le fusil, l’homme avec, à bout de bras, et posa le tout un peu plus loin.');
+  f.plan(71.3, 74.4, { de: S0(2.9, 15.4, .5), vers: S0(2.6, 14.6, .45), cible: () => [A.pos.x + .3, 1.75, A.pos.z + .5], f: 44, flou: .15, main: .7 });
   f.a(74.15, () => { lachee = true; const s = S[4]; s.mou.fixes = null; s.mou.pousser(V3(2.0, .4, -.6)); f.jeter(R.o, [-1.2, 2.6, -2.6], [2, 6, 3], { rayon: .04, choc: (p, v, n) => n < 1 && f.son('arme-tombe', { ou: p, vol: .5 }) }); f.impact({ force: .5, eclat: 0, lent: 1 }); f.son('chute', { ou: s, vol: 1 }); A.ik = {}; E.poids = 1; A.ik.D = { cible: () => E.g, q: () => E.q, coude: () => E.pole, poids: 1 }; E.garde('basse', .5); });
 
   /* ── 6. La grenade ── */
@@ -135,20 +137,20 @@ Cine.scenes[18] = { duree: 109, sons: ['commun', 'guerre'], disques: ['attente',
   f.plan(78.2, 79.9, { de: S0(-6.4, 11.4, .5), vers: S0(-7.0, 11.2, .6), cible: [-.4, 1.7, 14.4], f: 40, flou: .1, main: .5 });
   f.plan(79.9, 83.4, { de: S0(4.4, 15.7, .55), vers: S0(3.2, 15.2, .8), cible: [-1.9, 1.35, 13.9], f: 42, fVers: 36, flou: .15, main: .4 });
   f.a(78.75, () => { f.explosion([21, 1, 19], { force: 2.4, neige: false }); f.embraser([21, -1.5, 19], 5.2, { force: 1, centre: A.pos, large: 6 }); f.ralenti(.35, 1.5, .8); });
-  f.dit(79.0, 83.3, 'La montagne entière s’alluma. Neuf hommes par terre, et un homme debout, pieds nus, qui saignait dans la neige et ne tombait pas.');
+
 
   /* ── 7. Le sergent ── */
   f.a(83.4, () => { f.eclairF = 0; f.musique('minute', { vol: .6 }); f.poster(S[0], 'guet', { x: -1.2, z: 18.1, a: Math.PI, fondu: 0 }); S[0].regarder(A); f.poster(A, 'guet', { x: A1[0], z: A1[1], a: 0, fondu: 0 }); A.regarder(S[0]); A.lieu.a = 0; E.garde('garde', .1); pist.k = 1; pist.tremble = .5; f.lampe(0, [-1.05, sol(0, -4) + 1.35, -1.6], 7); });
   f.plan(83.4, 86.2, { de: () => S[0].point('tete', -.55, .12, -.95), vers: () => S[0].point('tete', -.48, .10, -.8), cible: () => A.point('poitrine', 0, .12, 0), f: 32, flou: .5, net: () => S[0].point('mainD'), netF: 1.4 }); f.son('armer', { retard: 0, vol: 0 });
-  f.a(84.0, () => f.son('armer', { ou: S[0], vol: 1.2 })); f.dit(83.8, 86.1, 'Restait le sergent. Six pas. Un pistolet, à la hauteur du front.');
+  f.a(84.0, () => f.son('armer', { ou: S[0], vol: 1.2 }));
   f.a(86.3, () => { E.garde('fourreau', .9); f.porter(A, 'G', () => fourreau.localToWorld(V3(0, .02, .05)), { T: .5, reste: 1.4, poing: .7 }); }); f.a(87.3, () => { E.lacher(); f.lame.maille.visible = false; sabre.removeFromParent(); taille.add(sabre); sabre.position.set(0, 0, 0); sabre.rotation.set(0, 0, Math.PI); A.poing.D = .25; f.son('sabre-rentre', { ou: A, vol: 1.1 }); });
   f.plan(86.2, 88.2, { de: () => A.point('ventre', -.75, .12, 1.25), vers: () => A.point('ventre', -.6, .2, 1.1), cible: () => A.point('ventre', .08, .08, .1), f: 32, flou: .7, netF: .5 });
-  f.plan(88.2, 91.6, { de: () => A.point('tete', -.42, .02, 1.25), vers: () => A.point('tete', -.36, .02, 1.05), cible: () => A.tetePos(), f: 24, flou: .95, netF: .3, main: .4 }); f.dit(88.4, 90.2, '— Tire, si tu veux.'); f.dit(90.4, 94.2, '— Mais il y a quatorze blessés dans cette cabane, et un gamin qui fait chauffer de l’eau.'); for (const [a, b] of [[88.5, 89.8], [90.5, 94]]) f.chaque(() => { if (f.t > a && f.t < b) A.machoire = .35 + .35 * Math.sin(f.t * 21) * Math.sin(f.t * 7.3); else if (f.t > b && f.t < b + .1) A.machoire = 0; });
+  f.plan(88.2, 91.6, { de: () => A.point('tete', -.42, .02, 1.25), vers: () => A.point('tete', -.36, .02, 1.05), cible: () => A.tetePos(), f: 24, flou: .95, netF: .3, main: .4 }); for (const [a, b] of [[88.5, 89.8], [90.5, 94]]) f.chaque(() => { if (f.t > a && f.t < b) A.machoire = .35 + .35 * Math.sin(f.t * 21) * Math.sin(f.t * 7.3); else if (f.t > b && f.t < b + .1) A.machoire = 0; });
   f.plan(91.6, 94.4, { de: f.pres(S[0], -.52, 1.62, 1.75), vers: f.pres(S[0], -.44, 1.64, 1.55), cible: () => S[0].tetePos().lerp(S[0].point('mainD'), .22), f: 32, flou: .8, net: () => S[0].tetePos(), netF: .35, face: 1.6 }); f.a(91.6, () => { pist.tremble = 1.4; });
-  f.plan(94.4, 97.0, { de: () => A.point('tete', .34, .0, 1.0), cible: () => A.tetePos(), f: 22, flou: .95, netF: .25, main: .4 }); f.dit(94.4, 97.6, '— Après moi, il faudra que tu entres et que tu finisses. Moi, je ne pourrais pas. Et toi ?'); f.chaque(() => { if (f.t > 94.5 && f.t < 97) A.machoire = .3 + .3 * Math.sin(f.t * 20) * Math.sin(f.t * 6.1); else if (f.t > 97 && f.t < 97.1) A.machoire = 0; });
-  f.plan(97.0, 101.4, { de: S0(2.6, 15.6, 1.35), vers: S0(3.6, 15.7, 1.4), cible: [-1.4, 1.35, 15.8], f: 36, flou: .15, main: .4 }); f.dit(98.0, 101.2, 'Il y a toujours une minute. Le sergent la vit passer.'); f.chaque(d => { if (f.t > 99.3) { pist.k = Math.max(0, pist.k - d * 1.1); pist.tremble = Math.max(0, pist.tremble - d); } }); f.a(99.6, () => S[0].regarder([-1.3, .4, 15.5], .8));
+  f.plan(94.4, 97.0, { de: () => A.point('tete', .34, .0, 1.0), cible: () => A.tetePos(), f: 22, flou: .95, netF: .25, main: .4 }); f.chaque(() => { if (f.t > 94.5 && f.t < 97) A.machoire = .3 + .3 * Math.sin(f.t * 20) * Math.sin(f.t * 6.1); else if (f.t > 97 && f.t < 97.1) A.machoire = 0; });
+  f.plan(97.0, 101.4, { de: S0(2.6, 15.6, 1.35), vers: S0(3.6, 15.7, 1.4), cible: [-1.4, 1.35, 15.8], f: 36, flou: .15, main: .4 }); f.chaque(d => { if (f.t > 99.3) { pist.k = Math.max(0, pist.k - d * 1.1); pist.tremble = Math.max(0, pist.tremble - d); } }); f.a(99.6, () => S[0].regarder([-1.3, .4, 15.5], .8));
 
   /* ── 8. Le rapport ── */
   f.a(101.4, () => { S[0].regard = null; A.regard = null; f.venir(A, 'marche-lente', { x: -1.2, z: .6, a: Math.PI, T: 7.5, vitesse: 1.25 }); f.venir(S[0], 'marche-lente', { x: -.2, z: 1.8, a: Math.PI + .1, T: 7.5, vitesse: 1.25 }); f.lampes[0].userData.force = 12; [1, 2, 3, 4].forEach((i, k) => { const s = S[i]; s.mou = null; s.montrer(true); s.couches = []; f.venir(s, 'marche-lente', { x: -2.4 + k * 1.1, z: 4.4 + (k % 2) * 1.4, a: Math.PI, T: 8.5, vitesse: 1.2 }); }); });
-  f.plan(101.4, 109, { de: S0(4.5, 15.5, 2.2), vers: S0(8.5, 21, 5.6), cible: [-.8, 1.3, -1], cibleVers: [-.8, 2.6, -4], f: 34, fVers: 38, flou: .1 }); f.dit(101.8, 104.2, '« Rencontré une force supérieure. »'); f.dit(104.4, 106, '« Combien ? »'); f.dit(106.2, 108.4, '« Un. »'); f.a(107.2, () => f.fondu(1, 1.6));
+  f.plan(101.4, 109, { de: S0(4.5, 15.5, 2.2), vers: S0(8.5, 21, 5.6), cible: [-.8, 1.3, -1], cibleVers: [-.8, 2.6, -4], f: 34, fVers: 38, flou: .1 }); f.a(107.2, () => f.fondu(1, 1.6));
 } };

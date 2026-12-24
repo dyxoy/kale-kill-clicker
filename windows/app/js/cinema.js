@@ -3,7 +3,7 @@
    Au premier lancement, l'avertissement et le film d'ouverture ; ensuite, une scène à chaque palier du musée.
    Rien n'est chargé avant la première projection : ni la 3D, ni les modèles, ni les sons. */
 
-const FILMS = { 0: 56, 1: 41, 2: 42, 3: 46, 4: 51, 5: 54, 6: 47, 7: 57, 8: 55, 9: 47, 10: 46, 11: 47, 12: 54, 13: 84, 14: 57, 15: 63, 16: 64, 17: 65, 18: 109, 19: 108, 20: 53, 21: 111, 22: 59, 23: 98, 24: 64, 25: 60, 26: 90, 27: 113, 28: 134, 29: 76, 30: 134 };                                        // numéro de la scène : durée en secondes ; 0 est l'ouverture
+const FILMS = { 0: 56, 1: 33, 2: 36, 3: 50, 4: 57, 5: 50, 6: 41, 7: 51, 8: 46, 9: 48, 10: 37, 11: 47, 12: 44, 13: 92, 14: 43, 15: 54, 16: 62, 17: 57, 18: 119, 19: 96, 20: 54, 21: 93, 22: 64, 23: 79, 24: 68, 25: 62, 26: 90, 27: 113, 28: 134, 29: 76, 30: 134 };                                        // numéro de la scène : durée en secondes ; 0 est l'ouverture
 const NB_FILMS = Object.keys(FILMS).length - 1;
 const AVIS = 'Ceci est une œuvre de fiction. Toute ressemblance avec des personnes existantes ou ayant existé serait purement fortuite.';
 

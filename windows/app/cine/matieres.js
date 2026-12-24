@@ -25,22 +25,24 @@ const LUMIERE_PERSO = () => THREE.ShaderChunk.lights_physical_pars_fragment
 	reflectedLight.directDiffuse += irrD * diffuseBRDF * (1. - F);
 	if (gMeche > 0.) { vec3 H = normalize(directLight.direction + geometryViewDir); float a = dot(gFil, H), b = saturate(dot(geometryNormal, directLight.direction) * .7 + .3), a2 = a + .16; reflectedLight.directSpecular += directLight.color * b * (pow(max(1. - a * a, 0.), 60.) * vec3(.02) + pow(max(1. - a2 * a2, 0.), 14.) * material.diffuseContribution * .16); }`);
 
-function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null } = {}) {
+function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null, rire = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, ...(foule ? { uPas: foule } : {}) });
+    Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, uRire: rire || { value: new THREE.Vector4(0, 0, 0, 0) }, ...(foule ? { uPas: foule } : {}) });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent;${foule ? ' attribute vec3 suite, suiteN;' + (foule.propre ? ' attribute float aPas;\n#define uPas aPas\n' : ' uniform float uPas;') : ''}`)
+attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent; uniform vec4 uRire;${foule ? ' attribute vec3 suite, suiteN;' + (foule.propre ? ' attribute float aPas;\n#define uPas aPas\n' : ' uniform float uPas;') : ''}`)
       .replace('#include <beginnormal_vertex>', foule ? 'vec3 objectNormal = mix(normal, suiteN, uPas);' : '#include <beginnormal_vertex>')
-      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      .replace('#include <skinning_vertex>', `if (uRire.w != 0. && genre.x < .5 && position.z > .06) { float s = position.x < 0. ? -1. : 1., k = uRire.w * (1. + uRire.z * s), dx = abs(position.x) - uRire.x, dy = position.y - uRire.y, u = dx - .019, v = dy - .027;
+  transformed += k * (exp(-dx * dx / .00030 - dy * dy / .00013) * vec3(s * .0052, .0060, -.0026) + exp(-u * u / .00036 - v * v / .00034) * vec3(s * .0008, .0040, .0036)); }
+#include <skinning_vertex>
 ${foule ? 'transformed = mix(position, suite, uPas);' : ''}
 vTeinte = teinte; vGenre = genre; vRepos = position; vNr = normal; vTete = uv;
 { float so = genre.y / 255.; so *= so; float ph = position.x * 7. + position.y * 5. + position.z * 6.;
   transformed += uVent * so * (.55 + .30 * sin(uTemps * 5.1 + ph) + .15 * sin(uTemps * 11.3 - ph * 2.1)); transformed.y += so * length(uVent) * .16 * sin(uTemps * 7.7 + ph * 1.7); }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau;
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau; uniform vec4 uRire;
 ${GLSL_BRUIT}
 vec3 pentes(vec3 r) { vec2 q = r.xy * 2. - 1.; return vec3(-q / sqrt(max(1. - dot(q, q), .10)), r.z); }
 vec3 bosseG(vec3 pos, vec3 n, vec3 g, vec3 P) { vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, n), r2 = cross(n, sx); float d = dot(sx, r1); return normalize(abs(d) * n - sign(d) * (dot(g, dFdx(P)) * r1 + dot(g, dFdy(P)) * r2) + n * 1e-9); }
@@ -64,6 +66,8 @@ if (oeil && couche > .5) {
   vec2 q = vTete * 2. - 1.; float r = length(q), an = atan(q.y, q.x), f1 = bruit3(vec3(an * 7., r * 10., 2.)), f2 = bruit3(vec3(an * 21., r * 7., 5.)), fib = f1 * .5 + f2 * .5;
   vec3 iris = teint * (.55 + 1.7 * fib) * mix(1., .25, smoothstep(.31, .395, r)) + teint * vec3(1.5, .95, .5) * smoothstep(.26, .17, r) * .55; float ve = smoothstep(.80, .95, bruit3(vec3(q * 9., 1.) + 3. * bruit3(vec3(q * 5., 7.)))) * smoothstep(.5, .95, r);
   vec3 blanc = mix(vec3(.56, .52, .48), vec3(.44, .27, .22), smoothstep(.55, 1., r) * .8 + ve * .5); teint = mix(vec3(.004), mix(iris, blanc, smoothstep(.385, .43, r)), smoothstep(.150, .180, r)); teint *= mix(.42, 1., smoothstep(.62, .05, q.y)); rude = r < .43 ? .03 : .12; }
+if (peau && uRire.w > 0. && vRepos.z > .06) { vec2 q = vec2(abs(vRepos.x) - uRire.x, vRepos.y - uRire.y), a = vec2(-.0062, .0335), b = vec2(.0105, .0015), ab = b - a; float h = clamp(dot(q - a, ab) / dot(ab, ab), 0., 1.), d = length(q - a - ab * h), k = uRire.w * (1. + uRire.z * sign(vRepos.x));
+  teint *= 1. - k * (.30 * exp(-d * d / .0000070) * smoothstep(0., .25, h) * smoothstep(1.02, .8, h) + .22 * exp(-dot(q - vec2(.003, .0055), q - vec2(.003, .0055)) / .0000090)); }
 if (oeil && uOeil.z > 0. && abs(vRepos.y - uOeil.x) < uOeil.y * 1.6) { float dy = vRepos.y - uOeil.x - uOeil.y * mix(.80, -.44, uOeil.z); if (dy > 0.) { teint = mix(uPeau * (.74 + .26 * smoothstep(0., uOeil.y * .7, dy)), vec3(.010, .007, .005), smoothstep(uOeil.y * .13, uOeil.y * .04, dy)); oeil = false; peau = true; rude = .55; } }
 if (poil && couche > .01) {
   float an = atan(vRepos.x, vRepos.z) * 360. + bruit3(vRepos * 90.) * 4.5, ha = vRepos.y * 80. + hache2(vec2(floor(an), 3.)) * 7.;

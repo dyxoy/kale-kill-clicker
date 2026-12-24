@@ -15,6 +15,9 @@ Cine.recevoirClips = async (tete, octets) => {
   }
 };
 
+/** Le coin des lèvres d'un modèle : demi-largeur de la bouche, hauteur par rapport aux yeux. `A.sourire` (0 … 1) s'en sert. */
+const BOUCHES = { kale: [.0235, -.0852], general: [.0250, -.0766], tariq: [.0250, -.0766], arham: [.0255, -.0822], harnam: [.0250, -.0805], yusuf: [.0245, -.0755], zaynab: [.0235, -.0680] };
+
 class Acteur {
   constructor(modele, scene, U, { ajouts = [], teinte, ech = 1 } = {}) {
     const T = THREE, P = modele.h.P; this.ech = ech;
@@ -23,7 +26,7 @@ class Acteur {
     PARENTS.forEach((p, i) => { if (p >= 0) this.os[p].add(this.os[i]); });
     this.racine = this.os[0]; this.scene = scene; scene.add(this.racine); this.racine.scale.setScalar(ech);
     this.squelette = new T.Skeleton(this.os, this.P.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
-    const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.matiere = matierePerso(modele.visage, U, { teinte, oeil: this.oeil }); this.pieces = {};
+    const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.matiere = matierePerso(modele.visage, U, { teinte, oeil: this.oeil, rire: this.rire }); this.pieces = {};
     this.habiller(modele); for (const m of ajouts) this.habiller(m);
     this.couches = []; this.haut = []; this.lieu = { x: 0, z: 0, a: 0 }; this.sol = null; this.poing = { G: .25, D: .25 }; this.regard = null; this.regardP = 0;
     this.machoire = 0; this.souffle = Math.random ? 1.7 : 0; this.t = 0; this.ik = {}; this.mou = null; this.actif = true; this.penche = new T.Vector3(); this.sursaut = new T.Vector3(); this.avant = []; this.apres = []; this.appui = { k: 0, av: 'G', ecart: .82, baisse: .17 };
@@ -38,6 +41,7 @@ class Acteur {
   }
   /** Les paupières : elles clignent seules ; `yeux` (0 ouverts … 1 fermés) les commande. */
   _paupieres(dt) {
+    const r = this.rire.value; if (r.w !== this.sourire) r.w = Math.abs(this.sourire - r.w) < .002 ? this.sourire : r.w + (this.sourire - r.w) * (1 - Math.exp(-dt * 5));
     const o = this.oeil?.value; if (!o) return; if (this.mou) { o.z = 1; return; }
     if (this.yeux !== null) { o.z += (this.yeux - o.z) * (1 - Math.exp(-dt * 9)); return; }
     this.clin -= dt; if (this.clin < -.18) { this.cg = ((this.cg || 7919 * Acteur.no + 13) * 16807) % 2147483647; this.clin = 1.4 + 4.4 * this.cg / 2147483647; } o.z = this.clin < 0 ? Math.max(0, 1 - Math.abs(this.clin / .09 + 1)) : 0;

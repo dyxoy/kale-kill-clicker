@@ -57,8 +57,8 @@ class Mix {
   /* ── la parole ── */
   /** Une réplique. Elle va droit à la sortie ; pendant ce temps le reste du monde baisse la voix, et se relève ensuite sans à-coup. */
   dire(id, o = {}) {
-    if (this.file) return void this.file.push(() => this.dire(id, o)); const { quand = this.tr, vol = 1, salle = 0 } = o, P = Cine.paroles[id]?.pret; if (this.fini) return; if (!P) { Mix.absents.add('voix ' + id); return; }
-    const c = this.ctx, t = this.heure(quand), d = P.t.duration - P.d, s = c.createBufferSource(), g = c.createGain(); s.buffer = P.t; g.gain.value = vol; s.connect(g); g.connect(this.parole); if (salle) { const w = c.createGain(); w.gain.value = salle; g.connect(w); w.connect(this.envoi); } s.start(t, P.d); this.voix.push({ s, fin: t + d, parle: true });
+    if (this.file) return void this.file.push(() => this.dire(id, o)); const { quand = this.tr, vol = 1, salle = 0, de = 0, duree = null } = o, P = Cine.paroles[id]?.pret; if (this.fini) return; if (!P) { Mix.absents.add('voix ' + id); return; }
+    const c = this.ctx, t = this.heure(quand), reste = P.t.duration - P.d - de, d = Math.min(reste, duree ?? reste), s = c.createBufferSource(), g = c.createGain(); s.buffer = P.t; g.gain.value = vol; if (de) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); } if (d < reste) { g.gain.setValueAtTime(vol, t + d - .03); g.gain.linearRampToValueAtTime(0, t + d); } s.connect(g); g.connect(this.parole); if (salle) { const w = c.createGain(); w.gain.value = salle; g.connect(w); w.connect(this.envoi); } s.start(t, P.d + de, d); this.voix.push({ s, fin: t + d, parle: true });
     for (const [n, v] of [['effetsV', .60], ['fondV', .50], ['airV', .42]]) { const p = this[n].gain; p.cancelScheduledValues(Math.max(0, t - .14)); this._vers2(p, v, Math.max(0, t - .14), .22); this._vers2(p, 1, t + d + .08, 1.1); }
   }
 
