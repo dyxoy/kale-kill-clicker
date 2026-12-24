@@ -4,7 +4,7 @@ Les sons du jeu sont fabriqués par `bruits.py` et `musique.py` : des prises ré
 
 | Source | Ce qu'on y a pris | Licence |
 |---|---|---|
-| [ESC-50](https://github.com/karolpiczak/ESC-50), clips marqués CC0 dans son fichier `LICENSE` | pas, vent, feu, foule, trains, eau, bois, animaux, voix sans paroles | CC0 1.0 |
+| [ESC-50](https://github.com/karolpiczak/ESC-50), clips marqués CC0 dans son fichier `LICENSE` | pas, vent, feu, foule, trains, avion à hélices, eau, bois, animaux, voix sans paroles | CC0 1.0 |
 | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | enclume, tambours, cymbales, gong, clochettes, cloches | CC0 1.0 |
 | Échantillons de [Sonic Pi](https://github.com/sonic-pi-net/sonic-pi) | tablas | CC0 1.0 |
 | `sfx-brain-kit` (SFX Kit by Wyzowl) | étoffes, objets de tous les jours | CC0 1.0 |

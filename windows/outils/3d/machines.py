@@ -329,4 +329,29 @@ def lunettes():
     """Celles de Tariq : deux verres ronds cerclés d'acier. L'origine est entre les deux yeux, les branches partent vers -z."""
     x, r, c = .031, .0225, '#2a2320'; o = lambda s: tube([(s * x + r * cos(a), r * .9 * sin(a), 0) for a in np.linspace(0, 2 * np.pi, 21)[:-1]], .0014, 6, ferme=True, couleur=c, genre=M)
     return unir(o(1), o(-1), tube([(-x + r, .004, 0), (0, .009, .003), (x - r, .004, 0)], .0014, 6, couleur=c, genre=M), *[tube([(s * (x + r), .004, 0), (s * .073, .006, -.012), (s * .078, .004, -.095)], .0013, 5, couleur=c, genre=M) for s in (1, -1)])
+def voilure(S, n=9, **k):
+    """Une aile par ses coupes : (x, y, bord d'attaque, corde, épaisseur). Elle va vers +x ; `n` points par face."""
+    t = (1 - np.cos(np.linspace(0, np.pi, n))) / 2; e = 2.6 * (.2969 * np.sqrt(t) - .126 * t - .3516 * t ** 2 + .2843 * t ** 3 - .1036 * t ** 4); V = []
+    for x, y, z, c, ep in S: V += [[x, y + ep * a * .95, z - c * u] for u, a in zip(t, e)] + [[x, y - ep * a * .55, z - c * u] for u, a in list(zip(t, e))[-2:0:-1]]
+    m = 2 * n - 2; F = [[i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j] for i in range(len(S) - 1) for j in range(m)] + [[(len(S) - 1) * m + j for j in range(m)][::-1], [j for j in range(m)]]; v = np.array(V); vol = sum(v[q[0]] @ np.cross(v[q[i]], v[q[i + 1]]) for q in F for i in range(1, len(q) - 1)); return Forme(V, F if vol > 0 else [q[::-1] for q in F], **k)
+@decor
+def dakota():
+    """Un bimoteur de transport, avant vers +z, en ligne de vol : les deux roues touchent y = 0 en z = 0. Au sol il se penche de 11° en arrière. Sans ses hélices."""
+    H, B_, S_ = '#5b6048', '#8b9297', '#23282b'; Z = [6.05, 5.92, 5.6, 5.0, 4.2, 3.2, 2.0, .5, -2, -4.2, -6.2, -8.2, -10.2, -11.9, -13.0, -13.5]; Y = [2.42, 2.43, 2.46, 2.52, 2.58, 2.62, 2.64, 2.64, 2.64, 2.66, 2.72, 2.82, 2.94, 3.05, 3.12, 3.15]; R_ = [.05, .28, .56, .86, 1.09, 1.22, 1.27, 1.28, 1.28, 1.26, 1.16, .97, .70, .42, .20, .05]
+    co = tube([(0, y, z) for y, z in zip(Y, Z)], R_, 22, couleur=H, genre=T_); yc = np.interp(-co.v[:, 2], -np.array(Z), Y); rc = np.interp(-co.v[:, 2], -np.array(Z), R_); co.c = np.where((co.v[:, 1] < yc - .28 * rc)[:, None], hx(B_), co.c); P = [co]
+    d = lambda s, o: o if s > 0 else o.miroir()
+    for s in (1, -1):
+        A = voilure([(.6, 1.92, 2.05, 4.45, .62), (2.9, 1.98, 1.95, 4.30, .60), (5.0, 2.16, 1.62, 3.70, .48), (9.0, 2.52, .98, 2.72, .32), (12.8, 2.86, .36, 1.75, .18), (14.1, 2.98, .06, 1.20, .10), (14.5, 3.02, -.30, .45, .03)], couleur=H, genre=T_); y0 = np.interp(A.v[:, 0], [.6, 2.9, 14.5], [1.92, 1.98, 3.02]); A.c = np.where((A.v[:, 1] < y0 - .01)[:, None], hx(B_), A.c); P += [d(s, A), d(s, voilure([(.05, 3.16, -10.6, 2.5, .22), (2.6, 3.20, -11.25, 1.75, .15), (3.75, 3.22, -11.75, 1.0, .08), (4.0, 3.22, -12.05, .4, .03)], 7, couleur=H, genre=T_))]
+        x = s * 2.82; P += [tube([(x, 2.12, z) for z in (3.62, 3.55, 3.2, 2.5, 1.6)], [.60, .70, .73, .72, .66], 20, couleur=H, genre=T_), cyl(.56, .10, x, 2.12, 3.60, 'z', '#1c1f20', T_, 20), cyl(.20, .30, x, 2.12, 3.72, 'z', '#3a3f42', M, 12), tube([(x, 2.10, 1.7), (x, 1.98, .3), (x, 1.92, -1.2), (x, 2.02, -2.6)], [.64, .56, .42, .05], 14, couleur='#535841', genre=T_), tube([(x + s * .52, 1.72, 2.0), (x + s * .60, 1.62, 1.1)], .10, 8, couleur='#2c2623', genre=M)] + [cyl(.045, .30, x + .40 * cos(a), 2.12 + .40 * sin(a), 3.62, 'z', '#565b5e', M, 6) for a in np.arange(9) / 9 * 2 * pi]
+        P += [tube([(x + u, 1.75, .25), (x + u, .57, 0)], .055, 8, couleur='#9aa0a4', genre=M) for u in (-.26, .26)] + [tube([(x, 1.8, -.9), (x, .75, -.05)], .035, 6, couleur='#9aa0a4', genre=M), tour([(.24, -.14), (.44, -.17), (.55, -.10), (.57, 0), (.55, .10), (.44, .17), (.24, .14)], 22, 'x', couleur='#1d1c1b', genre=C_).va(x, .57, 0), cyl(.24, .26, x, .57, 0, 'x', '#7d8488', M, 14), pave(x + s * .34, 1.35, -.05, .03, .75, .8, B_, T_)]
+        P += [pave(s * 1.245, 2.92, 2.4 - 1.05 * k, .05, .34, .44, S_, 5, 0) for k in range(7)] + [pave(s * .36, 3.36, 4.50, .66, .50, .07, S_, 5, s * 24, 36), pave(s * .92, 3.24, 3.86, .06, .42, .62, S_, 5, s * 11)]
+    P += [voilure([(.0, 0, -10.3, 3.2, .20), (.9, 0, -11.0, 2.55, .17), (1.7, 0, -11.75, 1.85, .13), (2.2, 0, -12.35, 1.15, .07), (2.38, 0, -12.8, .4, .02)], 8, couleur=H, genre=T_).tourne('z', 90).va(0, 3.25, 0), pave(1.235, 2.55, -5.6, .06, 1.62, 1.9, '#14120f', T_, a=2)] + [pave(s * .11, 4.35, -13.25 + .26 * k, .02, .62, .25, c, T_) for s in (1, -1) for k, c in enumerate(('#2f7a4a', '#efe9d8', '#d9822b'))]
+    P += [tube([(0, 2.55, -11.0), (0, 2.45, -11.25)], .05, 6, couleur='#9aa0a4', genre=M), tour([(.08, -.07), (.18, -.08), (.21, 0), (.18, .08), (.08, .07)], 14, 'x', couleur='#1d1c1b', genre=C_).va(0, 2.44, -11.27), tube([(0, 3.9, 3.0), (0, 4.45, 2.85)], .025, 5, couleur=S_, genre=M), tube([(0, 4.42, 2.86), (0, 5.55, -12.4)], .008, 4, couleur=S_, genre=M)]; return unir(P).salit(.16, 1.4)
+@decor
+def helice():
+    """Trois pales noires au bout jaune, axe z."""
+    def pale(a): return voilure([(.10, 0, .10, .20, .16), (.5, 0, .14, .28, .10), (1.1, 0, .15, .30, .07), (1.55, 0, .12, .24, .045), (1.74, 0, .05, .10, .02)], 5, couleur='#17191a', genre=T_).tourne('x', 58).tourne('z', a)
+    P = [pale(a) for a in (90, 210, 330)]
+    for q in P: r = np.linalg.norm(q.v[:, :2], axis=1); q.c = np.where((r > 1.6)[:, None], hx('#d8b23a'), q.c)
+    return unir(P + [tour([(.17, -.12), (.17, .05), (.12, .20), (0, .27)], 14, 'z', couleur='#3a3f42', genre=M)])
 if __name__ == '__main__': ecrire(D, 'machines')

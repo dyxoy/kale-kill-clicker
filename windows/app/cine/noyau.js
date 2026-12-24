@@ -35,9 +35,9 @@ const Cine = {
     for (let tour = 0; tour < 6; tour++) { let c = 0; for (let k = 0; k < T.length; k += 3) for (let e = 0; e < 3; e++) { const a = T[k + e], b = T[k + (e + 1) % 3]; for (const [x, y] of [[a, b], [b, a]]) if (G[x * 3] === 2 && G[y * 3] === 2 && bras.has(chef(x)) && tronc.has(chef(y))) { P.setXYZ(x, P.getX(y), P.getY(y), P.getZ(y)); for (const t of [N, I, W]) for (let j = 0; j < t.itemSize; j++) t.array[x * t.itemSize + j] = t.array[y * t.itemSize + j]; c++; } } if (!c) break; } void n;
   },
   /** Le même personnage, habillé d'autres couleurs. `peindre(r, v, b)` reçoit et rend la couleur du tissu, de 0 à 1. */
-  async variante(de, nom, peindre) {
+  async variante(de, nom, peindre, genres = [1, 6]) {
     if (Cine.prets[nom]) return Cine.prets[nom]; const m = await Cine.modele(de), g = m.g.clone(), C = g.attributes.teinte.array, G = g.attributes.genre.array, d = v => Math.pow(v / 255 * 1.6, 2.2), e = v => Math.round(Math.min(1, Math.pow(Math.max(0, v), 1 / 2.2) / 1.6) * 255);
-    for (let i = 0; i < C.length / 4; i++) if (G[i * 3] === 1 || G[i * 3] === 6) { const c = peindre(d(C[i * 4]), d(C[i * 4 + 1]), d(C[i * 4 + 2])); if (c) for (let k = 0; k < 3; k++) C[i * 4 + k] = e(c[k]); }
+    for (let i = 0; i < C.length / 4; i++) if (genres.includes(G[i * 3])) { const c = peindre(d(C[i * 4]), d(C[i * 4 + 1]), d(C[i * 4 + 2])); if (c) for (let k = 0; k < 3; k++) C[i * 4 + k] = e(c[k]); }
     return Cine.prets[nom] = Promise.resolve({ ...m, nom, g });
   },
   async modele(nom) { return Cine.prets[nom] ||= Cine._modele(nom); },

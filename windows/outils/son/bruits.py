@@ -482,6 +482,13 @@ def _(v):
     c = mix(d, *[(mix(.2, (acier(.2, i % 9 + 130, 500, 4200, 22, .03), .8), (glisse(.2, 150, 80, .02, .03), .6), (pic(tau(pp(blanc(.2, i), 400, 2600), .014)), .8)), r.uniform(.4, 1.), i * p + r.uniform(0, .02)) for i in range(int(d / p))]); return norme(boucle(sature(pic(m) + e * .55 + pic(c) * .42, 1.4), 1.2), .85)
 
 
+@bruit('avion', 1, 72, boucle=True)
+def _(v):
+    """Un bimoteur à hélices : les pales de deux moteurs en étoile, qui battent l'une contre l'autre, l'air brassé ; et un vrai."""
+    d = 9.6; t = temps(d); moteur = lambda f, g: sum(k * np.sin(2 * np.pi * np.cumsum(f * (1 + .0025 * pic(pb(blanc(d, g), 2)))) / SR * h + g * h) for h, k in ((1, 1.), (2, .72), (3, .50), (4.14, .62), (5, .30), (6, .24), (8.28, .34), (10, .14), (12.42, .16), (16.56, .08))); m = pic(sature(pic(moteur(57.7, 1) + moteur(58.5, 2) * .9), 1.7)); b = pic(pp(rose(d, 5, .9), 160, 3200) * (.45 + .55 * (.5 + .5 * np.sin(2 * np.pi * 57.7 * t)) ** 3)); a = lire('esc/3-193767-A-47.wav'); a = pic(mix(d, *[(pic(fondre(a, .9, .9)), 1., k * 3.6) for k in range(-1, 3)])) if len(a) else b
+    return norme(boucle(m * .55 + b * .22 + a[:len(t)] * .9, 1.2), .85)
+
+
 @bruit('canon', 2, 88)
 def _(v): x = tir(1, -6 - 2 * v, 4.2, 2.6, .5, 1.1, 1., 1.1, .8, (90, 1000), g=60 + 7 * v); return fondre(norme(serrer(mix(4.2, (x, 1.), (glisse(4.2, 90, 32, .05, .25), .5)), .35, 2.2)), .0003, 1.8)
 

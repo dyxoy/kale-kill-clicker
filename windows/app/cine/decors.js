@@ -48,15 +48,16 @@ if ((uManteau > 0. || blanc) && !lumiere) { float ne = blanc ? 1. : smoothstep(1
 }
 
 /** Neige au sol : creux du vent, paillettes sous la lune, terre qui perce si on veut. */
-function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null } = {}) {
-  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), u = m.userData.u = { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) }, uBlanc: { value: new THREE.Vector3(0, 0, 0) } };
+function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null, grave = null } = {}) {
+  const m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }), u = m.userData.u = { uManteau: { value: neige }, uTerre: { value: new THREE.Color(terre) }, uHerbe: { value: new THREE.Color(herbe) }, uChemin: { value: chemin || new THREE.Vector4(0, 0, 0, 0) }, uBlanc: { value: new THREE.Vector3(0, 0, 0) }, uGrave: { value: new THREE.Vector2(...(grave || [-999, -998])) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, u); m.userData.s = s;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM, vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position; vNm = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vM, vNm; uniform float uManteau, uTemps; uniform vec3 uTerre, uHerbe; uniform vec4 uChemin; uniform vec3 uBlanc; ${GLSL_BRUIT}`)
-      .replace('#include <map_fragment>', `float d = length(vViewPosition), pres = 1. - smoothstep(6., 26., d), g1 = bruit3(vM * vec3(.9, .9, 2.6)), g2 = bruit3(vM * vec3(4., 4., 9.)), g3 = bruit3(vM * 23.);
+varying vec3 vM, vNm; uniform float uManteau, uTemps; uniform vec3 uTerre, uHerbe; uniform vec4 uChemin; uniform vec3 uBlanc; uniform vec2 uGrave; ${GLSL_BRUIT}`)
+      .replace('#include <map_fragment>', `float d = length(vViewPosition), pres = 1. - smoothstep(6., 26., d), g1 = bruit3(vM * vec3(.9, .9, 2.6)), g2 = bruit3(vM * vec3(4., 4., 9.)), g3 = bruit3(vM * 23.), em0 = max(length(dFdx(vM)), length(dFdy(vM))); g1 = mix(.5, g1, 1. - smoothstep(.45, 1.3, em0)); g2 = mix(.5, g2, 1. - smoothstep(.09, .28, em0)); g3 = mix(.5, g3, 1. - smoothstep(.014, .05, em0));
 vec3 sale = mix(uTerre, uHerbe, smoothstep(.35, .7, bruit3(vM * .35 + 7.))) * (.55 + .5 * g2 + .35 * g3); if (uChemin.w > 0.) { float c = abs(vM.x * uChemin.x + vM.z * uChemin.y + uChemin.z + (g1 - .5) * .8); sale = mix(sale, uTerre * (.9 + .5 * g3), smoothstep(uChemin.w, uChemin.w * .6, c)); }
+if (uGrave.x > -900.) sale = mix(sale, vec3(.235, .215, .185) * (.45 + .55 * g3 + .65 * step(.62, g3) + .30 * g2) * (.45 + .55 * smoothstep(uGrave.x - .1, uGrave.x + .35, vM.y)), 1. - smoothstep(uGrave.x, uGrave.y, vM.y + (g1 - .5) * .7));
 float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uManteau) + (g3 - .5) * .3 * (1. - uManteau), 0., 1.); ne = uManteau > .99 ? 1. : smoothstep(.25, .6, ne) * step(.01, uManteau);
 float st = bruit3(vec3(vM.x * .10 + 3., vM.y * .85 + vM.x * .24 + vM.z * .15, vM.z * .10)), st2 = bruit3(vec3(vM.x * .55, vM.y * 3.6 + vM.z * .5, vM.z * .55)), ro = smoothstep(.24, .40, 1. - normalize(vNm).y + (st - .5) * .55 + (st2 - .5) * .22 + (g1 - .5) * .26); if (uBlanc.z > 0.) ro *= smoothstep(uBlanc.z * .7, uBlanc.z, distance(vM.xz, uBlanc.xy));
 vec3 roc = mix(mix(uTerre * .45, vec3(.036, .042, .055), step(.5, uManteau)), mix(uTerre * .9, vec3(.13, .14, .165), step(.5, uManteau)), .5 * st2 + .3 * g2 + .3 * g3 * pres); ne *= 1. - ro * .97;
