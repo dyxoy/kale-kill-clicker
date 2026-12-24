@@ -1,4 +1,5 @@
 """Vêtements : taillés sur le patron « tights » de MakeHuman, puis tombés sur le corps par simulation de tissu (Blender)."""
+import hashlib, os
 import bpy, bmesh
 import numpy as np
 from scipy.spatial import cKDTree
@@ -87,3 +88,42 @@ def lisser_bords(v, faces, fois=12, garder=None):
         for _ in range(fois):
             m = (np.roll(v[b], 1, 0) + np.roll(v[b], -1, 0)) / 2; v[b[libre]] = v[b[libre]] * .5 + m[libre] * .5
     return v
+
+
+def subdiviser(v, faces, W, groupes, niveau=2):
+    """L'étoffe à mailles serrées avant la simulation. `groupes` : {nom: poids par sommet}."""
+    o = objet('patron', v, faces, W)
+    for n, x in groupes.items():
+        g = o.vertex_groups.new(name=n)
+        for i in np.nonzero(np.asarray(x) > 1e-4)[0]: g.add([int(i)], float(x[i]), 'REPLACE')
+    m = o.modifiers.new('sub', 'SUBSURF'); m.levels = m.render_levels = niveau; r = lire(o); bpy.data.objects.remove(o); return r
+
+def adoucir_maille(v, faces, poids, fois=3):
+    """Lisse une étoffe là où `poids` le demande (0 à 1) : les ourlets libres ne frisottent plus."""
+    a = np.array([(q[i], q[(i + 1) % len(q)]) for q in faces for i in range(len(q))]); a = np.concatenate([a, a[:, ::-1]]); n = np.bincount(a[:, 0], minlength=len(v)); v = np.array(v)
+    for _ in range(fois): m = np.stack([np.bincount(a[:, 0], v[a[:, 1], k], len(v)) for k in range(3)], 1) / np.maximum(n, 1)[:, None]; v = v + (m - v) * (poids * .5)[:, None]
+    return v
+
+def draper(v0, faces, W, groupes, corps, pose, *reste, **options):
+    """Voir `_draper`. Avec DRAPS=<dossier>, un essayage déjà fait n'est pas refait."""
+    d = os.environ.get('DRAPS'); cle = hashlib.sha1(b''.join([np.round(v0, 6).tobytes(), W.astype(np.float32).tobytes(), groupes['fixe'].astype(np.float32).tobytes(), np.round(corps[0], 6).tobytes(), repr((reste, sorted(options.items()))).encode()])).hexdigest() if d else ''; f = f'{d}/{cle}.npy'
+    if d and os.path.exists(f): return np.load(f)
+    r = _draper(v0, faces, W, groupes, corps, pose, *reste, **options)
+    if d: os.makedirs(d, exist_ok=True); np.save(f, r)
+    return r
+
+def _draper(v0, faces, W, groupes, corps, pose, images=40, masse=.3, raideur=14, flexion=.12, amorti=5, gonfle=0, ample=.04, qualite=6, frotte=14, soi=False, distance=.004):
+    """Coud à plat, essaie bras baissés. `v0` : l'étoffe dans la pose du patron ; `corps` : (sommets, faces) dans la même pose ; `pose` : voir Corps.pose.
+       Les plis naissent là où ils sont dans la vie (aisselle, coude, ceinture), puis l'étoffe retourne à la pose du patron."""
+    cv, cf, cW = corps; co = objet('corps-pose', pose(cv, cW), cf); c = co.modifiers.new('col', 'COLLISION'); co.collision.thickness_outer = .005; co.collision.thickness_inner = .03; co.collision.cloth_friction = frotte
+    o = objet('etoffe', pose(v0, W), faces); o.shape_key_add(name='pose', from_mix=False); k = o.shape_key_add(name='patron', from_mix=False); k.data.foreach_set('co', _bl(v0).ravel()); k.value = 0
+    g = o.vertex_groups.new(name='fixe'); x = groupes['fixe']
+    for i in np.nonzero(x > 1e-4)[0]: g.add([int(i)], float(x[i]), 'REPLACE')
+    m = o.modifiers.new('tissu', 'CLOTH'); s = m.settings; s.quality = qualite; s.mass = masse; s.air_damping = 1.2; s.tension_stiffness = s.compression_stiffness = raideur; s.shear_stiffness = raideur * .5; s.bending_stiffness = flexion
+    s.tension_damping = s.compression_damping = amorti; s.shear_damping = amorti; s.bending_damping = .3; s.shrink_min = -ample; s.vertex_group_mass = 'fixe'; s.pin_stiffness = 1; s.rest_shape_key = k
+    if gonfle: s.use_pressure = True; s.uniform_pressure_force = gonfle
+    q = m.collision_settings; q.use_collision = True; q.distance_min = distance; q.collision_quality = 3; q.use_self_collision = soi; q.self_distance_min = .003; q.self_friction = 5
+    m.point_cache.frame_start = 1; m.point_cache.frame_end = images; sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = images
+    for f in range(1, images + 1): sc.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh(); r = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', r); r = _nous(r.reshape(-1, 3)); e.to_mesh_clear(); bpy.data.objects.remove(o); bpy.data.objects.remove(co)
+    return pose(r, W, -1)

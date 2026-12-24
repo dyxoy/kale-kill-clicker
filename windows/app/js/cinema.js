@@ -7,7 +7,7 @@ const NB_FILMS = Object.keys(FILMS).length;
 
 const Cinema = {
   ouvert: false, film: null, boite: null,
-  PIECES: ['noyau', 'mix', 'three', 'textures', 'matieres', 'acteurs', 'effets', 'decors', 'pantin', 'escrime', 'film', 'mise', 'lieux', 'monde', 'papiers', 'rixe', 'engins', 'convois'],
+  PIECES: ['noyau', 'mix', 'three', 'textures', 'matieres', 'acteurs', 'effets', 'decors', 'pantin', 'escrime', 'film', 'mise', 'lieux', 'monde', 'papiers', 'rixe', 'engins', 'convois', 'dialogues'],
 
   /** L'appareil sait-il projeter ? */
   get peut() {
@@ -54,7 +54,7 @@ const Cinema = {
       const S = Cine.scenes[n], mix = son ? new Mix(son, null, { volume: o.volume * 1.15 }).retenir() : null, calme = reduit.matches || !o.effets, vieux = $('canvas', d), toile = document.createElement('canvas'); vieux.replaceWith(toile);   // un canevas par film : un contexte perdu ne se rouvre pas
       const { l, h, ratio } = this.cadrer(), f = new Film(toile, l, h, { ratio, qualite: Math.min(innerWidth, innerHeight) < 600 ? .5 : 1, calme, mix, ihm: this.ihm(d) });
       toile.addEventListener('webglcontextlost', e => { e.preventDefault(); if (vif() && this.ouvert) { this.fermer(); annoncer({ ic: '🎞', teinte: 0, titre: 'La projection s’est arrêtée', texte: 'La carte graphique a repris sa mémoire. Réessayez dans un instant.' }); } });
-      this.enCours = f; await Promise.all([mix?.charger(S.sons, S.disques).then(pas), S.monter(f).then(pas)]); if (!vif()) return f.fermer(); await Textures.preparer(f, vif); if (!vif()) return f.fermer();
+      this.enCours = f; await Promise.all([mix?.charger(S.sons, S.disques, n).then(pas), S.monter(f).then(pas)]); if (!vif()) return f.fermer(); await Textures.preparer(f, vif); if (!vif()) return f.fermer();
       f.duree = S.duree; fil(.86); await new Promise(r => setTimeout(r, 30)); await f.rendu.compileAsync?.(f.scene, f.camera); if (!vif()) return f.fermer(); fil(.95); await new Promise(r => setTimeout(r, 30)); f.amorcer(); fil(1);
       await new Promise(r => setTimeout(r, 420)); if (!vif()) return f.fermer();
       if (this.jeton === jeton) { this.film = f; d.classList.replace('attend', 'joue'); mix?.partir(); this.tourner(f, jeton); }

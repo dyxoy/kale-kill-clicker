@@ -14,10 +14,12 @@ class Mix {
     const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, P = f => { const p = ctx.createBiquadFilter(); p.type = 'lowpass'; p.frequency.value = f; p.Q.value = .4; return p; };
     const fin = this.fin = ctx.createDynamicsCompressor(); fin.threshold.value = -5; fin.knee.value = 4; fin.ratio.value = 16; fin.attack.value = .0015; fin.release.value = .11;
     const colle = ctx.createDynamicsCompressor(); colle.threshold.value = -19; colle.knee.value = 12; colle.ratio.value = 2.6; colle.attack.value = .012; colle.release.value = .24;
-    this.maitre = G(volume); this.fin.connect(this.maitre); this.maitre.connect(sortie || ctx.destination); colle.connect(fin);
-    this.effets = G(1); this.effetsF = P(20000); this.effets.connect(this.effetsF); this.effetsF.connect(colle);
-    this.fond = G(1); this.fondF = P(20000); this.fond.connect(this.fondF); this.fondF.connect(colle);
-    this.air = G(1); this.airF = P(20000); this.airD = G(1); this.air.connect(this.airF); this.airF.connect(this.airD); this.airD.connect(fin);
+    this.maitre = G(volume); this.fin.connect(this.maitre); colle.connect(fin);
+    const demi = G(.5), doux_ = ctx.createWaveShaper(), n = 4097, C = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x); C[i] = a < .8 ? x : Math.sign(x) * (.8 + .19 * Math.tanh((a - .8) / .19)); } doux_.curve = C; this.maitre.connect(demi); demi.connect(doux_); doux_.connect(sortie || ctx.destination);      // au-delà de 0,8 la crête s'arrondit au lieu de se casser
+    this.effets = G(1); this.effetsF = P(20000); this.effetsV = G(1); this.effets.connect(this.effetsF); this.effetsF.connect(this.effetsV); this.effetsV.connect(colle);
+    this.fond = G(1); this.fondF = P(20000); this.fondV = G(1); this.fond.connect(this.fondF); this.fondF.connect(this.fondV); this.fondV.connect(colle);
+    this.air = G(1); this.airF = P(20000); this.airD = G(1); this.airV = G(1); this.air.connect(this.airF); this.airF.connect(this.airD); this.airD.connect(this.airV); this.airV.connect(fin);
+    this.parole = G(.92); this.parole.connect(this.maitre);      // les voix ne passent par aucun compresseur : rien ne les écrase
     this.salle = ctx.createConvolver(); this.salle.normalize = false; this.envoi = G(1); this.envoi.connect(this.salle); this.salle.connect(this.effetsF); this.lieu('montagne');
   }
 
@@ -32,15 +34,16 @@ class Mix {
   /* ── le chargement ── */
   static decoder(ctx, b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Promise((oui, non) => { const p = ctx.decodeAudioData(u.buffer, oui, non); if (p && p.catch) p.catch(non); }); }
   /** Décode tout ce que la scène peut demander : rien n'attend pendant la projection. */
-  async charger(lots = ['commun'], disques = []) {
-    await Promise.all([...lots.map(l => Cine.script(`sons/${l}.js`)), ...disques.map(d => Cine.script(`sons/musique-${d}.js`))]); const T = [];
+  async charger(lots = ['commun'], disques = [], film = null) {
+    const parle = film !== null && Cine.voixPretes.has(film); await Promise.all([...lots.map(l => Cine.script(`sons/${l}.js`)), ...disques.map(d => Cine.script(`sons/musique-${d}.js`)), parle && Cine.script(`voix/${String(film).padStart(2, '0')}.js`).catch(e => Mix.absents.add('voix du film ' + film))]); const T = [];
+    if (parle) for (const id in Cine.paroles) if (id.startsWith(film + '.') && !Cine.paroles[id].pret) T.push(async () => { const p = Cine.paroles[id], t = await Mix.decoder(this.ctx, p.b64), d = t.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < .0015) k++; p.pret = { t, d: Math.max(0, k / t.sampleRate - .02) }; });
     for (const n in Cine.banque) { const b = Cine.banque[n]; if (!b.prets.length) b.v.forEach((x, i) => T.push(async () => { const t = await Mix.decoder(this.ctx, x), d = t.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < .004) k++; b.prets[i] = { t, d: Math.max(0, k / t.sampleRate - .0006) }; b.v[i] = null; })); }
     Mix.ranger(disques); for (const n of disques) { const D = Cine.disques[n]; if (!D.pret) T.push(async () => { D.pret = await Mix.decoder(this.ctx, D.b64); }); }
     let i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (i < T.length) await T[i++](); })); return this;
   }
 
   /** Un disque décodé pèse 25 Mo : on ne garde que ceux du film. */
-  static ranger(sauf = []) { for (const n in Cine.disques) if (!sauf.includes(n)) Cine.disques[n].pret = null; }
+  static ranger(sauf = []) { for (const n in Cine.disques) if (!sauf.includes(n)) Cine.disques[n].pret = null; if (!sauf.length) for (const id in Cine.paroles) Cine.paroles[id].pret = null; }
 
   /* ── le lever de rideau ── */
   /** Pendant le montage, les sons demandés font la queue : ils partent avec la première image, et tous les disques sont prêts. */
@@ -51,6 +54,14 @@ class Mix {
   heure(quand) { return this.hors ? Math.max(0, quand) : this.ctx.currentTime + Math.max(0, quand - this.tr) + .004; }
   _vers(p, v, t, d) { p.cancelScheduledValues(t); if (this.hors || p.cancelAndHoldAtTime === undefined) p.setTargetAtTime(v, t, d / 3); else { p.cancelAndHoldAtTime(t); p.setTargetAtTime(v, t, d / 3); } }
 
+  /* ── la parole ── */
+  /** Une réplique. Elle va droit à la sortie ; pendant ce temps le reste du monde baisse la voix, et se relève ensuite sans à-coup. */
+  dire(id, o = {}) {
+    if (this.file) return void this.file.push(() => this.dire(id, o)); const { quand = this.tr, vol = 1, salle = 0 } = o, P = Cine.paroles[id]?.pret; if (this.fini) return; if (!P) { Mix.absents.add('voix ' + id); return; }
+    const c = this.ctx, t = this.heure(quand), d = P.t.duration - P.d, s = c.createBufferSource(), g = c.createGain(); s.buffer = P.t; g.gain.value = vol; s.connect(g); g.connect(this.parole); if (salle) { const w = c.createGain(); w.gain.value = salle; g.connect(w); w.connect(this.envoi); } s.start(t, P.d); this.voix.push({ s, fin: t + d, parle: true });
+    for (const [n, v] of [['effetsV', .60], ['fondV', .50], ['airV', .42]]) { const p = this[n].gain; p.cancelScheduledValues(Math.max(0, t - .14)); this._vers2(p, v, Math.max(0, t - .14), .22); this._vers2(p, 1, t + d + .08, 1.1); }
+  }
+
   /* ── les bruits ── */
   _choix(nom) { const b = Cine.banque[nom]; if (!b || !b.prets.length) { Mix.absents.add(nom); return null; } const n = b.prets.length; let i = Math.floor(this.h() * n); if (n > 1 && i === this.derniers[nom]) i = (i + 1) % n; this.derniers[nom] = i; return { p: b.prets[i], g: b.g[i], T: b.boucle }; }
   _chaine(vol, pan, sourd, echo, bus, t) {
@@ -60,7 +71,7 @@ class Mix {
   static voile(s) { return 20000 * Math.pow(.035, borne(s)); }
   son(nom, o = {}) {
     if (this.file) { this.file.push(() => this.son(nom, o)); return null; } const { vol = 1, pan = 0, haut = 1, echo = 0, sourd = 0, quand = this.tr, tenue = 0 } = o;
-    if (this.fini || vol < .004) return null; const q = this._choix(nom); if (!q) return null; const c = this.ctx, t = this.heure(quand); if (!this.hors) { this.voix = this.voix.filter(v => v.fin > c.currentTime); if (this.voix.length > 40) { if (vol < .2) return null; const f = this.voix.shift(); try { f.s.stop(t + .02); } catch (e) { /* déjà fini */ } } }
+    if (this.fini || vol < .004) return null; const q = this._choix(nom); if (!q) return null; const c = this.ctx, t = this.heure(quand); if (!this.hors) { this.voix = this.voix.filter(v => v.fin > c.currentTime); if (this.voix.length > 40) { if (vol < .2) return null; const k = this.voix.findIndex(v => !v.parle), [f] = this.voix.splice(Math.max(0, k), 1); try { f.s.stop(t + .02); } catch (e) { /* déjà fini */ } } }
     const s = c.createBufferSource(); s.buffer = q.p.t; s.playbackRate.value = haut; const { g } = this._chaine(vol * q.g, pan, sourd, echo, this.effets, t); s.connect(g); s.start(t, q.p.d); if (tenue) this._vers2(g.gain, 0, t + tenue, 1.2); this.voix.push({ s, fin: t + q.p.t.duration / haut });
     if (vol * q.g > .5 && Mix.FORTS.has(nom)) { const a = this.airD.gain; this._vers(a, .45, t, .03); this._vers2(a, 1, t + .22, .9); } return s;
   }
@@ -102,15 +113,16 @@ class Journal {
   _date(o) { return { ...o, quand: Math.max(o.quand ?? 0, this.tr) }; }
   son(nom, o = {}) { this.L.push(['son', nom, this._date(o)]); }
   musique(nom, o = {}) { this.L.push(['musique', nom, this._date(o)]); }
+  dire(id, o = {}) { this.L.push(['dire', id, this._date(o)]); }
   lieu(nom) { this.L.push(['lieu', nom]); return this; }
   boucle(nom, o = {}) { const i = this.n++; if (!o.vivant) (this.fonds ||= []).push(i); this.L.push(['boucle', nom, this._date(o), i]); return { regler: (r, quand = this.tr) => this.L.push(['regler', i, r, quand]), arreter: (d, quand = this.tr) => this.L.push(['arreter', i, d, quand]) }; }
   arreterBoucles(d = .7, quand = this.tr) { for (const i of (this.fonds || []).splice(0)) this.L.push(['arreter', i, d, quand]); }
   allure(v, tr) { this.tr = tr; const k = v < .2 ? 2 : v < .75 ? 1 : 0; if (k !== this.v0) { this.v0 = k; this.L.push(['allure', v, tr]); } }
   fermer() {}
   /** Rejoue le journal dans un contexte hors ligne et rend le son mélangé. */
-  static async jouer(L, duree, lots, disques, sr = 44100) {
-    const c = new OfflineAudioContext(2, Math.ceil(duree * sr), sr), m = new Mix(c); await m.charger(lots, disques); const B = {};
-    for (const [q, a, b, d] of L) { if (q === 'son') m.son(a, b); else if (q === 'musique') m.musique(a, b); else if (q === 'lieu') m.lieu(a); else if (q === 'boucle') B[d] = m.boucle(a, b); else if (q === 'regler') B[a]?.regler(b, d); else if (q === 'arreter') B[a]?.arreter(b, d); else if (q === 'allure') m.allure(a, b); }
+  static async jouer(L, duree, lots, disques, film = null, sr = 44100) {
+    const c = new OfflineAudioContext(2, Math.ceil(duree * sr), sr), m = new Mix(c); await m.charger(lots, disques, film); const B = {};
+    for (const [q, a, b, d] of L) { if (q === 'son') m.son(a, b); else if (q === 'musique') m.musique(a, b); else if (q === 'dire') m.dire(a, b); else if (q === 'lieu') m.lieu(a); else if (q === 'boucle') B[d] = m.boucle(a, b); else if (q === 'regler') B[a]?.regler(b, d); else if (q === 'arreter') B[a]?.arreter(b, d); else if (q === 'allure') m.allure(a, b); }
     return c.startRendering();
   }
 }

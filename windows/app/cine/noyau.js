@@ -3,6 +3,9 @@
    fichiers .js (octets compressés, en base64) : un <script> marche partout, depuis un dossier comme depuis un site. */
 const Cine = {
   dossier: 'cine/', brut: {}, prets: {}, clips: {}, scripts: {}, scenes: {},
+  /** Les voix : `dialogues` dit qui parle, combien de temps et quoi ; `paroles` garde le son. */
+  dialogues: {}, paroles: {}, voixPretes: new Set(),
+  parole(lot) { for (const id in lot) Cine.paroles[id] = { b64: lot[id], pret: null }; },
 
   recevoir(nom, tete, octets, image) { Cine.brut[nom] = { tete, octets, image }; },
 

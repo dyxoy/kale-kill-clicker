@@ -18,60 +18,86 @@ Cine.reglages = () => ({
 
 const GENRES = { peau: 0, tissu: 1, cuir: 2, metal: 3, poil: 4, oeil: 5, laine: 6, bois: 7 };
 
+/** Peau, étoffes, cheveux, yeux : `genre` choisit. Les reliefs fins (fils, pores, grain du cuir) viennent de `Textures`. */
+const LUMIERE_PERSO = () => THREE.ShaderChunk.lights_physical_pars_fragment
+  .replace('void RE_Direct_Physical(', 'float gPeau = 0., gMeche = 0.; vec3 gFil = vec3(0., 1., 0.);\nvoid RE_Direct_Physical(')
+  .replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );', `vec3 irrD = irradiance; if (gPeau > 0.) { float w = dot(geometryNormal, directLight.direction); vec3 k = vec3(.42, .16, .09); irrD = directLight.color * pow(saturate((w + k) / (1. + k)), vec3(1.25)) * vec3(1.02, .985, .97); }
+	reflectedLight.directDiffuse += irrD * diffuseBRDF * (1. - F);
+	if (gMeche > 0.) { vec3 H = normalize(directLight.direction + geometryViewDir); float a = dot(gFil, H), b = saturate(dot(geometryNormal, directLight.direction) * .7 + .3), a2 = a + .16; reflectedLight.directSpecular += directLight.color * b * (pow(max(1. - a * a, 0.), 60.) * vec3(.02) + pow(max(1. - a2 * a2, 0.), 14.) * material.diffuseContribution * .16); }`);
+
 function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, ...(foule ? { uPas: foule } : {}) });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent;${foule ? ' attribute vec3 suite, suiteN;' + (foule.propre ? ' attribute float aPas;\n#define uPas aPas\n' : ' uniform float uPas;') : ''}`)
+attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent;${foule ? ' attribute vec3 suite, suiteN;' + (foule.propre ? ' attribute float aPas;\n#define uPas aPas\n' : ' uniform float uPas;') : ''}`)
       .replace('#include <beginnormal_vertex>', foule ? 'vec3 objectNormal = mix(normal, suiteN, uPas);' : '#include <beginnormal_vertex>')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
 ${foule ? 'transformed = mix(position, suite, uPas);' : ''}
-vTeinte = teinte; vGenre = genre; vRepos = position; vTete = uv;
+vTeinte = teinte; vGenre = genre; vRepos = position; vNr = normal; vTete = uv;
 { float so = genre.y / 255.; so *= so; float ph = position.x * 7. + position.y * 5. + position.z * 6.;
   transformed += uVent * so * (.55 + .30 * sin(uTemps * 5.1 + ph) + .15 * sin(uTemps * 11.3 - ph * 2.1)); transformed.y += so * length(uVent) * .16 * sin(uTemps * 7.7 + ph * 1.7); }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau;
-${GLSL_BRUIT}`)
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau;
+${GLSL_BRUIT}
+vec3 pentes(vec3 r) { vec2 q = r.xy * 2. - 1.; return vec3(-q / sqrt(max(1. - dot(q, q), .10)), r.z); }
+vec3 bosseG(vec3 pos, vec3 n, vec3 g, vec3 P) { vec3 sx = dFdx(pos), sy = dFdy(pos), r1 = cross(sy, n), r2 = cross(n, sx); float d = dot(sx, r1); return normalize(abs(d) * n - sign(d) * (dot(g, dFdx(P)) * r1 + dot(g, dFdy(P)) * r2) + n * 1e-9); }
+${GLSL_FINES}`)
+      .replace('#include <lights_physical_pars_fragment>', LUMIERE_PERSO())
       .replace('#include <map_fragment>', `
 #ifdef COUPE
 if (vRepos.z < uCoupe.x || vRepos.z > uCoupe.y) discard;
 #endif
 float ge = floor(vGenre.x + .5), couche = vGenre.z / 255., ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2));
-bool peau = ge < .5, oeil = ge > 4.5 && ge < 5.5, metal = ge > 2.5 && ge < 3.5, poil = ge > 3.5 && ge < 4.5, cuir = ge > 1.5 && ge < 2.5, laine = ge > 5.5 && ge < 6.5, bois = ge > 6.5, tissu = ge > .5 && ge < 1.5;
-float gros = bruit3(vRepos * 34.), fin = bruit3(vRepos * 170.), pres = 1. - smoothstep(.0015, .006, fwidth(vRepos.x) + fwidth(vRepos.y) + fwidth(vRepos.z)), relief = 0.;
+#define EST(n) (abs(ge - n) < .5)
+bool peau = ge < .5, oeil = EST(5.), zip = EST(21.), metal = EST(3.) || zip, poil = EST(4.), cuir = EST(2.), laine = EST(6.), bois = EST(7.), ripstop = EST(16.), soie = EST(17.), serge = EST(18.), brode = EST(19.), gomme = EST(20.), meche = EST(22.), cil = EST(23.), tricot = EST(24.), sangle = EST(25.), tissu = EST(1.) || ripstop || soie || serge || brode || tricot || sangle, bande = vTete.x + vTete.y > .002 && (sangle || zip || brode || cuir);
+float gros = bruit3(vRepos * 34.), fin = bruit3(vRepos * 170.), pres = 1. - smoothstep(.0015, .006, fwidth(vRepos.x) + fwidth(vRepos.y) + fwidth(vRepos.z)), relief = 0., rude = .94, envers = gl_FrontFacing ? 0. : 1.;
+vec4 fi = vec4(0., 0., 0., .5); vec3 gr = vec3(0.), Nr = normalize(vNr);
+{ float la = F_TOILE, ta = .05, fo = .75; if (peau) { la = F_PEAU; ta = .046; fo = .42; } else if (laine) { la = F_LAINE; ta = .085; fo = .95; } else if (cuir) { la = F_CUIR; ta = .10; fo = .75; } else if (metal || bois) { la = F_ACIER; ta = .15; fo = .35; } else if (ripstop) { la = F_RIPSTOP; ta = .07; fo = .70; } else if (soie) { la = F_SOIE; ta = .20; fo = .20; } else if (serge || sangle) { la = F_SERGE; ta = .05; fo = .75; } else if (brode) { la = F_BRODERIE; ta = .05; fo = .9; } else if (tricot) { la = F_TRICOT; ta = .06; fo = 1.; } else if (gomme) { la = F_GOMME; ta = .10; fo = .55; }
+  if (!oeil && !poil && !meche && !cil) { fi = tirerF(la, vRepos, Nr, ta); gr = fi.xyz * fo; if (tissu || laine) { vec4 pl = tirerF(F_PLIS, vRepos, Nr, .55); gr += pl.xyz * (soie ? .30 : ripstop ? .48 : cuir ? .2 : .40); fi.w += (pl.w - .5) * .5; } } }
 #ifdef VISAGE
 if (peau && couche > .5) teint = texture2D(uVisage, vTete).rgb;
 #endif
-if (oeil && uOeil.z > 0. && abs(vRepos.y - uOeil.x) < uOeil.y * 1.6) { float dy = vRepos.y - uOeil.x - uOeil.y * mix(.80, -.44, uOeil.z); if (dy > 0.) { teint = mix(uPeau * (.74 + .26 * smoothstep(0., uOeil.y * .7, dy)), vec3(.010, .007, .005), smoothstep(uOeil.y * .13, uOeil.y * .04, dy)); oeil = false; peau = true; } }
+if (oeil && couche > .5) {
+  vec2 q = vTete * 2. - 1.; float r = length(q), an = atan(q.y, q.x), f1 = bruit3(vec3(an * 7., r * 10., 2.)), f2 = bruit3(vec3(an * 21., r * 7., 5.)), fib = f1 * .5 + f2 * .5;
+  vec3 iris = teint * (.55 + 1.7 * fib) * mix(1., .25, smoothstep(.31, .395, r)) + teint * vec3(1.5, .95, .5) * smoothstep(.26, .17, r) * .55; float ve = smoothstep(.80, .95, bruit3(vec3(q * 9., 1.) + 3. * bruit3(vec3(q * 5., 7.)))) * smoothstep(.5, .95, r);
+  vec3 blanc = mix(vec3(.56, .52, .48), vec3(.44, .27, .22), smoothstep(.55, 1., r) * .8 + ve * .5); teint = mix(vec3(.004), mix(iris, blanc, smoothstep(.385, .43, r)), smoothstep(.150, .180, r)); teint *= mix(.42, 1., smoothstep(.62, .05, q.y)); rude = r < .43 ? .03 : .12; }
+if (oeil && uOeil.z > 0. && abs(vRepos.y - uOeil.x) < uOeil.y * 1.6) { float dy = vRepos.y - uOeil.x - uOeil.y * mix(.80, -.44, uOeil.z); if (dy > 0.) { teint = mix(uPeau * (.74 + .26 * smoothstep(0., uOeil.y * .7, dy)), vec3(.010, .007, .005), smoothstep(uOeil.y * .13, uOeil.y * .04, dy)); oeil = false; peau = true; rude = .55; } }
 if (poil && couche > .01) {
-  float an = atan(vRepos.x, vRepos.z) * 260. + bruit3(vRepos * 90.) * 3.5, ha = vRepos.y * 95. + hache2(vec2(floor(an), 3.)) * 7.;
+  float an = atan(vRepos.x, vRepos.z) * 360. + bruit3(vRepos * 90.) * 4.5, ha = vRepos.y * 80. + hache2(vec2(floor(an), 3.)) * 7.;
   float brin = hache2(vec2(floor(an), floor(ha))), bord = abs(fract(an) - .5) * 2., bout = abs(fract(ha) - .5) * 2.;
   brin = brin * .75 + .25 * bruit3(vRepos * 300.); float plein = brin * (1. - .45 * bord * bord) * (1. - .3 * bout * bout), fl = max(fwidth(an) * .35, .06);
   diffuseColor.a = mix(smoothstep(couche * .82 - fl, couche * .82 + fl, plein), step(couche, .46), smoothstep(6.5, 12., fwidth(an))); if (diffuseColor.a < .03) discard; teint *= .5 + brin; }
-if (tissu || laine) { teint *= uTeinte * (.93 + .11 * gros + .10 * (fin - .5) * pres); relief = bruit3(vRepos * vec3(46., 15., 46.)) * .0030 + (laine ? fin * .0016 : fin * .0007) * pres; }
-if (cuir) { teint *= .72 + .42 * gros + .2 * (fin - .5); relief = gros * .0012 + fin * .0005 * pres; }
-if (bois) { float f = bruit3(vRepos * vec3(260., 260., 18.)); teint *= .7 + .55 * f; relief = f * .0006 * pres; }
-if (metal) { teint *= .9 + .2 * gros; relief = fin * .00012; }
-if (peau) relief = fin * .00035 * pres;
+if (cil) { float x = vTete.x * 44., id = floor(x), lg = .50 + .50 * hache2(vec2(id, 1.)), b = abs(fract(x + (hache2(vec2(id, 5.)) - .5) * .5 * vTete.y) - .5) * 2.; float a = (1. - smoothstep(.25, .75, b + vTete.y / lg * .55)) * step(vTete.y, lg) * mix(.6, 1., couche); diffuseColor.a = mix(a, .30 * (1. - vTete.y), smoothstep(.6, 1.6, fwidth(x))); if (diffuseColor.a < .05) discard; rude = .6; }
+if (meche) { { float fb = bruit3(vec3(vTete.y * 22. + couche * 57., vTete.x * 1.7, couche * 13.)), fl = bruit3(vec3(vTete.y * 5. + couche * 31., vTete.x * 2.2, couche * 7.)), bo = abs(vTete.y - .5) * 2.; if (fb < smoothstep(.52, 1.02, vTete.x) * .80 || fb < (1. - smoothstep(0., .13, vTete.x)) * .62 || bo > .62 + .55 * fl) discard; }
+  float b1 = bruit3(vec3(vTete.y * 9. + couche * 91., vTete.x * 1.6, couche * 31.)), b2 = bruit3(vec3(vTete.y * 30. + couche * 57., vTete.x * 2.4, couche * 13.)); teint *= .45 + .75 * b1 + .45 * b2; relief = (b1 * .0006 + b2 * .0004) * pres; rude = .52; }
+if (tissu || laine) { if (ripstop && envers > .5) teint = mix(teint * .7, vec3(.010, .235, .105), couche); teint *= uTeinte * (.90 + .13 * gros) * (.72 + .56 * fi.w); rude = soie ? .66 - .16 * fi.w : ripstop ? .62 : sangle ? .70 : brode ? .55 : tricot ? .96 : .93; }
+if (bande) { float L = vTete.x * 2600., v = vTete.y, lo = fract(L / 3.2);
+  if (zip) { float d = abs(v - .5); if (d < .17) { float k = fract(L / 2.6 + (v > .5 ? .5 : 0.)); teint *= mix(.18, 1.15, smoothstep(.12, .30, k) * smoothstep(.95, .75, k)); } else { metal = false; tissu = true; teint = vec3(.012) + .010 * fi.w; rude = .9; } }
+  else { float pq = min(abs(v - .09), abs(v - .91)); float fl2 = fwidth(v), pi = smoothstep(.030 + fl2, .012, pq); teint *= 1. - .35 * pi; if (!brode) teint = mix(teint, teint * 1.9 + .02, pi * smoothstep(.12, .22, lo) * smoothstep(.88, .78, lo) * pres); if (sangle) teint *= .86 + .22 * smoothstep(.2, .8, abs(fract(v * 9.) - .5) * 2.) * pres + .06; } }
+if (cuir) { teint *= .70 + .30 * gros + .55 * (fi.w - .3); rude = .50 + .22 * gros - .12 * fi.w; }
+if (gomme) { teint *= .86 + .2 * gros; rude = .62; }
+if (bois) { float f = bruit3(vRepos * vec3(260., 260., 18.)); teint *= .7 + .55 * f; relief = f * .0006 * pres; rude = .48; }
+if (metal) { teint *= .86 + .28 * fi.w; rude = .24 + .26 * gros; }
+if (peau) { teint = mix(vec3(dot(teint, vec3(.30, .58, .12))), teint, .70) * (.90 + .20 * fi.w); if (couche < .5 || !oeil) rude = .60 - .16 * fi.w - .06 * gros; }
 diffuseColor.rgb = teint;`)
       .replace('#include <color_fragment>', `#ifdef USE_COLOR
 if (tissu || laine) diffuseColor.rgb *= vColor.rgb;
 #endif`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = peau ? .56 - .10 * fin : metal ? .26 + .22 * gros : cuir ? .50 + .22 * gros : oeil ? .07 : poil ? .55 : bois ? .48 : .94;`)
-      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = metal ? .92 : 0.;`)
-      .replace('#include <normal_fragment_maps>', `vec3 nMonde = inverseTransformDirection(normal, viewMatrix); if (relief > 0.) normal = bosse(-vViewPosition, normal, relief);
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = poil ? .55 : rude;`)
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = metal ? .92 : brode ? .25 : 0.;`)
+      .replace('#include <normal_fragment_maps>', `vec3 nMonde = inverseTransformDirection(normal, viewMatrix); if (relief > 0.) normal = bosse(-vViewPosition, normal, relief); if (uFinesOn > .5 && !oeil && !poil && !meche && !cil) normal = bosseG(-vViewPosition, normal, gr, vRepos);
+gPeau = peau ? 1. : 0.; gMeche = meche ? 1. : 0.; if (meche) { vec3 px = dFdx(vViewPosition), py = dFdy(vViewPosition); vec2 ux = dFdx(vTete), uy = dFdy(vTete); gFil = normalize(px * uy.y - py * ux.y + vec3(0., 1e-7, 0.)); }
 if (uNeige > 0. && !oeil) { float ne = smoothstep(.95 - uNeige * .55, 1.25 - uNeige * .55, nMonde.y + (gros - .5) * .5 + (fin - .5) * .35) * (peau ? .25 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .86, .95), ne); roughnessFactor = mix(roughnessFactor, .9, ne); metalnessFactor *= 1. - ne; }`)
       .replace('#include <aomap_fragment>', `
-{ vec3 V = normalize(vViewPosition), R = inverseTransformDirection(reflect(-V, normal), viewMatrix); float rase = 1. - saturate(dot(normal, V)), F = pow(rase, 5.); if (poil) { F *= .12; reflectedLight.directSpecular *= .22; }
-  reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= .45 + .55 * ao;
+{ vec3 V = normalize(vViewPosition), R = inverseTransformDirection(reflect(-V, normal), viewMatrix); float rase = 1. - saturate(dot(normal, V)), F = pow(rase, 5.); if (poil || meche || cil) { F *= .12; reflectedLight.directSpecular *= meche ? .6 : .22; }
+  float creux = (tissu || laine || cuir) ? .80 + .20 * smoothstep(.15, .6, fi.w) : 1.; reflectedLight.indirectDiffuse *= ao * creux; reflectedLight.directDiffuse *= (.45 + .55 * ao) * creux;
   vec3 ciel = mix(uSol, uCiel, smoothstep(-.35, .55, R.y));
   if (metal) reflectedLight.indirectSpecular += ciel * mix(diffuseColor.rgb, vec3(1.), F) * 2.6 * ao;
-  else reflectedLight.indirectSpecular += ciel * (.04 + .96 * F) * (oeil ? 2.6 : (1. - roughnessFactor) * .9) * ao;
-  if (tissu || laine) reflectedLight.indirectDiffuse += diffuseColor.rgb * uCiel * pow(rase, 3.) * 1.4 * ao;
-  if (peau) reflectedLight.directDiffuse += reflectedLight.directDiffuse * vec3(.16, .015, -.02); }`);
+  else reflectedLight.indirectSpecular += ciel * (.04 + .96 * F) * (oeil ? 2.6 : (1. - roughnessFactor) * (soie ? 1.1 : .9)) * ao;
+  if (tissu || laine) reflectedLight.indirectDiffuse += diffuseColor.rgb * uCiel * pow(rase, 3.) * (soie ? 1.2 : ripstop ? .5 : .9) * ao; }`);
     if (visage) s.fragmentShader = '#define VISAGE\n' + s.fragmentShader; if (coupe) s.fragmentShader = '#define COUPE\n' + s.fragmentShader;
   };
   m.customProgramCacheKey = () => 'perso' + (visage ? 1 : 0) + (coupe ? 'c' : '') + (foule ? foule.propre ? 'fp' : 'f' : '');

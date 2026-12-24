@@ -111,7 +111,7 @@ class Acteur {
     if (this.penche.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((this.penche.x + W.x) * .4, (this.penche.y + W.y) * .4, (this.penche.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
     if (this.assise) { const S = this.assise, w = AISANCES.doux(borne(S.p ?? 1)), Q = Acteur.Q5; if (w > 0) { for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { Q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') Q.multiply(q.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].slerp(Q, w); } this.pos.y = mele(this.pos.y, S.h ?? .17, w); if (S.droit !== undefined) { Q.setFromAxisAngle(T.HAUT, this.lieu.a); q.setFromAxisAngle(T.X, S.droit); Q.multiply(q); this.q[0].slerp(Q, w); } } }
-    this._mains();
+    this._mains(); this._epaules();
     this.os.forEach((o, i) => o.quaternion.copy(this.q[i])); this.racine.position.copy(this.pos);
     if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);
     if (this.appui.k > .005) this.racine.position.y -= this.appui.baisse * this.appui.k * this.P[0].y;
@@ -123,6 +123,13 @@ class Acteur {
     if (this.apres.length) { const L = this.apres; this.apres = []; for (const f of L) f(); }
   }
   _monde() { this.racine.updateMatrixWorld(true); }
+
+  /** Quand un bras pend, l'épaule tombe avec lui : la clavicule descend, le bras garde sa direction. */
+  _epaules() {
+    const T = Acteur, L = this.dirBras ??= [7, 15].map(k => new THREE.Vector3().subVectors(this.P[k + 2], this.P[k + 1]).normalize());
+    for (let i = 0; i < 2; i++) { const k = 7 + 8 * i, tout = T.Q3.copy(this.q[k]).multiply(this.q[k + 1]), v = T.V3.copy(L[i]).applyQuaternion(tout), bas = doux(.30, .88, -v.y); if (bas < .01) continue;
+      this.q[k].premultiply(T.Q4.setFromAxisAngle(T.Z ??= new THREE.Vector3(0, 0, 1), (i ? 1 : -1) * .17 * bas)); this.q[k + 1].copy(this.q[k]).invert().multiply(tout); }
+  }
 
   _mains() {
     const T = Acteur, q = T.Q1; if (!this.modele.h.prise) return;

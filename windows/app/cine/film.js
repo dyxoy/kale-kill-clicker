@@ -22,6 +22,7 @@ class Film {
     this.lampes = [0, 1].map(() => { const p = new T.PointLight(0xffa552, 0, 26, 1.8); this.scene.add(p); return p; }); this.eclair = new T.PointLight(0xffc27a, 0, 60, 1.6); this.scene.add(this.eclair); this.eclairF = 0; this.eclairV = 14;
     this.nuees = new Nuees(this.scene, this.U); this.t = 0; this.tr = 0; this.n = 0; this.sol = () => 0; this.acteurs = []; this.boucles = []; this.suites = []; this.reperes = []; this.plans = []; this.textes = []; this.restes = []; this.sillages = []; this.gestes = [];
     this.arret = 0; this.lent = null; this.vit = 1; this.secousse = 0; this.pousse = V3(); this.pousseV = V3(); this.kf = 0; this.kfV = 0; this.blanc = 0; this.noir = 1; this.noirVers = 1; this.noirD = 1; this.h1 = des(9); this.duree = 30; this.finie = false; this.lampeVie = [0, 0]; this.neigeQui = null; this.traces = null;
+    this.paroles = []; this.parleFin = -9; this.cotes = [];
     this.brume(0x0b1424, .012);
   }
 
@@ -65,6 +66,20 @@ class Film {
   /** Un plan de caméra, de t0 à t1. `face` : force du réflecteur qui éclaire les visages ; `de`/`vers` : trajet ; `cible`/`cibleVers` : regard ; `f`/`fVers` : focale (angle) ; `sur` : repère mobile ajouté aux deux. */
   plan(t0, t1, o) { this.plans.push({ t0, t1, aise: 'doux', main: .35, ...o }); this.plans.sort((a, b) => a.t0 - b.t0); return this; }
   dit(t0, t1, texte, qui = '') { this.textes.push({ t0, t1, texte, qui }); return this; }
+  /** Une réplique enregistrée, à l'instant t du récit. `A` : celui qui la dit à l'écran, sinon c'est une voix hors champ. */
+  voix(t, id, o) { return this.a(t, () => this.parler(id, o)); }
+  /** Si quelqu'un parle encore, la réplique attend son tour. La voix et son texte suivent la vraie horloge : un ralenti ne les étire pas. */
+  parler(id, { A = null, vol = 1, silence = .30, salle = A ? .10 : 0, fort = 1, suite = null } = {}) {
+    const D = Cine.dialogues[id]; if (!D) { (this.casses ||= []).push('réplique absente : ' + id); return this; } const quand = Math.max(this.tr + .02, this.parleFin + silence), [qui, duree, texte, env] = D; this.parleFin = quand + duree;
+    this.paroles.push({ id, qui, texte, env, A, fort, suite, t0: quand, t1: quand + duree }); this.mix?.dire?.(id, { quand, vol, salle }); return this;
+  }
+  /** Le nom de quelqu'un, à l'écran, la première fois qu'on le voit. */
+  presenter(t, nom, sous = '', o = {}) { return this.a(t, () => this.ihm.carte?.(nom, sous, o)); }
+  /** Un aparté : l'histoire se fige, et l'on passe `T` secondes ailleurs, avec ses propres plans et ses propres acteurs.
+      `L` : { entrer(f), sortir(f), maj(dt, t), acteurs, plans } ; les temps des plans et des repères partent de 0. */
+  aparte(t, T, L) { this.apartes = (this.apartes || 0) + T; return this.a(t, () => { this.cote = { ...L, T, t: 0, reperes: [...(L.reperes || [])].sort((a, b) => a.t - b.t) }; this.cote.garde = this._etat(); this._sur(() => L.entrer?.(this)); this.arret = 0; }); }
+  _etat() { const u = this.pellicule.u, k = this.cle, c = x => x.clone(); return { fog: this.scene.fog, cle: [c(k.color), k.intensity, c(this.cleDir)], contre: [c(this.contre.color), this.contre.intensity, c(this.contre.position)], face: [c(this.face.color), this.face.intensity, this.faceI], amb: [c(this.ambiance.color), c(this.ambiance.groundColor), this.ambiance.intensity], ciel: [c(this.U.uCiel.value), c(this.U.uSol.value)], expo: this.expo, u: ['uContraste', 'uSat', 'uLueur', 'uGrain', 'uVignette'].map(n => [n, u[n].value]), ombre: c(u.uOmbre.value), clair: c(u.uClair.value), seuil: this.pellicule.seuil.uniforms.s.value, dome: this.dome?.visible, neige: this.neigeQui?.visible, lampes: this.lampes.map(p => [c(p.color), p.distance, p.userData]), ombreA: this.ombreA, ombreR: this.ombreR, noir: [this.noir, this.noirVers, this.noirD] }; }
+  _rendre(e) { const u = this.pellicule.u, k = this.cle; this.scene.fog = e.fog; k.color.copy(e.cle[0]); k.intensity = e.cle[1]; this.cleDir.copy(e.cle[2]); this.contre.color.copy(e.contre[0]); this.contre.intensity = e.contre[1]; this.contre.position.copy(e.contre[2]); this.face.color.copy(e.face[0]); this.face.intensity = e.face[1]; this.faceI = e.face[2]; this.ambiance.color.copy(e.amb[0]); this.ambiance.groundColor.copy(e.amb[1]); this.ambiance.intensity = e.amb[2]; this.U.uCiel.value.copy(e.ciel[0]); this.U.uSol.value.copy(e.ciel[1]); this.expo = e.expo; for (const [n, v] of e.u) u[n].value = v; u.uOmbre.value.copy(e.ombre); u.uClair.value.copy(e.clair); this.pellicule.seuil.uniforms.s.value = e.seuil; if (this.dome) this.dome.visible = e.dome; if (this.neigeQui) this.neigeQui.visible = e.neige; e.lampes.forEach(([c, d, q], i) => { this.lampes[i].color.copy(c); this.lampes[i].distance = d; this.lampes[i].userData = q; }); this.ombreA = e.ombreA; this.ombreR = e.ombreR; [this.noir, this.noirVers, this.noirD] = e.noir; this.planActif = this.planLu = null; }
   fondu(vers, duree = 1, c = 0x000000) { this.noirVers = vers; this.noirD = duree; this.pellicule.u.uVoileC.value.set(c); return this; }
   ralenti(v, duree = .6, retour = .5) { this.lent = { v, t: duree, r: retour, R: retour }; return this; }
   /** Le doigt frappe : le temps se suspend jusqu'au toucher, ou `delai` secondes. Le bon moment est au milieu. */
@@ -116,20 +131,22 @@ class Film {
   /** Un détail qui casse n'arrête pas la projection : il est noté, retiré, et le film continue. */
   _sur(fn, ...a) { try { fn(...a); return true; } catch (e) { (this.casses ||= []).push(`${this.t.toFixed(2)} s : ${e.message}`); if (this.casses.length < 6) console.warn('Film,', this.t.toFixed(2), 's :', e); return false; } }
   avancer(dt, dessiner = true) {
-    this.tr += dt; this.n++; let v = 1;
-    if (this.attente) { this.attente.t += dt; v = .035; if (this.attente.t > this.attente.delai) this.toucher(true); }
+    this.tr += dt; this.n++; let v = 1; const K = this.cote;
+    if (K) { K.t += dt; v = 0; if (K.t >= K.T && this.tr >= this.parleFin + (K.reste ?? .35)) { this._sur(() => K.sortir?.(this)); this._rendre(K.garde); this.cote = null; } }
+    else if (this.attente) { this.attente.t += dt; v = .035; if (this.attente.t > this.attente.delai) this.toucher(true); }
     else if (this.arret > 0) { this.arret -= dt; v = .012; }
     else if (this.lent) { const L = this.lent; if (L.t > 0) { L.t -= dt; v = L.v; } else { L.r -= dt; v = mele(L.v, 1, AISANCES.doux(1 - Math.max(0, L.r) / L.R)); if (L.r <= 0) this.lent = null; } }
-    this.vit = v; const d = dt * v; this.t += d; this.U.uTemps.value += d; this.mix?.allure?.(v, this.tr);
+    this._levres(); this.vit = K ? 1 : v; const d = dt * v; this.t += d; this.U.uTemps.value += d; this.mix?.allure?.(v, this.tr);
     if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; }
     while (this.reperes.length && this.reperes[0].t <= this.t) { const r = this.reperes.shift(); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; } }
     for (const f of [...this.boucles]) if (!this._sur(f, d, this.t)) retirer(this.boucles, f);
     for (const A of this.acteurs) if (!this._sur(() => { A.maj(d); this._vivre(A, d, dt); })) { A.ik = {}; A.avant.length = 0; }
     for (const f of [...this.suites]) if (!this._sur(f, d, this.t)) retirer(this.suites, f);
     for (const s of this.sillages) s.maj(d);
+    if (this.cote) { const K = this.cote; while (K.reperes.length && K.reperes[0].t <= K.t) this._sur(K.reperes.shift().fn, this); if (K.maj) this._sur(K.maj, dt, K.t); for (const A of K.acteurs || []) this._sur(() => { A.maj(dt); this._vivre(A, dt, dt); }); }
     this._restes(d); this._camera(d, dt); this._lumieres(d, dt); this.nuees.maj(d, this.scene.fog.color, this.scene.fog.density); this._textes();
     if (this.noir !== this.noirVers) { const p = dt / Math.max(.01, this.noirD); this.noir = this.noir < this.noirVers ? Math.min(this.noirVers, this.noir + p) : Math.max(this.noirVers, this.noir - p); }
-    if (this.t >= this.duree) this.finie = true; if (dessiner) this.dessiner();
+    if (this.t >= this.duree && !this.cote && this.tr >= this.parleFin + (this.reste ?? .5)) this.finie = true; if (dessiner) this.dessiner();
   }
   _vivre(A, d, dt) {
     if (!A.actif) return;
@@ -144,13 +161,14 @@ class Film {
       const p = r.m.position, y = this.sol(p.x, p.z) + r.rayon; if (p.y < y) { const f = -r.v.y; p.y = y; if (f > 1.2) { r.choc?.(p, f, r.n++); this.neige(p, [0, 1, 0], Math.min(12, 3 + f * 2 | 0), .25 + f * .05, .7); } r.v.y = f > .7 ? f * r.rebond : 0; r.v.x *= .55; r.v.z *= .55; r.w.multiplyScalar(.45); if (r.v.lengthSq() < .06) r.fini = true; } }
   }
   _camera(d, dt) {
-    let P = null; for (const p of this.plans) if (p.t0 <= this.t) P = p; if (!P) P = this.plans[0]; if (!P) return; const C = this.camera, brut = borne((this.t - P.t0) / Math.max(.01, P.t1 - P.t0)), k = AISANCES[P.aise](brut), t = this.t - P.t0, neuf = P !== this.planActif; this.planActif = P;
+    const K = this.cote, T = K ? K.t : this.t, L = K ? K.plans : this.plans; if (K) d = dt;
+    let P = null; for (const p of L) if (p.t0 <= T) P = p; if (!P) P = L[0]; if (!P) return; const C = this.camera, brut = borne((T - P.t0) / Math.max(.01, P.t1 - P.t0)), k = AISANCES[P.aise || 'doux'](brut), t = T - P.t0, neuf = P !== this.planActif; this.planActif = P;
     const o = enV(P.de, k, t), c = enV(P.cible, k, t); if (P.vers) o.lerp(enV(P.vers, k, t), k); if (P.cibleVers) c.lerp(enV(P.cibleVers, k, t), k);
     if (P.sur) { const s = enV(P.sur, k, t); if (neuf || !this.surL) this.surL = s.clone(); else this.surL.lerp(s, 1 - Math.exp(-d * (P.colle ?? 9))); o.add(this.surL); c.add(this.surL); }
     if (P.mou) { if (neuf || !this.cibL) this.cibL = c.clone(); else this.cibL.lerp(c, 1 - Math.exp(-d * P.mou)); c.copy(this.cibL); } else this.cibL = null;
     /* ressort du choc */
     const R = this.pousse, W = this.pousseV; W.addScaledVector(R, -170 * dt); W.multiplyScalar(Math.exp(-11 * dt)); R.addScaledVector(W, dt); this.kfV += (-210 * this.kf) * dt; this.kfV *= Math.exp(-12 * dt); this.kf += this.kfV * dt; if (!d && !dt) return;
-    this.secousse = Math.max(0, this.secousse - dt * 1.7); const s = this.secousse * this.secousse, x = this.tr, m = P.main * (this.calme ? .2 : 1), tt = this.t;
+    this.secousse = Math.max(0, this.secousse - dt * 1.7); const s = this.secousse * this.secousse, x = this.tr, m = (P.main ?? .35) * (this.calme ? .2 : 1), tt = T;
     const b = V3(0, 0, 0).set(onde(tt * .55, 1) + .3 * onde(tt * 1.9, 4), onde(tt * .62, 2) + .3 * onde(tt * 2.2, 5), onde(tt * .5, 3)).multiplyScalar(.022 * m); o.add(b).addScaledVector(R, 1).add(V3(onde(x * 24, 11), onde(x * 26, 12), onde(x * 23, 13)).multiplyScalar(s * .11));
     if (!P.libre) o.y = Math.max(o.y, this.sol(o.x, o.z) + .18); const D = c.distanceTo(o); c.add(V3(onde(x * 21, 21), onde(x * 25, 22), onde(x * 22, 23)).multiplyScalar(s * .05 * D)).addScaledVector(b, D * .10);
     C.position.copy(o); C.up.set(0, 1, 0); C.lookAt(c); C.rotateZ((P.roulis || 0) * (P.roulisVers !== undefined ? 1 : 1) + (P.roulisVers !== undefined ? (P.roulisVers - (P.roulis || 0)) * k : 0) + onde(x * 19, 31) * s * .05 + onde(tt * .4, 6) * .004 * m);
@@ -167,7 +185,13 @@ class Film {
     this.blanc *= Math.exp(-dt * 13); this.choc = (this.choc || 0) * Math.exp(-dt * 8); u.uExpo.value = (this.expo ?? 1) * (1 + this.blanc * 3); u.uChoc.value = this.choc; u.uAberration.value = .006 + .09 * this.choc; u.uVoile.value = this.noir;
   }
   cibleOmbre() { const c = this.camera, v = V3(0, 0, -1).applyQuaternion(c.quaternion); v.y = 0; if (v.lengthSq() < .01) v.set(0, 0, 1); return c.position.clone().addScaledVector(v.normalize(), this.ombreR * .72).setY(this.sol(c.position.x, c.position.z)); }
-  _textes() { let q = null; for (const x of this.textes) if (this.t >= x.t0 && this.t < x.t1) q = x; if (q !== this.texteActif) { this.texteActif = q; this.ihm.texte?.(q); } }
+  /** Les lèvres suivent la voix enregistrée, quinze ouvertures par seconde. */
+  _levres() {
+    for (const p of this.paroles) { if (p.suite && this.tr >= p.t1) { const g = p.suite; p.suite = null; this._sur(g, this); } const A = p.A; if (!A) continue; const k = (this.tr - p.t0) * 15; if (k < 0) continue; if (this.tr >= p.t1) { A.machoire = 0; p.A = null; continue; }
+      const i = Math.floor(k), n = j => (parseInt(p.env[j], 36) || 0) / 35, o = p.env ? mele(n(i), n(i + 1), k - i) : .45 * Math.abs(Math.sin(k * .62 + Math.sin(k * .27) * 1.4)) * Math.min(1, (p.t1 - this.tr) * 5); A.machoire = p.fort * (.03 + .62 * o * o + .10 * o); }
+    if (this.paroles.length && this.paroles.every(p => this.tr > p.t1 + 1)) this.paroles.length = 0;
+  }
+  _textes() { let q = null; for (const p of this.paroles) if (this.tr >= p.t0 - .04 && this.tr < p.t1 + .40) q = p; if (!q && !this.cote) for (const x of this.textes) if (this.t >= x.t0 && this.t < x.t1) q = x; if (q !== this.texteActif) { this.texteActif = q; this.ihm.texte?.(q); } }
   dessiner() { this.rendu.setClearColor(this.scene.fog.color, 1); this.pellicule.rendre(this.scene, this.camera, this.tr); }
   taille(l, h, ratio = this.ratio) { this.l = l; this.h = h; this.ratio = ratio; this.rendu.setSize(l * ratio, h * ratio, false); this.camera.aspect = l / h; this.pellicule.taille(Math.round(l * ratio), Math.round(h * ratio)); }
   /** Étalonnage : exposition, contraste, saturation, teinte des ombres et des clairs, lueurs, grain, vignettage. */

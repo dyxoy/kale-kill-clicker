@@ -5,6 +5,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from mathutils import Vector
 import squelette as sq, couture as ct
 from persos import *
+from details import *
 
 def peindre_visage(c, F, peau, style, cote=512):
     """Texture du visage, en coordonnées uv_tete. Poils, sourcils et lèvres sont dessinés poil par poil."""
@@ -16,7 +17,7 @@ def peindre_visage(c, F, peau, style, cote=512):
             X[b, a], Y[b, a], Z[b, a] = q
     gr = lambda M: np.asarray(Image.fromarray(M.astype(np.float32)).resize((N, N), Image.BICUBIC))
     x, y, z = gr(X), gr(Y), gr(Z); P = np.stack([x, y, z], -1); ax = np.abs(x) / e; av = lisse(-.01, .03, (z - F['axe'][2]) / e)
-    p0 = hx(peau); col = np.ones((N, N, 3)) * p0; rouge = p0 * [1.16, .80, .74]; sombre = p0 * [.70, .62, .60]
+    p0 = hx(peau); col = np.ones((N, N, 3)) * p0; rouge = p0 * [1.12, .84, .80]; sombre = p0 * [.70, .62, .60]
     mix = lambda col, c2, m: col * (1 - m[..., None]) + c2 * m[..., None]
     n1 = bruit(P, 42); n2 = bruit(P, 210); col *= (.90 + .13 * n1 + .10 * n2)[..., None]
     dy = (y - F['yeux']) / e; by = (y - F['bouche'][1]) / e; ny = (y - F['nez'][1]) / e; ec = F['ecart'] / e
@@ -40,8 +41,14 @@ def peindre_visage(c, F, peau, style, cote=512):
                 dx, dy_ = direction(x[j, i], y[j, i], i - N / 2); l = L * (.6 + .8 * r.rand()); t_ = .5 + .9 * r.rand(); cc = tuple(int(255 * v_) for v_ in np.clip(pc * t_ + .02, 0, 1)); d.line([(i, j), (i + dx * l, j + dy_ * l)], fill=cc, width=larg)
     if b.max() > .05: tracer(26000, b, lambda X_, Y_, s: (np.sign(s) * .25 + r.randn() * .25, -1), 15 * N / 1024, 2)
     if m.max() > .05: tracer(9000, m, lambda X_, Y_, s: (np.sign(s) * .9, -.45), 14 * N / 1024, 2)
+    if style.get('implant', 1) == 'M':                   # cheveux longs tirés en arrière : la racine suit une ligne en M, poil par poil
+        T_ = (y - F['yeux']) / e; zr = (z - F['axe'][2]) / e; hh_ = T_ - LIGNE_M(x / e, zr) + .005 * (bruit(P, 210) - .5); den_ = np.clip(lisse(-.003, .010, hh_), 0, 1) * (T_ > -.080); col0 = np.asarray(img).astype(float); m_ = (lisse(.35, 1., den_) * .90)[..., None]; img = Image.fromarray((col0 * (1 - m_) + (pc * .9 + .03 * p0) * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img); tracer(90000, den_ * (1 - .6 * den_), lambda X_, Y_, s: (np.sign(s) * .35 + r.randn() * .25, 1), 13 * N / 1024, 1)
+    elif style.get('implant', 1) and not style.get('degrade'):     # la racine des cheveux : une ligne douce, pas un casque
+        T_ = (y - F['yeux']) / e; zr = (z - F['axe'][2]) / e; hh_ = T_ - LIGNE(zr); den_ = np.clip(np.where(zr > .055, lisse(.060, .074, T_ + .004 * (bruit(P, 160) - .5)), lisse(-.004, .012, hh_ + .006 * (bruit(P, 160) - .5))), 0, 1) * (T_ > -.080); col0 = np.asarray(img).astype(float); m_ = (den_ * .86)[..., None]; img = Image.fromarray((col0 * (1 - m_) + (pc * .9 + .04 * p0) * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img); tracer(30000, den_ * .9, lambda X_, Y_, s: (np.sign(s) * .5 + r.randn() * .3, 1), 9 * N / 1024, 1)
+    if style.get('degrade'):                             # tempes rasées de près, fondues vers le haut
+        T_ = (y - F['yeux']) / e; zr = (z - F['axe'][2]) / e; hh_ = T_ - LIGNE(zr); co = lisse(.040, .052, ax) + (zr < .02); den_ = np.clip(lisse(-.003, .034, hh_) * np.clip(co, 0, 1) + lisse(.066, .080, T_) * (1 - np.clip(co, 0, 1)), 0, 1) * (T_ > -.075); col0 = np.asarray(img).astype(float); m_ = (den_ * .74)[..., None]; img = Image.fromarray((col0 * (1 - m_) + (pc * .9 + .05 * p0) * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img); tracer(60000, den_ * .9, lambda X_, Y_, s: (r.randn() * .3, 1), 7 * N / 1024, 1)
     # sourcils
-    so = style.get('sourcils', 1.); arc = .0185 + .0045 * np.sin(np.clip((ax - .010) / .046, 0, 1) * 2.2) - .0055 * style.get('fronce', .5) * lisse(.030, .008, ax); ep = .0042 * so * lisse(.058, .040, ax) * lisse(.006, .013, ax); den = np.exp(-((dy - arc) / np.maximum(ep, 1e-4)) ** 2) * (ax > .007) * (ax < .058) * av
+    so = style.get('sourcils', 1.); arc = .0185 + .0045 * np.sin(np.clip((ax - .010) / .046, 0, 1) * 2.2) - .0055 * style.get('fronce', .5) * lisse(.030, .008, ax); ep = .0042 * so * lisse(.058, .040, ax) * lisse(.006, .013, ax); den = np.exp(-((dy - arc) / np.maximum(ep, 1e-4)) ** 2) * (ax > .007) * (ax < .058) * av; den = den * (1 - lisse(.0016, .0008, np.abs(x / e - style.get('cicatrice', 0) * (.043 + (dy - .018) * .45))) * (style.get('cicatrice', 0) != 0))
     col0 = np.asarray(img).astype(float); m_ = np.clip(den * 1.1, 0, 1)[..., None] * .72; img = Image.fromarray((col0 * (1 - m_) + pc * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img)
     tracer(140000, np.clip(den, 0, 1), lambda X_, Y_, s: (np.sign(s) * .85, .42 - 9 * max(0, abs(X_) / e - .030)), 13 * N / 1024, 1)
     img = img.filter(ImageFilter.GaussianBlur(.6)).resize((cote, cote), Image.LANCZOS); return img.transpose(Image.FLIP_TOP_BOTTOM) if False else img
@@ -63,7 +70,7 @@ def assembler(pieces):
     """Une seule soupe de triangles, normales lissées pièce par pièce."""
     out = {k: [] for k in 'v n c m s k uv ao W'.split()}; T, d = [], 0
     for p in pieces:
-        n = ct.normales(p.v, p.f)
+        n = ct.normales(p.v, p.f) if p.n is None else p.n
         for k, x in (('v', p.v), ('n', n), ('c', p.c), ('m', p.m), ('s', p.s), ('k', p.k), ('uv', p.uv), ('ao', p.ao), ('W', p.W)): out[k].append(x)
         for q in p.f:
             for i in range(1, len(q) - 1): T.append([q[0] + d, q[i] + d, q[i + 1] + d])
@@ -87,7 +94,8 @@ def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
 
 def lointain(nom, pieces, c, dossier, image, cible=2600):
     """La même personne pour les foules : peu de triangles, un petit visage."""
-    L = [p for p in pieces if p.nom not in ('boucle', 'oeil', 'jugulaire', 'galon', 'poche', 'bouton', 'lunettes', 'insigne', 'patte', 'cocarde', 'baudrier', 'crocs') and not (p.nom == 'barbe' and p.k.max() > .5)]; tot = sum(p.tris() for p in L); out = []
+    FINS = {'boucle', 'oeil', 'jugulaire', 'galon', 'bouton', 'lunettes', 'insigne', 'cocarde', 'crocs', 'cils', 'ourlet', 'couture', 'lacet', 'curseur', 'zip', 'brode', 'passepoil', 'filet', 'liseré', 'pankou', 'ruban', 'medaille', 'cordon', 'aiguillette', 'poignet', 'epaulette', 'pattes', 'bague', 'patte', 'poche', 'sangle', 'languette', 'cote', 'roule', 'maille'}
+    L = [p for p in pieces if p.nom not in FINS and not (p.nom == 'barbe' and p.k.max() > .5)]; tot = sum(p.tris() for p in L); out = []
     for p in L:
-        q = simplifier(p, max(24, int(p.tris() * cible / tot * (1.5 if p.nom == 'tete' else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q)
+        q = simplifier(p, max(24, int(p.tris() * cible / tot * (.8 if p.nom == 'tete' else .35 if p.nom in ('meches', 'main', 'gant', 'pied') else 1.5 if p.nom in ('haut', 'pantalon', 'voile') else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q)
     empaqueter(nom + '-loin', assembler(out), c.P, dossier, dict(prise=c.prises()), image=image.resize((128, 128), Image.LANCZOS), qualite=80)
