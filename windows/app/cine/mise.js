@@ -9,7 +9,7 @@ Object.assign(Film.prototype, {
   /** Part de là où il est vers un point ; rend la durée du trajet. */
   aller(A, clip, x, z, { vitesse = 1, fondu = .25 } = {}) { const w = this.allure(A, clip, vitesse), dx = x - A.pos.x, dz = z - A.pos.z; A.jouer(clip, { boucle: true, vitesse, fondu, lieu: { x: A.pos.x, z: A.pos.z, a: Math.atan2(dx, dz) - w.b } }); return Math.hypot(dx, dz) / w.v; },
   /** Se poste ici, tourné vers un point ou un angle. */
-  poster(A, clip, { x = A.pos.x, z = A.pos.z, a = null, vers = null, fondu = .3, ...o } = {}) { if (vers) { const p = enV(vers); a = Math.atan2(p.x - x, p.z - z); } A.jouer(clip, { boucle: true, fondu, lieu: { x, z, a: a ?? A.lieu.a }, ...o }); return A; },
+  poster(A, clip, { x = A.pos.x, z = A.pos.z, a = null, vers = null, fondu = .3, ...o } = {}) { if (vers) { const p = enV(vers); a = Math.atan2(p.x - x, p.z - z); } A.jouer(clip, { boucle: true, fondu, lieu: { x, z, a: a ?? A.lieu.a }, ...o }); if (!fondu) { A.couches = A.couches.slice(-1); A.pos.x = x; A.pos.z = z; } return A; },
   /** Copie d'un objet limitée à une tranche [z0, z1]. */
   morceau(m, z0, z1) { const g = new THREE.Mesh(m.geometry, matierePerso(null, this.U, { coupe: new THREE.Vector2(z0, z1) })); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; g.visible = false; return g; },
   /** Prépare un fusil qui sera tranché en zc. */
@@ -107,8 +107,21 @@ Object.assign(Film.prototype, {
   /** Un objet qui pend d'une main (clochette, lanterne, seau) : il reste d'aplomb et balance. `S.secoue` : 0 à 1 ; `S.oter()` le rend à la scène. */
   suspendre(o, A, cote = 'D', { dx = 0, dy = -.085, dz = 0, v = 15, ampl = .75, ech = 1 } = {}) {
     if (o.parent !== this.scene) this.scene.attach(o); o.scale.setScalar(ech); const S = { secoue: 0, A, cote, o, w: 0, a: 0, oter: () => { const i = this.suites.indexOf(fn); if (i >= 0) this.suites.splice(i, 1); } }, p = V3(), s = A.modele.h.prise[cote].p; let av = null;
-    const fn = (d, t) => { p.set(s[0] + dx, s[1], s[2] + dz).applyMatrix4(S.A.os[NO['main' + S.cote]].matrixWorld); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
+    const fn = (d, t) => { if (S.pose) { o.position.copy(enV(S.pose)); o.rotation.set(0, S.tour || 0, 0); av = null; return; } p.set(s[0] + dx, s[1], s[2] + dz).applyMatrix4(S.A.os[NO['main' + S.cote]].matrixWorld); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
     this.suites.push(fn); return S;
+  },
+  /** Porte une tasse à ses lèvres : prise en `t` sur `pose`, bue, reposée. `S` : la tasse, tenue par `suspendre`. */
+  boit(t, S, B, c, pose, { T = 1, reste = 1.1, devant = .85 } = {}) {
+    const K = { k: 0, p: 0 }, q = new THREE.Quaternion(), u = V3(), x = V3(), s = B.modele.h.prise[c].p, g = c === 'G' ? -1 : 1, but = V3();
+    this.a(t, () => { const vieux = B.ik[c]; B.poing[c] = .55; B.ik[c] = { cible: () => { const a = B.lieu.a; u.set(0, 1, 0); x.set(g * Math.cos(a) * .55 - Math.sin(a) * devant, 0, -g * Math.sin(a) * .55 - Math.cos(a) * devant).normalize(); B.orienterMain(c, u, x, q); but.copy(enV(pose)).add(V3(0, .028, 0)).lerp(B.point('tete', 0, -.052, .118), K.k); return but.sub(V3(...s).applyQuaternion(q)); }, q: () => q, get poids() { return K.p; } }; this.fil(.55, k => { K.p = k; B.penche.x = .30 * k; }); B.regarder(() => K.k < .5 ? S.o.position : V3(0, 1.45, 6).applyAxisAngle(Acteur.HAUT, B.lieu.a).add(B.pos));
+      this.a(t + .55, () => { S.A = B; S.cote = c; S.pose = null; this.fil(T, k => { K.k = k; B.penche.x = .30 * (1 - k); }); }); this.a(t + .55 + T, () => { B.yeux = .85; this.son('the', { ou: B, vol: .22, haut: 1.4 }); this.fil(reste, k => { B.penche.x = -.07 * Math.sin(k * 3.14); }); });
+      this.a(t + .55 + T + reste, () => { B.yeux = null; this.fil(T, k => { K.k = 1 - k; B.penche.x = .30 * k; }); }); this.a(t + .55 + 2 * T + reste, () => { S.pose = pose; this.fil(.6, k => { K.p = 1 - k; B.penche.x = .30 * (1 - k); if (k >= 1) { if (vieux) B.ik[c] = vieux; else delete B.ik[c]; B.poing[c] = .35; } }); }); }); return this;
+  },
+  /** Une canne : du creux de la main au sol, elle se plante et attend le pas suivant. `C.au = false` : elle reste où on l'a mise. */
+  async canne(A, cote = 'D', { gros = .8, pas = .34 } = {}) {
+    const o = await this.objet('baton', { seul: true }); this.scene.add(o); const C = { o, A, au: true, b: null, v: null }, p = V3(), q = V3(), s = A.modele.h.prise[cote].p, u = V3(); A.poing[cote] = .85; A.ik[cote] = { cible: () => A.point('bassin', cote === 'G' ? .34 : -.34, .06, .20), poids: .9 };
+    this.suites.push(d => { if (!C.au) return; o.visible = A.actif; if (!A.actif) { C.b = null; return; } p.set(...s).applyMatrix4(A.os[NO['main' + cote]].matrixWorld); u.set(0, 0, 1).transformDirection(A.os[0].matrixWorld).setY(0).normalize(); const but = () => { const x = p.x + u.x * pas * .55, z = p.z + u.z * pas * .55; return V3(x, this.sol(x, z), z); }; if (!C.b) C.b = but(); q.copy(p).sub(C.b).setY(0); if (!C.v && q.length() > pas) { C.v = 0; C.a = C.b.clone(); C.c = but(); } if (C.v !== null && C.v !== undefined) { C.v += d / .16; if (C.v >= 1) { C.b = C.c; C.v = null; if (d > 0) this.son('bois', { ou: C.b, vol: .16, haut: 1.3, vary: .1 }); } else { C.b = C.a.clone().lerp(C.c, C.v); C.b.y += .06 * Math.sin(C.v * 3.14); } } q.copy(p).sub(C.b); const l = q.length() + .04; o.scale.set(gros, l / 1.5, gros); o.position.copy(C.b); o.quaternion.setFromUnitVectors(Acteur.HAUT, q.normalize()); });
+    return C;
   },
   /** Montre ou cache des acteurs, leurs armes avec. */
   voir(oui, ...l) { for (const s of l.flat()) { s.montrer(oui); if (s.arme) s.arme.o.visible = oui; } return this; },

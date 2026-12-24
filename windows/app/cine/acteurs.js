@@ -159,7 +159,7 @@ class Acteur {
     T.Q1.setFromUnitVectors(T.V4.copy(C).sub(B).normalize(), T.V5.copy(A).addScaledVector(u, d).sub(B).normalize()); this._tournerMonde(this.os[b], T.Q1);
   }
   tendre(cote, cible, poids = 1, q = null, pole = null) {
-    if (poids <= 0) return; const p = typeof cible === 'function' ? cible() : cible; if (!p) return;
+    if (poids <= 0) return; let p = typeof cible === 'function' ? cible() : cible; if (!p) return; if (!p.isVector3) p = enV(p);
     this.deuxOs(NO['bras' + cote], NO['avantbras' + cote], NO['main' + cote], p, poids, typeof pole === 'function' ? pole() : pole);
     const w = typeof q === 'function' ? q() : q;
     if (w) { const o = this.os[NO['main' + cote]], t = o.parent, a = t.parent, T = Acteur; a.getWorldQuaternion(T.Q3); T.Q4.copy(T.Q3).invert().multiply(w);

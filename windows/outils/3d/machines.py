@@ -221,10 +221,10 @@ def gant_():
     """Un gant de cuir : la main d'un homme, un peu gonflée, posée à plat, doigts vers +z, paume vers le bas."""
     import mh
     from persos import Corps, membres
-    c = Corps(mh.Base(), 1.80, {}, genre=1, age=.5, muscle=.62, poids=.5, taille=.5, proportions=.6, race=(.10, .28, .62)); m = membres(c, '#ffffff', tm=2400)[0]; u = lambda v: v / np.linalg.norm(v); w = c.p('mainG'); pr = c.prises()['G']; y = -np.array(pr['paume']); bout = m.v[np.argsort(((m.v - w) ** 2).sum(1))[-40:]].mean(0); z = u(bout - w); z = u(z - y * (z @ y)); x = np.cross(y, z)
-    v = (m.v - w) @ np.array([x, y, z]).T; v = v + ct.normales(v, m.f) * .0032; v[:, 1] = v[:, 1] * .72; v[:, 1] -= v[:, 1].min(); o = Forme(v, m.f, couleur='#7d4c27', genre=C_).salit(.45, 60, 3); k = v[:, 2] < np.percentile(v[:, 2], 3) + .004; b = v[k]; cx, cy = b[:, 0].mean(), b[:, 1].mean(); z0 = b[:, 2].mean(); rx, ry = np.ptp(b[:, 0]) / 2, np.ptp(b[:, 1]) / 2
+    c = Corps(mh.Base(), 1.80, {}, genre=1, age=.5, muscle=.62, poids=.5, taille=.5, proportions=.6, race=(.10, .28, .62)); m = membres(c, '#ffffff', tm=2600)[0]; u = lambda v: v / np.linalg.norm(v); w = c.p('mainG'); pres = np.linalg.norm(m.v - w, axis=1) < .26; ff = [q for q in m.f if all(pres[i] for i in q)]; g_ = np.unique([i for q in ff for i in q]); n_ = {k: i for i, k in enumerate(g_)}; m.v = m.v[g_]; m.f = [[n_[i] for i in q] for q in ff]; pr = c.prises()['G']; y = -np.array(pr['paume']); bout = m.v[np.argsort(((m.v - w) ** 2).sum(1))[-40:]].mean(0); z = u(bout - w); z = u(z - y * (z @ y)); x = np.cross(y, z)
+    v = (m.v - w) @ np.array([x, y, z]).T; v = v + ct.normales(v, m.f) * .0032; v[:, 1] = v[:, 1] * .72; v[:, 1] -= v[:, 1].min(); o = Forme(v, m.f, couleur='#3c2314', genre=C_).salit(.5, 60, 3); k = v[:, 2] < np.percentile(v[:, 2], 3) + .004; b = v[k]; cx, cy = b[:, 0].mean(), b[:, 1].mean(); z0 = b[:, 2].mean(); rx, ry = np.ptp(b[:, 0]) / 2, np.ptp(b[:, 1]) / 2
     anneau_ = lambda e, dz, r, coul: tube([(cx + (rx + e) * cos(t), max(r, cy + (ry + e) * sin(t)), z0 + dz) for t in np.arange(24) / 24 * 2 * np.pi], r, 6, ferme=True, couleur=coul, genre=C_)
-    return unir(o, anneau_(.002, .002, .0042, '#5a3318'), anneau_(.0025, .018, .0018, '#c9a56a'))
+    return unir(o, anneau_(.004, .000, .0085, '#d8c8a4'), anneau_(.004, .010, .0075, '#cdbb94'), anneau_(.0025, .030, .0018, '#c9a56a'))
 @decor
 def gant(): return gant_()
 @decor
