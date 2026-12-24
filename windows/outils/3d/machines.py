@@ -324,4 +324,9 @@ def gant_():
 def gant(): return gant_()
 @decor
 def gant2(): return gant_().miroir()
+@decor
+def lunettes():
+    """Celles de Tariq : deux verres ronds cerclés d'acier. L'origine est entre les deux yeux, les branches partent vers -z."""
+    x, r, c = .031, .0225, '#2a2320'; o = lambda s: tube([(s * x + r * cos(a), r * .9 * sin(a), 0) for a in np.linspace(0, 2 * np.pi, 21)[:-1]], .0014, 6, ferme=True, couleur=c, genre=M)
+    return unir(o(1), o(-1), tube([(-x + r, .004, 0), (0, .009, .003), (x - r, .004, 0)], .0014, 6, couleur=c, genre=M), *[tube([(s * (x + r), .004, 0), (s * .073, .006, -.012), (s * .078, .004, -.095)], .0013, 5, couleur=c, genre=M) for s in (1, -1)])
 if __name__ == '__main__': ecrire(D, 'machines')

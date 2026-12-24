@@ -61,7 +61,7 @@ float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uMan
 float st = bruit3(vec3(vM.x * .10 + 3., vM.y * .85 + vM.x * .24 + vM.z * .15, vM.z * .10)), st2 = bruit3(vec3(vM.x * .55, vM.y * 3.6 + vM.z * .5, vM.z * .55)), ro = smoothstep(.24, .40, 1. - normalize(vNm).y + (st - .5) * .55 + (st2 - .5) * .22 + (g1 - .5) * .26); if (uBlanc.z > 0.) ro *= smoothstep(uBlanc.z * .7, uBlanc.z, distance(vM.xz, uBlanc.xy));
 vec3 roc = mix(mix(uTerre * .45, vec3(.036, .042, .055), step(.5, uManteau)), mix(uTerre * .9, vec3(.13, .14, .165), step(.5, uManteau)), .5 * st2 + .3 * g2 + .3 * g3 * pres); ne *= 1. - ro * .97;
 diffuseColor.rgb = mix(mix(sale, roc, ro), vec3(.74, .81, .93) * (.90 + .12 * g1), ne);`)
-      .replace('#include <normal_fragment_maps>', `vec3 nG = normal; normal = bosse(-vViewPosition, normal, (g1 * .055 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres + ro * (st * .55 + st2 * .16 + g2 * .07));
+      .replace('#include <normal_fragment_maps>', `vec3 nG = normal; float emp = max(length(dFdx(vM)), length(dFdy(vM))), n1 = 1. - smoothstep(.03, .10, emp), n2 = 1. - smoothstep(.03, .12, emp), n3 = max(n2, (1. - smoothstep(.10, .30, emp)) * smoothstep(.12, .38, abs(dot(normalize(vViewPosition), normal)))); normal = bosse(-vViewPosition, normal, (g1 * .055 * n1 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres + ro * (st * .55 * n3 + (st2 * .16 + g2 * .07) * n2));
 #if NUM_DIR_LIGHTS > 0
 { vec3 L = directionalLights[0].direction; normal = normalize(normal - L * max(0., dot(normal, L)) * smoothstep(.14, .0, dot(nG, L))); }
 #endif

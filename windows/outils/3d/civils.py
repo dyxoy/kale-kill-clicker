@@ -26,7 +26,7 @@ Q = {
   'ranger': dict(st=1.90, m=homme(age=.48, muscle=.72, poids=.46, taille=.6), d={NEZ: .35, 'chin/chin-prominent-incr': .2}, peau='#98633d', poil='#120c08', style=dict(barbe=0, moustache=1, mlong=.007, fronce=.6, sourcils=1.1), tenue='officier', habit='#1d1f24', coiffe=('eventail', '#1b1c20', '#d8b04a'), crocs=True, pieds='#0f0f12'),
   'garde-inde': dict(st=1.90, m=homme(age=.50, muscle=.72, poids=.46, taille=.6), d={NEZ: .2, 'chin/chin-width-incr': .25}, peau='#8f5c39', poil='#120c08', style=dict(barbe=0, moustache=1, mlong=.006, fronce=.6, sourcils=1.), tenue='officier', habit='#9a8250', coiffe=('eventail', '#a6402a', '#e2c070'), crocs=True, pieds='#0f0f12'),
   'avocat': dict(st=1.79, m=dict(genre=1, age=.66, muscle=.45, poids=.52, taille=.5, proportions=.6, race=(.0, .0, 1.)), d={NEZ: .2}, peau='#c89a7e', poil='#4a3c30', style=dict(barbe=0, moustache=0, fronce=.5, sourcils=.6, age=.55), tenue='marin', habit='#c9bd9f', col='#b9ad90', coiffe=('cheveux', '#4a3c30'), pieds='#3a2a1c'),
-}[qui]
+}; Q['tariq-nu'] = dict(Q['tariq'], lunettes=None); Q = Q[qui]            # Tariq quand il essuie ses lunettes : elles sont dans machines.js
 c = Corps(base, Q['st'], Q['d'], **Q['m']); e = c.e; S = dict(Q['style'], poil=Q['poil']); femme = Q['m']['genre'] == 0; petit = Q['st'] < 1.5; T0 = c.v[np.unique(base.faces['body'][:, :4])]
 et = (T0[:, 1].max() - c.p('tete')[1]) / .1717 if petit else e; print(qui, 'tête', round((T0[:, 1].max() - c.p('tete')[1]) / e, 4), 'e', round(e, 3), 'et', round(et, 3))
 @contextlib.contextmanager
@@ -127,6 +127,7 @@ with a_la_tete():
         for i in range(14):
             for k in range(3): ff.append([i * 4 + k, i * 4 + k + 1, (i + 1) * 4 + k + 1, (i + 1) * 4 + k])
         n = len(vv); vv = np.array(vv); p.append(Piece('visiere', np.concatenate([vv, vv - [0, .003, 0]]), ff + [[i + n for i in q[::-1]] for q in ff], 'tete', hx('#241710'), CUIR))
+    if qui.startswith('tariq'): o_ = np.array(c.j['eye.L____head']) - c.p('tete'); print('verres : x', round(o_[0], 4), 'y', round(o_[1] - .002, 4), 'z', round(o_[2] + .017 * et, 4), 'taille', round(et, 3), 'charniere', round(F['axe'][2] - .01 - c.p('tete')[2], 4))
     if Q.get('lunettes'):
         J = c.j; z = J['eye.L____head'][2] + .017 * et; o = lambda x, y, r: tube([(x + r * np.cos(a), y + r * .9 * np.sin(a), z) for a in np.linspace(0, 2 * np.pi, 21)[:-1]], .0014, 6, ferme=True, couleur='#2a2320', genre=METAL); x, y = J['eye.L____head'][0], J['eye.L____head'][1] - .002
         p.append(unir(o(x, y, .0225 * et), o(-x, y, .0225 * et), tube([(-x + .0225 * et, y + .004, z), (0, y + .009, z + .003), (x - .0225 * et, y + .004, z)], .0014, 6, couleur='#2a2320', genre=METAL), *[tube([(s * (x + .0225 * et), y + .004, z), (s * .073 * et, y + .006, z - .012), (s * .078 * et, y + .004, F['axe'][2] - .01)], .0013, 5, couleur='#2a2320', genre=METAL) for s in (1, -1)]).piece('lunettes', I['tete']))
