@@ -58,7 +58,11 @@ float ne = clamp(uManteau * 1.4 - .4 + (bruit3(vM * .8) - .5) * 1.2 * (1. - uMan
 float st = bruit3(vec3(vM.x * .10 + 3., vM.y * .85 + vM.x * .24 + vM.z * .15, vM.z * .10)), st2 = bruit3(vec3(vM.x * .55, vM.y * 3.6 + vM.z * .5, vM.z * .55)), ro = smoothstep(.24, .40, 1. - normalize(vNm).y + (st - .5) * .55 + (st2 - .5) * .22 + (g1 - .5) * .26);
 vec3 roc = mix(mix(uTerre * .45, vec3(.036, .042, .055), step(.5, uManteau)), mix(uTerre * .9, vec3(.13, .14, .165), step(.5, uManteau)), .5 * st2 + .3 * g2 + .3 * g3 * pres); ne *= 1. - ro * .97;
 diffuseColor.rgb = mix(mix(sale, roc, ro), vec3(.74, .81, .93) * (.90 + .12 * g1), ne);`)
-      .replace('#include <normal_fragment_maps>', `normal = bosse(-vViewPosition, normal, (g1 * .055 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres + ro * (st * .55 + st2 * .16 + g2 * .07));`)
+      .replace('#include <normal_fragment_maps>', `vec3 nG = normal; normal = bosse(-vViewPosition, normal, (g1 * .055 + g2 * .016 * pres) * mix(.6, 1., ne) + g3 * mix(.012, .0022, ne) * pres + ro * (st * .55 + st2 * .16 + g2 * .07));
+#if NUM_DIR_LIGHTS > 0
+{ vec3 L = directionalLights[0].direction; normal = normalize(normal - L * max(0., dot(normal, L)) * smoothstep(.14, .0, dot(nG, L))); }
+#endif
+`)
       .replace('#include <aomap_fragment>', `{ vec3 c = floor(vM * 84.), cf = fract(vM * 84.) - .5; float e = hache(c) * step(dot(cf, cf), .16); vec3 V = normalize(vViewPosition); vec3 nn = normalize(vec3(hache(c + 3.), hache(c + 5.), hache(c + 9.)) - .5); float ec = pow(saturate(dot(nn, normalize(V + vec3(.2, .7, .1)))), 60.) * step(.80, e) * (1. - smoothstep(2., 9., d)) * ne;
   #if NUM_DIR_LIGHTS > 0
   reflectedLight.directSpecular += directionalLights[0].color * ec * 1.1; reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color * .035 * ne;

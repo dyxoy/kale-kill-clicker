@@ -217,4 +217,16 @@ def chevre_(couleur, tache):
 def chevre(): return chevre_('#d9cdb4', '#7a5232')
 @decor
 def chevreau(): return chevre_('#3a2c24', '#cdbf9f').mesure(.62)
+def gant_():
+    """Un gant de cuir : la main d'un homme, un peu gonflée, posée à plat, doigts vers +z, paume vers le bas."""
+    import mh
+    from persos import Corps, membres
+    c = Corps(mh.Base(), 1.80, {}, genre=1, age=.5, muscle=.62, poids=.5, taille=.5, proportions=.6, race=(.10, .28, .62)); m = membres(c, '#ffffff', tm=2400)[0]; u = lambda v: v / np.linalg.norm(v); w = c.p('mainG'); pr = c.prises()['G']; y = -np.array(pr['paume']); bout = m.v[np.argsort(((m.v - w) ** 2).sum(1))[-40:]].mean(0); z = u(bout - w); z = u(z - y * (z @ y)); x = np.cross(y, z)
+    v = (m.v - w) @ np.array([x, y, z]).T; v = v + ct.normales(v, m.f) * .0032; v[:, 1] = v[:, 1] * .72; v[:, 1] -= v[:, 1].min(); o = Forme(v, m.f, couleur='#7d4c27', genre=C_).salit(.45, 60, 3); k = v[:, 2] < np.percentile(v[:, 2], 3) + .004; b = v[k]; cx, cy = b[:, 0].mean(), b[:, 1].mean(); z0 = b[:, 2].mean(); rx, ry = np.ptp(b[:, 0]) / 2, np.ptp(b[:, 1]) / 2
+    anneau_ = lambda e, dz, r, coul: tube([(cx + (rx + e) * cos(t), max(r, cy + (ry + e) * sin(t)), z0 + dz) for t in np.arange(24) / 24 * 2 * np.pi], r, 6, ferme=True, couleur=coul, genre=C_)
+    return unir(o, anneau_(.002, .002, .0042, '#5a3318'), anneau_(.0025, .018, .0018, '#c9a56a'))
+@decor
+def gant(): return gant_()
+@decor
+def gant2(): return gant_().miroir()
 if __name__ == '__main__': ecrire(D, 'machines')

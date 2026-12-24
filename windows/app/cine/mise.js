@@ -110,6 +110,25 @@ Object.assign(Film.prototype, {
     const fn = (d, t) => { p.set(s[0] + dx, s[1], s[2] + dz).applyMatrix4(S.A.os[NO['main' + S.cote]].matrixWorld); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
     this.suites.push(fn); return S;
   },
+  /** Montre ou cache des acteurs, leurs armes avec. */
+  voir(oui, ...l) { for (const s of l.flat()) { s.montrer(oui); if (s.arme) s.arme.o.visible = oui; } return this; },
+  /** Une réplique : le sous-titre, et la bouche qui bouge le temps de la dire. */
+  dire(t0, t1, A, texte, { fort = 1, retard = .1 } = {}) {
+    this.dit(t0, t1, '— ' + texte); const T = Math.min(t1 - t0 - .15, texte.length * .060 + .25); this.a(t0 + retard, () => { let t = 0; const g = d => { t += d; if (t >= T) { A.machoire = 0; this.boucles.splice(this.boucles.indexOf(g), 1); return; } A.machoire = fort * (.08 + .40 * Math.abs(Math.sin(t * 9.2 + Math.sin(t * 4.1) * 1.4)) * (.65 + .35 * Math.sin(t * 2.7))) * Math.min(1, (T - t) * 5, t * 8); }; this.boucles.push(g); }); return this;
+  },
+  /** Une civière et son blessé sous une couverture ; `y` : hauteur des mains. */
+  async civiere({ x = 0, y = .74, z = 0, a = 0, c = 0x5e4a38, peau = 0x8d5a39, bande = true } = {}) {
+    const G = new THREE.Group(), boule = (r, e, p, k) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ color: k, roughness: 1 })); m.scale.set(...e); m.position.set(...p); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); return m; }; G.add(await this.objet('brancard', { seul: true, source: 'machines' }));
+    boule(1, [.235, .15, .60], [0, .08, -.10], c); boule(1, [.15, .15, .16], [0, .11, -.68], c); boule(1, [.20, .05, .14], [0, .05, .68], 0xb9ae98); boule(.098, [1, 1, 1.15], [0, .14, .66], peau); if (bande) boule(.104, [1, 1.02, .55], [0, .145, .71], 0xe8e2d4); G.position.set(x, this.sol(x, z) + y, z); G.rotation.y = a; G.haut = y; this.scene.add(G); return G;
+  },
+  /** Couvre un acteur de farine, de poussière ou de neige : `v` de 0 à 1. */
+  enfariner(A, v = .8) { const u = { value: v }, b = A.matiere.onBeforeCompile; A.matiere.onBeforeCompile = (s, r) => { b(s, r); s.uniforms.uNeige = u; }; return u; },
+  /** Des hommes qui poussent un mât : `pli` va de `de` à 0 (penché vers +x) ; A est du côté où il penche. Rend un réglage. */
+  dresser(m, A, t0, T, { de = -.95, x = .35, z = -.25, h = 1.42, bras = .52 } = {}) {
+    const q0 = m.quaternion.clone(), D = { pli: de, tremble: 0 }, P2 = Math.PI / 2, Q = (y, c) => () => m.localToWorld(V3(.055, y, .05 * c)), ou = () => x + h * Math.sin(-D.pli) + bras; this.chaque((d, t) => { m.quaternion.copy(q0); m.rotateZ(D.pli + D.tremble * Math.sin(t * 38)); D.tremble *= Math.exp(-d * 5); });
+    this.a(t0, () => { this.poster(A, 'repos', { x: ou(), z: z - .05, a: -P2, fondu: 0 }); A.ik = { G: { cible: Q(h, 1), poids: 1 }, D: { cible: Q(h - .24, -1), poids: 1 } }; A.poing = { G: .6, D: .6 }; Object.assign(A.appui, { k: .9, av: 'G', ecart: .95, baisse: .15 }); A.penche.x = .5; A.regarder(() => m.localToWorld(V3(0, 2.4, 0))); this.son('effort', { ou: A, vol: 1, haut: .82 }); this.son('grince', { ou: A, vol: .9, haut: .8, retard: .3 }); this.fil(T, k => { D.pli = de * (1 - k); A.lieu.x = ou(); A.penche.x = .5 - .34 * k; }); });
+    this.a(t0 + T, () => { D.tremble = .012; this.son('bois', { ou: A, vol: 1.1, haut: .7 }); }); this.a(t0 + T + .5, () => { this.fil(.6, k => { for (const c of 'GD') if (A.ik[c]) A.ik[c].poids = 1 - k; A.appui.k = .9 * (1 - k); A.penche.x = .16 * (1 - k); if (k >= 1) A.ik = {}; }); }); return D;
+  },
   /** Un assaillant neuf : relevé, réarmé, il charge et arrive à `r` mètres de A à l'instant tc ; `cap` : d'où il vient. */
   assaillir(S, A, tc, cap, { r = 1.68, avance = 1.5, clip = 'charge', vitesse = 1.45, pose = 'pointe', cri = false } = {}) {
     this.a(tc - avance, () => { this.relever(S); const x = A.pos.x + Math.sin(cap) * r, z = A.pos.z + Math.cos(cap) * r; this.venir(S, clip, { x, z, a: cap + Math.PI, T: avance, vitesse, debut: this.h1() * .3 }); S.lourd = 1.3; S.arme?.passer(pose, .1).viser(A); if (cri) this.son('cri', { ou: S, vol: .8, vary: .15 }); }); return this;
