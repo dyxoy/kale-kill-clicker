@@ -222,6 +222,25 @@ def sucre(): return bloc(.016, .012, .016, biseau=.10, couleur='#f2eee4', genre=
 @decor
 def radio(): return unir(plaque(ogive(.46, .36, .20), .22, 'z', couleur='#6a3f22', rond=.008), plaque(ogive(.34, .29, .19, 7), .01, 'z', couleur='#b89a5c', genre=T_).va(0, .055, .112), *[pave(x, .20, .120, .012, .24 - abs(x) * .7, .008, '#5a341c') for x in (-.09, 0, .09)], pave(0, .045, .114, .22, .036, .006, '#ffb45a', LUMIERE), *[tour([(.016, 0), (.016, .016), (.012, .018), (0, .018)], 12, 'z', couleur='#2a1a10').va(s * .165, .05, .112) for s in (1, -1)])
 @decor
+def couseuse():
+    """La machine à coudre à manivelle : bois verni, fonte noire, filets d'or. Roue et aiguille à part."""
+    N, O = '#17181c', '#c9a24a'; k = dict(couleur=N, genre=M)
+    bras = tube([(.135, .06, 0), (.135, .19, 0), (.118, .232, 0), (.06, .246, 0), (-.05, .236, 0), (-.118, .222, 0)], [.040, .034, .036, .031, .027, .026], 14, **k); tete_ = plaque(ogive(.066, .150, .10, 7), .058, 'z', couleur=N, genre=M, rond=.006).va(-.130, .118, 0)
+    return unir(pave(0, .022, 0, .46, .044, .21, '#6a3a1c', B), pave(0, .046, 0, .475, .008, .222, '#7a4522', B), pave(0, .058, 0, .37, .018, .165, N, M), pave(-.13, .0685, 0, .085, .004, .120, '#a9adb2', M), bras, tete_, tour([(0, 0), (.046, 0), (.050, .006), (.050, .016), (0, .018)], 18, 'x', **k).va(.158, .205, 0),
+        *[pave(x, .0676, z, l_, .0012, p_, O, M) for x, z, l_, p_ in ((.02, .076, .32, .003), (.02, -.076, .32, .003), (.178, 0, .003, .150))], tube([(.10, .262, .036), (.02, .264, .033), (-.06, .250, .029)], .0022, 5, couleur=O, genre=M), tube([(.10, .226, .040), (.02, .230, .036), (-.06, .220, .031)], .0016, 5, couleur=O, genre=M),
+        cyl(.0055, .055, -.130, .100, 0, 'y', '#c4c8cc', M, 8), pave(-.130, .074, .012, .020, .004, .038, '#c4c8cc', M), tube([(-.130, .118, .008), (-.130, .078, .008)], .0032, 6, couleur='#c4c8cc', genre=M), cyl(.0035, .055, .04, .295, 0, 'y', '#c4c8cc', M, 6), cyl(.017, .040, .04, .297, 0, 'y', '#e9e4d2', T_, 12))
+@decor
+def couseuse_roue(): return unir(tour([(.050, -.008), (.062, -.010), (.066, 0), (.062, .010), (.050, .008), (.050, -.008)], 26, 'x', couleur='#22242a', genre=M), *[tube([(0, 0, 0), (0, .054 * cos(t), .054 * sin(t))], .0055, 6, couleur='#22242a', genre=M) for t in (0, 2.094, 4.189)], cyl(.012, .03, 0, 0, 0, 'x', '#a9adb2', M, 10), tube([(.006, .050, 0), (.030, .062, 0)], .0045, 6, couleur='#a9adb2', genre=M), tour([(0, 0), (.009, .002), (.011, .020), (.008, .042), (0, .046)], 12, 'x', couleur='#6a3a1c').va(.030, .062, 0))
+@decor
+def couseuse_aiguille(): return unir(cyl(.0036, .07, 0, .035, 0, 'y', '#d6dade', M, 8), tube([(0, .002, 0), (0, -.026, 0)], [.0013, .0005], 5, couleur='#e8ecf0', genre=M))
+@decor
+def capot():
+    """Le couvercle de bois bombé de la machine à coudre, poignée dessus."""
+    C = [(-.115, 0), (-.115, .15)] + [(-.115 * cos(t), .15 + .085 * sin(t)) for t in np.linspace(.2, pi - .2, 9)] + [(.115, .15), (.115, 0)]; I = [(x * .90, y * .95 if y else 0) for x, y in C][::-1]
+    return unir(plaque(C + I, .47, 'x', couleur='#7a4522', rond=.0).salit(.35, 20), *[plaque(C, .012, 'x', couleur='#6a3a1c').va(s * .235, 0, 0) for s in (1, -1)], tube([(-.06, .236, 0), (-.05, .262, 0), (.05, .262, 0), (.06, .236, 0)], .006, 7, couleur='#b99a4e', genre=M))
+@decor
+def casserole(): return unir(tour([(0, 0), (.092, 0), (.104, .010), (.108, .092), (.112, .095), (.104, .094), (.098, .014), (0, .008)], 24, couleur='#8d8a84', genre=M).salit(.5, 24), tube([(0, .082, .106), (0, .094, .17), (0, .098, .29)], [.0085, .0075, .0095], 7, couleur='#3a3634', genre=M))
+@decor
 def clairon():
     a = np.linspace(0, 2 * pi, 26); L = [(0, 0, .02), (0, 0, -.02)] + [(0, -.045 + .045 * cos(t), -.06 - .10 * sin(t) * (1.4 if sin(t) > 0 else 1.2)) for t in a] + [(0, 0, -.24), (0, 0, -.40)]; return unir(tube([(0, 0, .03), (0, 0, .38)], [.007, .009], 10, couleur=LAITON, genre=M, bouts=False), tour([(.009, .36), (.013, .44), (.024, .50), (.052, .545), (.054, .546), (.024, .505), (.012, .44)], 24, 'z', couleur=LAITON, genre=M), tube([(0, 0, .05), (0, -.03, .12), (0, -.075, .10), (0, -.085, 0), (0, -.075, -.10), (0, -.03, -.13), (0, .012, -.10), (0, .014, 0), (0, .012, .08), (0, -.012, .15), (0, -.070, .13), (0, -.080, 0), (0, -.06, -.13), (0, -.02, -.17), (0, 0, -.22)], .0065, 8, couleur=LAITON, genre=M, bouts=False), tour([(.007, -.27), (.006, -.235), (.011, -.225), (.012, -.22), (.007, -.22)][::-1], 14, 'z', couleur=ACIER, genre=M))
 @decor

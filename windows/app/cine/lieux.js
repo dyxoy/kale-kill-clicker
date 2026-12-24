@@ -9,8 +9,8 @@ const HEURES_NEIGE = {
 };
 const LIEUX = {
   /** Change d'heure sur une montagne enneigée : à appeler d'une scène, au noir ou sur une coupe. */
-  heureNeige(f, nom, { brume = null, clair = 1 } = {}) {
-    const H = HEURES_NEIGE[nom], cle = H.lune || H.soleil || H.cle, l = { ...H.l }; for (const k of ['cleI', 'contreI', 'face', 'amb']) l[k] *= clair; f.brume(H.brume[0], brume ?? H.brume[1]); f.ciel({ ...H.ciel, lune: H.lune || null, soleil: H.soleil || null }); f.eclairer({ cle, ...l }); f.etalonner(H.g); f.poudre = H.poudre; if (f.monts) f.monts.material.color.setRGB(...H.monts); f.heure = nom; return f;
+  heureNeige(f, nom, { brume = null, clair = 1, soleil = null } = {}) {
+    const H = soleil ? { ...HEURES_NEIGE[nom], soleil } : HEURES_NEIGE[nom], cle = H.lune || H.soleil || H.cle, l = { ...H.l }; for (const k of ['cleI', 'contreI', 'face', 'amb']) l[k] *= clair; f.brume(H.brume[0], brume ?? H.brume[1]); f.ciel({ ...H.ciel, lune: H.lune || null, soleil: H.soleil || null }); f.eclairer({ cle, ...l }); f.etalonner(H.g); f.poudre = H.poudre; if (f.monts) f.monts.material.color.setRGB(...H.monts); f.heure = nom; return f;
   },
   /** La montagne sous la neige, la nuit. `sol` : relief propre à la scène. */
   async nuitDeNeige(f, { sol, libre = null, lune = [-.42, .46, -.78], neige = .55, vent = [1.3, -1.1, .5], brume = .0085, foret: F = {}, rochers = 26, graine = 3, montagne = {}, ouverture = null, nuages = .35, etoiles = 1, clair = 1 } = {}) {
