@@ -2,7 +2,7 @@
 /* Le cinéma : un bouton dans le Récit, un écran noir, et le chapitre se joue en trois dimensions.
    Rien n'est chargé avant la première projection : ni la 3D, ni les modèles, ni les sons. */
 
-const FILMS = { 1: 41, 2: 42, 3: 46, 4: 51, 5: 54, 6: 47, 7: 57, 8: 55, 9: 47, 10: 46, 11: 47, 13: 84, 18: 109, 20: 53, 22: 59, 24: 64, 25: 60, 26: 90, 27: 113, 28: 134, 29: 76 };                                        // numéro du chapitre : durée en secondes
+const FILMS = { 1: 41, 2: 42, 3: 46, 4: 51, 5: 54, 6: 47, 7: 57, 8: 55, 9: 47, 10: 46, 11: 47, 12: 54, 13: 84, 18: 109, 20: 53, 22: 59, 24: 64, 25: 60, 26: 90, 27: 113, 28: 134, 29: 76 };                                        // numéro du chapitre : durée en secondes
 const NB_FILMS = Object.keys(FILMS).length;
 
 const Cinema = {
