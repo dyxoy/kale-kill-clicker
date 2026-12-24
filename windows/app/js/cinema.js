@@ -26,8 +26,9 @@ const Cinema = {
       <div class="carton"><p class="num"></p><h2></h2><p class="ou"></p><div class="fil"><i></i></div><p class="aide"></p></div>
       <button class="passer">Passer</button>`;
     d.addEventListener('cancel', e => { e.preventDefault(); this.fermer(); });
-    d.addEventListener('pointerdown', e => { if (e.target.closest('.passer')) return; if (!this.toucher() && this.film) { d.classList.add('voir'); clearTimeout(this._voir); this._voir = setTimeout(() => d.classList.remove('voir'), 2600); } });
-    d.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { if (e.target.closest('.passer')) return; e.preventDefault(); if (!e.repeat) this.toucher(); } });
+    const geste = () => { if (!this.toucher() && this.film) { d.classList.add('voir'); clearTimeout(this._voir); this._voir = setTimeout(() => d.classList.remove('voir'), 2600); } };
+    d.addEventListener('pointerdown', e => { if (!e.target.closest('.passer')) geste(); });
+    d.addEventListener('keydown', e => { if (e.key !== ' ' && e.key !== 'Enter') return; if (e.target.closest('.passer') && !this.film?.attente) return; e.preventDefault(); if (!e.repeat) geste(); });   // un geste demandé passe toujours avant « Passer »
     $('.passer', d).onclick = () => this.fermer();
     document.body.append(d); return d;
   },
@@ -41,9 +42,9 @@ const Cinema = {
   async jouer(i, apres) {
     if (this.ouvert || !this.a(i)) return;
     const n = i + 1, c = SOIREES[i], d = this.boite ||= this.batir(), jeton = this.jeton = {}, vif = () => this.jeton === jeton, o = jeu.e.options;
-    this.ouvert = true; this.arret = document.hidden; this.i = i; this.apres = apres; d.className = 'attend'; this.echelle = 1; d.showModal(); $('.passer', d).focus({ focusVisible: false }); Son.coupe = true;
+    this.ouvert = true; this.arret = document.hidden; this.i = i; this.apres = apres; d.className = 'attend'; this.echelle = 1; d.showModal(); d.tabIndex = -1; d.focus({ focusVisible: false }); Son.coupe = true;
     ecrire($('.num', d), 'Chapitre ' + romain(n)); ecrire($('h2', d), typo(c.titre)); ecrire($('.ou', d), typo(c.lieu + '. ' + c.date + '.')); ecrire($('.sous-titre', d), ''); $('.frapper', d).hidden = true;
-    ecrire($('.aide', d), matchMedia('(pointer: coarse)').matches ? (innerHeight > innerWidth ? 'Couchez le téléphone pour le grand écran. Quand le temps s’arrête, touchez.' : 'Quand le temps s’arrête, touchez.') : 'Quand le temps s’arrête, cliquez.');
+    ecrire($('.aide', d), matchMedia('(pointer: coarse)').matches ? (innerHeight > innerWidth ? 'Couchez le téléphone pour le grand écran. Quand le temps s’arrête, touchez.' : 'Quand le temps s’arrête, touchez.') : 'Quand le temps s’arrête, cliquez, ou appuyez sur Espace.');
     const fil = p => $('.fil', d).style.setProperty('--part', Math.max(this._fil = Math.max(p, this._fil || 0), 0).toFixed(3)); this._fil = 0; fil(.02);
     let son = null; if (o.son) { Son.ouvrir(); son = Son.ctx; }
     try {

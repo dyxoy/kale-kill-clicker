@@ -42,7 +42,7 @@ VUES.recit = {
     outils.innerHTML = '<button class="bouton clair" id="sommaire">Tous les chapitres</button>';
     $('#sommaire').onclick = () => aller('recit');
     const paragraphes = c.texte.trim().split(/\n\s*\n/).map(p => `<p>${typo(p.replace(/\s*\n\s*/g, ' '))}</p>`).join('');
-    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${Cinema.a(i) ? `<img src="${Cinema.affiche(i)}" alt=""><button class="projeter" id="projeter"><i>${LECTURE_SVG}</i><b>${Cinema.vu(i) ? 'Revoir la scène' : 'Voir la scène'}</b><small>${Cinema.duree(i)}, avec le son</small></button><button class="enchainer" id="enchainer" hidden>Scène suivante</button>` : scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
+    zone.innerHTML = `<article class="lecture"><div class="scene-recit">${Cinema.a(i) ? `<img src="${Cinema.affiche(i)}" alt=""><button class="projeter" id="projeter"><i>${LECTURE_SVG}</i><b>${Cinema.vu(i) ? 'Revoir la scène' : 'Voir la scène'}</b><small>${Cinema.duree(i)}<span>, avec le son</span></small></button><button class="enchainer" id="enchainer" hidden>Scène suivante</button>` : scene(c.scene)}</div><h3>${typo(c.titre)}</h3><p class="ou">${typo(c.lieu)}. ${typo(c.date)}.</p><div class="page">${paragraphes}</div>
       <p class="merci" id="merci"></p><div class="suite">${i ? '<button class="bouton creux" data-aller="-1">Chapitre précédent</button>' : '<span></span>'}${fin ? '' : '<button class="bouton" data-aller="1">Chapitre suivant</button>'}</div></article>`;
     zone.onclick = e => {
       if (e.target.closest('#projeter')) return this.projeter(i);
@@ -59,7 +59,7 @@ VUES.recit = {
     setTimeout(() => { const m = $('#merci'); if (m) this.oeil.observe(m); }, 1200);
   },
   /** Une scène vue mène à la suivante, si le chapitre est ouvert. */
-  suite(i) { const b = $('#enchainer'); if (b) b.hidden = !(Cinema.vu(i) && Cinema.a(i + 1) && jeu.soireeOuverte(i + 1)); },
+  suite(i) { const b = $('#enchainer'); if (!b) return; b.hidden = !(Cinema.vu(i) && Cinema.a(i + 1) && jeu.soireeOuverte(i + 1)); b.parentElement.classList.toggle('deux', !b.hidden); },
   projeter(i) {
     Cinema.jouer(i, (fini, gain, f) => {
       const b = $('#projeter b'); if (b && Cinema.vu(i)) ecrire(b, 'Revoir la scène'); this.suite(i);
