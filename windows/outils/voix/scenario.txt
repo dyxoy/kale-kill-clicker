@@ -1,6 +1,6 @@
 # Le scénario parlé. Une ligne = une réplique : « film.repère | voix | texte dit | texte affiché ». Sans quatrième champ, on affiche le texte dit, sans les indications entre crochets.
 # Voix : yusuf (le conteur), kale, arham, harnam, zaynab, tariq, radio, sergent, officier, italien.
-0.a | kale | [softly] Au jeu de go, on ne renverse personne. On pose une pierre… et on attend.
+0.a | kale | [softly] Aux échecs, une seule pièce saute par-dessus toutes les autres. Le cavalier.
 0.b | kale | Il me fallait un homme que rien ne ferait reculer.
 0.c | kale | Je l'ai choisi avant sa naissance.
 0.d | kale | Il se croit fort. Il se croit libre.
@@ -13,7 +13,7 @@
 2.b | yusuf | L'enfant naquit au milieu du fleuve. Sur aucune rive.
 2.c | yusuf | Arham. Ça ne veut pas dire « le fort ». Ça veut dire : le plus clément.
 2.d | yusuf | Et sur la berge, un homme souriait.
-3.a | yusuf | À sept ans, il souleva une enclume. Une pierre blanche avait roulé dessous.
+3.a | yusuf | À sept ans, il souleva une enclume. Un petit cheval blanc avait roulé dessous.
 3.b | yusuf | Il mit trois ans à apprendre à ne pas écraser une noix.
 3.c | yusuf | Chaque année arrivait un colis. Sans nom. Des habits que personne n'avait jamais vus.
 3.d | yusuf | Avec son grand-père, il forgea Rehmat. Miséricorde.
@@ -41,7 +41,7 @@
 9.b | yusuf | 80 fusils se lèvent. Un seul descend. | Quatre-vingts fusils se lèvent. Un seul descend.
 9.c | officier | Quelle machine a fait ça ?
 9.d | arham | Une conscience.
-9.e | kale | Il désobéit. Parfait. Qui croit choisir ne lève jamais les yeux.
+9.e | kale | Il désobéit. Parfait. Le cavalier ne va jamais tout droit.
 10.a | yusuf | Avril 1946. Le village de Harnam, la fête des moissons.
 10.b | yusuf | Temple, gurdwara, mosquée. Trois portes, un seul menuisier.
 10.c | yusuf | Sa mère noua leurs mains d'un fil rouge. Une main ne frappe pas l'autre.
@@ -110,7 +110,7 @@
 23.b | yusuf | Tariq pleurait. Devant tout le monde.
 23.c | yusuf | En face, un clairon indien joua la sonnerie aux morts.
 23.d | arham | La guerre garde la porte, Yusuf. Il faudra que quelqu'un s'occupe de la maison.
-23.e | kale | Un pays sans père… Il va lui en falloir un.
+23.e | kale | Un pays sans père… Il va lui falloir un roi.
 24.a | yusuf | Des chars, à 3500 mètres. Personne n'avait jamais vu ça. | Des chars, à trois mille cinq cents mètres. Personne n'avait jamais vu ça.
 24.b | yusuf | Un pont étroit. 80 blessés. Et une enclume. | Un pont étroit. Quatre-vingts blessés. Et une enclume.
 24.c | yusuf | Il ne la jeta pas. Il la posa. Comme une noix.
@@ -119,6 +119,7 @@
 25.b | arham | Si c'est une fille, apprends-lui à lire debout dans une foule.
 25.c | arham | J'ai comparé les ordres. Les colis, aussi. C'est la même main.
 25.d | arham | Quelqu'un tire. Alors moi, je vais tenir.
+25.e | kale | Il a compris. Alors… je sacrifie le cavalier.
 26.a | yusuf | Dans trois nuits, les canons se tairaient. 600 hommes montaient. | Dans trois nuits, les canons se tairaient. Six cents hommes montaient.
 26.b | arham | Redescendez. Tous. Cet ordre-là, il est de moi.
 26.c | yusuf | Moi, j'étais caché dans un sac de farine.
@@ -143,7 +144,7 @@
 29.a | yusuf | Il fallut huit hommes pour le porter. Ils dirent tous qu'il était léger.
 29.b | yusuf | Tariq arriva quatre jours trop tard. Personne ne lui avait transmis l'appel.
 29.c | yusuf | Il pleura. Devant deux armées.
-29.d | kale | Il me fallait un homme que tout le monde a vu pleurer.
+29.d | kale | Tout le monde l'a vu pleurer. Et un pion qui arrive au bout… devient ce que je veux.
 29.e | yusuf | Sur la carte, la ligne fait un petit coude. Le crayon a contourné quelqu'un.
 30.a | yusuf | Dix ans plus tard, le général Tariq prit le pouvoir. En une nuit.
 30.b | tariq | Au nom d'Arham… il n'y aura plus d'élections.
@@ -154,3 +155,4 @@
 30.g | yusuf | Zaynab monta au col avec leur fille. Ça non plus, il ne l'avait pas prévu.
 30.h | yusuf | Harnam revint chaque printemps poser une pierre.
 30.i | yusuf | Ce matin, on m'a livré un colis. Sans nom. À la taille d'un enfant.
+30.j | kale | Nouvelle partie.

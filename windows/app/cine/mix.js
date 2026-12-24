@@ -10,7 +10,7 @@ Object.assign(Cine, {
 
 class Mix {
   constructor(ctx, sortie, { volume = 1 } = {}) {
-    this.ctx = ctx; this.hors = typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext; this.voix = []; this.v = 1; this.tr = 0; this.derniers = {}; this.h = des(5); this.fini = false;
+    this.ctx = ctx; this.volume = volume; this.hors = typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext; this.voix = []; this.v = 1; this.tr = 0; this.derniers = {}; this.h = des(5); this.fini = false;
     const G = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, P = f => { const p = ctx.createBiquadFilter(); p.type = 'lowpass'; p.frequency.value = f; p.Q.value = .4; return p; };
     const fin = this.fin = ctx.createDynamicsCompressor(); fin.threshold.value = -5; fin.knee.value = 4; fin.ratio.value = 16; fin.attack.value = .0015; fin.release.value = .11;
     const colle = ctx.createDynamicsCompressor(); colle.threshold.value = -19; colle.knee.value = 12; colle.ratio.value = 2.6; colle.attack.value = .012; colle.release.value = .24;
@@ -20,7 +20,7 @@ class Mix {
     this.fond = G(1); this.fondF = P(20000); this.fondV = G(1); this.fond.connect(this.fondF); this.fondF.connect(this.fondV); this.fondV.connect(colle);
     this.air = G(1); this.airF = P(20000); this.airD = G(1); this.airV = G(1); this.air.connect(this.airF); this.airF.connect(this.airD); this.airD.connect(this.airV); this.airV.connect(fin);
     this.parole = G(.92); this.parole.connect(this.maitre);      // les voix ne passent par aucun compresseur : rien ne les écrase
-    this.salle = ctx.createConvolver(); this.salle.normalize = false; this.envoi = G(1); this.envoi.connect(this.salle); this.salle.connect(this.effetsF); this.lieu('montagne');
+    this.salle = ctx.createConvolver(); this.salle.normalize = false; this.envoi = G(1); this.retour = G(1); this.envoi.connect(this.salle); this.salle.connect(this.retour); this.retour.connect(this.effetsF); this.lieu('montagne');
   }
 
   /* ── la réponse d'un lieu : bruit qui s'éteint, plus ou moins vite, plus ou moins sombre ── */
@@ -102,7 +102,12 @@ class Mix {
     this.tr = tr; const k = v < .2 ? 2 : v < .75 ? 1 : 0; if (k === this.v0) return; const vieux = this.v0; this.v0 = k; if (vieux === undefined && !k) return; const t = this.heure(tr);
     const [a, b, g] = k === 2 ? [20000, 700, .5] : k === 1 ? [3400, 900, .62] : [20000, 20000, 1], d = k ? .07 : .5; if (k !== 2) this._vers2(this.effetsF.frequency, a, t, d); this._vers2(this.fondF.frequency, b, t, d); this._vers2(this.airF.frequency, k ? 1500 : 20000, t, d); this._vers2(this.fond.gain, g, t, d);
   }
-  regler(volume) { this._vers2(this.maitre.gain, volume, this.ctx.currentTime, .1); }
+  /** Silence, net : tout ce qui sonnait est coupé, l'écho aussi. Ce qui viendra ensuite s'entendra, sec. */
+  taire(d = .02, quand = this.tr) {
+    if (this.file) return void this.file.push(() => this.taire(d, quand)); if (this.fini) return; const t = this.heure(quand); this._vers2(this.maitre.gain, 0, t, d); this._vers2(this.retour.gain, 0, t, d); for (const v of this.voix) try { v.s.stop(t + d * 3); } catch (e) { /* déjà fini */ }
+    this.arreterBoucles(d, quand); if (this.disque) { try { this.disque.s.stop(t + d * 3); } catch (e) { /* déjà fini */ } this.disque = null; } this._vers2(this.maitre.gain, this.volume, t + .25, .02);
+  }
+  regler(volume) { this.volume = volume; this._vers2(this.maitre.gain, volume, this.ctx.currentTime, .1); }
   pause(oui) { if (this.hors) return; if (oui) this.ctx.suspend?.(); else this.ctx.resume?.(); }
   fermer(d = .5) { if (this.fini || this.hors) return; this.fini = true; const c = this.ctx, t = c.currentTime; this._vers2(this.maitre.gain, 0, t, d); setTimeout(() => { for (const v of this.voix) try { v.s.stop(); } catch (e) { /* déjà fini */ } this.maitre.disconnect(); }, d * 1500); }
 }
@@ -116,13 +121,14 @@ class Journal {
   dire(id, o = {}) { this.L.push(['dire', id, this._date(o)]); }
   lieu(nom) { this.L.push(['lieu', nom]); return this; }
   boucle(nom, o = {}) { const i = this.n++; if (!o.vivant) (this.fonds ||= []).push(i); this.L.push(['boucle', nom, this._date(o), i]); return { regler: (r, quand = this.tr) => this.L.push(['regler', i, r, quand]), arreter: (d, quand = this.tr) => this.L.push(['arreter', i, d, quand]) }; }
+  taire(d = .02, quand = this.tr) { this.L.push(['taire', d, quand]); this.fonds = []; }
   arreterBoucles(d = .7, quand = this.tr) { for (const i of (this.fonds || []).splice(0)) this.L.push(['arreter', i, d, quand]); }
   allure(v, tr) { this.tr = tr; const k = v < .2 ? 2 : v < .75 ? 1 : 0; if (k !== this.v0) { this.v0 = k; this.L.push(['allure', v, tr]); } }
   fermer() {}
   /** Rejoue le journal dans un contexte hors ligne et rend le son mélangé. */
   static async jouer(L, duree, lots, disques, film = null, sr = 44100) {
     const c = new OfflineAudioContext(2, Math.ceil(duree * sr), sr), m = new Mix(c); await m.charger(lots, disques, film); const B = {};
-    for (const [q, a, b, d] of L) { if (q === 'son') m.son(a, b); else if (q === 'musique') m.musique(a, b); else if (q === 'dire') m.dire(a, b); else if (q === 'lieu') m.lieu(a); else if (q === 'boucle') B[d] = m.boucle(a, b); else if (q === 'regler') B[a]?.regler(b, d); else if (q === 'arreter') B[a]?.arreter(b, d); else if (q === 'allure') m.allure(a, b); }
+    for (const [q, a, b, d] of L) { if (q === 'son') m.son(a, b); else if (q === 'musique') m.musique(a, b); else if (q === 'dire') m.dire(a, b); else if (q === 'lieu') m.lieu(a); else if (q === 'boucle') B[d] = m.boucle(a, b); else if (q === 'regler') B[a]?.regler(b, d); else if (q === 'arreter') B[a]?.arreter(b, d); else if (q === 'allure') m.allure(a, b); else if (q === 'taire') m.taire(a, b); }
     return c.startRendering();
   }
 }
