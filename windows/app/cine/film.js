@@ -152,7 +152,7 @@ class Film {
     const b = V3(0, 0, 0).set(onde(tt * .55, 1) + .3 * onde(tt * 1.9, 4), onde(tt * .62, 2) + .3 * onde(tt * 2.2, 5), onde(tt * .5, 3)).multiplyScalar(.022 * m); o.add(b).addScaledVector(R, 1).add(V3(onde(x * 24, 11), onde(x * 26, 12), onde(x * 23, 13)).multiplyScalar(s * .11));
     if (!P.libre) o.y = Math.max(o.y, this.sol(o.x, o.z) + .18); const D = c.distanceTo(o); c.add(V3(onde(x * 21, 21), onde(x * 25, 22), onde(x * 22, 23)).multiplyScalar(s * .05 * D)).addScaledVector(b, D * .10);
     C.position.copy(o); C.up.set(0, 1, 0); C.lookAt(c); C.rotateZ((P.roulis || 0) * (P.roulisVers !== undefined ? 1 : 1) + (P.roulisVers !== undefined ? (P.roulisVers - (P.roulis || 0)) * k : 0) + onde(x * 19, 31) * s * .05 + onde(tt * .4, 6) * .004 * m);
-    const vert = C.aspect < 1 ? P.haut_ ?? 1.55 : 1; C.fov = borne((P.fVers !== undefined ? mele(P.f ?? 35, P.fVers, k) : P.f ?? 35) * vert + this.kf, 6, 110); C.updateProjectionMatrix(); C.updateMatrixWorld(true);
+    const vert = C.aspect < 1 ? P.haut_ ?? 1.55 : 1; C.fov = borne((P.fVers !== undefined ? mele(P.f ?? 35, P.fVers, k) : P.f ?? 35) * vert + this.kf, 6, 110); C.updateProjectionMatrix(); C.updateMatrixWorld(true); if (this.apresCamera) for (const g of this.apresCamera) g();
     const u = this.pellicule.u; u.uFlou.value = this.qualite > 0 ? P.flou ?? .5 : 0; u.uNet.value = P.net ? (typeof P.net === 'number' ? P.net : enV(P.net, k, t).distanceTo(o)) : D; u.uNetF.value = P.netF ?? Math.max(.35, u.uNet.value * .28);
   }
   _lumieres(d, dt) {

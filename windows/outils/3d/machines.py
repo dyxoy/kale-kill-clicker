@@ -43,6 +43,35 @@ def wagon():
     for z0 in (-4.9, 4.9): F += [pave(0, .80, z0, 1.9, .16, 2.9, NOIR, M)] + [q for s in (1, -1) for z in (-.95, .95) for q in roue_fer(.46, s * .84, .345 + .46, z0 + z, 9)] + [pave(s * 1.02, .84, z0, .10, .26, 2.5, '#33363a', M) for s in (1, -1)]
     F += [cyl(.2, .09, s * .88, 1.02, e * (L / 2 + .42), 'z', '#8d9296', n=12) for s in (1, -1) for e in (1, -1)] + [cyl(.05, .4, s * .88, 1.02, e * (L / 2 + .2), 'z', '#8d9296', n=7) for s in (1, -1) for e in (1, -1)]; return unir(F)
 @decor
+def fourgon():
+    """Le dernier wagon : une fenêtre ouverte de chaque côté, une plateforme et des marches à l'arrière (−z). Plancher à y = 1.22."""
+    L, W = 8.4, 2.9; c = '#5b2f28'; o = '#c9a45a'; zb = -2.6; zm, lb = (zb + L / 2) / 2, L / 2 - zb; F = [pave(0, 1.06, 0, W - .3, .22, L, NOIR, M), pave(0, 1.195, 0, W - .1, .05, L, '#6a4a30', B)]
+    for s in (1, -1):
+        x = s * (W / 2 - .04); F += [pave(x, 1.62, zm, .08, .84, lb, c, B), pave(x, 2.95, zm, .08, .50, lb, c, B), pave(x, 2.37, (zb + .7) / 2, .08, .66, .7 - zb, c, B), pave(x, 2.37, (1.7 + L / 2) / 2, .08, .66, L / 2 - 1.7, c, B), pave(x + s * .03, 2.02, zm, .05, .06, lb, o, B), pave(x + s * .03, 2.73, zm, .05, .05, lb, o, B), pave(x + s * .05, 2.05, 1.2, .16, .04, 1.1, o, B)]
+        F += [cyl(.028, 2.0, s * 1.30, 2.18, -4.08, 'y', '#8d9296', n=8), pave(s * 1.30, 1.72, -3.35, .04, .05, 1.5, '#8d9296', M), pave(s * 1.30, 2.12, -3.35, .05, .06, 1.5, o, B), pave(s * .88, 1.72, -4.08, .86, .05, .04, '#8d9296', M), pave(s * .88, 2.12, -4.08, .86, .06, .05, o, B), cyl(.022, .95, s * .46, 1.66, -4.08, 'y', '#8d9296', n=8)] + [cyl(.012, .9, s * 1.30, 1.66, -4.0 + .23 * k, 'y', '#5a5f63', n=6) for k in range(1, 6)] + [cyl(.012, .9, s * (.46 + .21 * k), 1.66, -4.08, 'y', '#5a5f63', n=6) for k in range(1, 4)]
+    F += [pave(0, 2.2, L / 2 - .04, W, 2.0, .08, c, B), pave(0, 3.13, zb, .94, .16, .08, c, B)] + [pave(s * (.46 + W / 2) / 2, 2.2, zb, W / 2 - .46, 2.0, .08, c, B) for s in (1, -1)] + [pave(s * .47, 2.14, zb - .05, .05, 1.90, .05, o, B) for s in (1, -1)] + [pave(0, 3.12, .9, 1.3, .03, 2.4, '#ffb45a', LUMIERE)]
+    F += [pave(0, .86, -4.36, .86, .05, .30, '#6a4a30', B), pave(0, .54, -4.60, .86, .05, .30, '#6a4a30', B)] + [pave(s * .41, .80, -4.46, .03, .66, .05, NOIR, M, pe=32) for s in (1, -1)] + [cyl(.075, .16, 1.12, 2.62, -4.16, 'z', NOIR, n=12), cyl(.055, .02, 1.12, 2.62, -4.25, 'z', '#ff3a20', LUMIERE, n=14)]
+    m = 13; V = []
+    for z in (-L / 2 - .10, L / 2 + .18):
+        for k in range(m): a = pi * k / (m - 1); V.append([cos(a) * (W / 2 + .10), 3.18 + .46 * sin(a) ** .8, z])
+    Q = [[k, k + 1, m + k + 1, m + k] for k in range(m - 1)]; T = np.array(V); T[:, 1] -= .05; F += [Forme(V, Q, couleur='#8f8a7c', genre=B).franc(), Forme(T, [q[::-1] for q in Q], couleur='#6a4a30', genre=B).franc(), Forme(V, [list(range(m))[::-1], list(range(m, 2 * m))], couleur=c, genre=B).franc()]
+    for z0 in (-2.4, 2.6): F += [pave(0, .80, z0, 1.9, .16, 1.0, NOIR, M)] + [q for s in (1, -1) for q in roue_fer(.46, s * .84, .345 + .46, z0, 9)] + [pave(s * 1.02, .84, z0, .10, .26, 1.1, '#33363a', M) for s in (1, -1)]
+    F += [cyl(.2, .09, s * .88, 1.02, L / 2 + .42, 'z', '#8d9296', n=12) for s in (1, -1)] + [cyl(.05, .4, s * .88, 1.02, L / 2 + .2, 'z', '#8d9296', n=7) for s in (1, -1)]; return unir(F)
+@decor
+def portiere():
+    """Porte de wagon, gonds en x = 0, serrure à .80 du gond et .92 du bas."""
+    return unir([pave(.45, .92, 0, .90, 1.84, .045, '#4a241e', B)] + [pave(.45, y, s * .03, .78, .10, .02, '#6a372c', B) for y in (.22, .92, 1.62) for s in (1, -1)] + [pave(.80, .92, s * .040, .09, .20, .010, LAITON, M) for s in (1, -1)] + [cyl(.012, .012, .80, .945, s * .044, 'z', '#080606', B, n=10) for s in (1, -1)] + [pave(.80, .918, s * .044, .010, .045, .012, '#080606', B) for s in (1, -1)] + [cyl(.022, .09, .72, .99, s * .06, 'x', LAITON, n=8) for s in (1, -1)])
+@decor
+def pelle():
+    """Une pelle de chauffeur, manche de z = 0 à 1.05."""
+    return unir([tube([(0, 0, 0), (0, 0, 1.10)], .017, 8, couleur='#8a5c30', genre=B), pave(0, 0, 0, .13, .026, .026, '#8a5c30', B), pave(0, .0, 1.27, .25, .012, .36, '#5a5f63', M), pave(.125, .025, 1.25, .010, .05, .32, '#5a5f63', M), pave(-.125, .025, 1.25, .010, .05, .32, '#5a5f63', M), pave(0, .025, 1.10, .25, .05, .010, '#5a5f63', M)])
+@decor
+def gourdin():
+    """Un gourdin de bois, le long de z, la main en z = 0."""
+    n = 14; h = np.random.RandomState(11); P = []; R = []
+    for i in range(n + 1): t = i / n; P.append((.010 * sin(t * 5.1), .012 * sin(t * 3.7 + 1), -.24 + 1.24 * t)); R.append(.0175 + .010 * t ** 1.6 + .0022 * h.randn())
+    F = [tube(P, R, 9, couleur='#6e4c2c', genre=B)] + [caillou((.012, .010, .016), n=1, graine=k, force=.3, couleur='#59391f', genre=B).va(*(np.array(P[4 + 3 * k]) + [.020 * (-1) ** k, .010, 0])) for k in range(3)]; return unir(F)
+@decor
 def tronc():
     """Le tronc couché en travers de la voie, le long de x."""
     n, m = 30, 16; h = np.random.RandomState(5); V, F, C = [], [], []
