@@ -49,7 +49,7 @@ const HEURES = {
 Object.assign(LIEUX, {
   /** Change l'heure : ciel, lumière, air, couleurs. À appeler sur une coupe. */
   heure(f, heure = 'midi', { soleil = null, brume = null, nuages, etoiles, ciel = {}, lum = {}, etal = {} } = {}) {
-    const H = HEURES[heure], cle = soleil || H.cle; f.brume(H.air[0], brume ?? H.air[1]); f.ciel({ ...H.ciel, ...(H.lune ? { lune: cle } : { soleil: heure === 'orage' ? null : cle }), ...(nuages !== undefined ? { nuages } : {}), ...(etoiles !== undefined ? { etoiles } : {}), ...ciel });
+    const H = HEURES[heure], cle = soleil || H.cle, B = Array.isArray(brume) ? brume : [H.air[0], brume ?? H.air[1]]; f.brume(B[0], B[1]); f.ciel({ ...H.ciel, ...(H.lune ? { lune: cle } : { soleil: heure === 'orage' ? null : cle }), ...(nuages !== undefined ? { nuages } : {}), ...(etoiles !== undefined ? { etoiles } : {}), ...ciel });
     f.eclairer({ cle, ...H.l, ...lum }); f.etalonner({ ...H.g, ...etal }); f.U.uVitres.value = { midi: 0, soir: .55, aube: .5, nuit: 1, orage: .35 }[heure]; f.heure = heure; return f;
   },
   /** Un dehors sans neige : l'heure, le sol, l'herbe. */

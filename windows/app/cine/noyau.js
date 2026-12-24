@@ -29,6 +29,11 @@ const Cine = {
   async paquet(nom) { return Cine.prets['#' + nom] ||= Cine.script(`modeles/${nom}.js`).then(() => Cine.recevoirClips(...Cine.brut[nom])); },
 
   /** Un modèle prêt à servir : géométrie, squelette de repos, texture du visage. */
+  /** Quelques points du ceinturon s'étaient accrochés aux avant-bras : on les ramène à la taille, sinon le cuir s'étire quand les bras se lèvent. */
+  ceinture(g) {
+    const P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, G = g.attributes.genre.array, T = g.index.array, n = P.count, bras = new Set(['avantbrasG', 'avantbrasD', 'torsionG', 'torsionD', 'mainG', 'mainD', 'brasG', 'brasD'].map(x => NO[x])), tronc = new Set(['bassin', 'ventre', 'dos', 'cuisseG', 'cuisseD'].map(x => NO[x])), chef = i => { let b = 0; for (let j = 1; j < 4; j++) if (W.array[i * 4 + j] > W.array[i * 4 + b]) b = j; return I.array[i * 4 + b]; };
+    for (let tour = 0; tour < 6; tour++) { let c = 0; for (let k = 0; k < T.length; k += 3) for (let e = 0; e < 3; e++) { const a = T[k + e], b = T[k + (e + 1) % 3]; for (const [x, y] of [[a, b], [b, a]]) if (G[x * 3] === 2 && G[y * 3] === 2 && bras.has(chef(x)) && tronc.has(chef(y))) { P.setXYZ(x, P.getX(y), P.getY(y), P.getZ(y)); for (const t of [N, I, W]) for (let j = 0; j < t.itemSize; j++) t.array[x * t.itemSize + j] = t.array[y * t.itemSize + j]; c++; } } if (!c) break; } void n;
+  },
   async modele(nom) { return Cine.prets[nom] ||= Cine._modele(nom); },
   async _modele(nom) {
     if (!Cine.brut[nom]) await Cine.script(`modeles/${nom}.js`);
@@ -42,6 +47,7 @@ const Cine = {
     if (h.P) { attr('skinIndex', lire(Uint8Array, n * 4), 4); attr('skinWeight', lire(Uint8Array, n * 4), 4, true); }
     attr('genre', lire(Uint8Array, n * 3), 3); attr('uv', lire(Uint16Array, n * 2), 2, true);
     g.setIndex(new T.BufferAttribute(lire(n < 65536 ? Uint16Array : Uint32Array, t * 3), 1));
+    if (h.P) Cine.ceinture(g);
     g.computeBoundingSphere();
     const m = { nom, h, g, visage: null }; delete Cine.brut[nom].octets;
     if (image) {

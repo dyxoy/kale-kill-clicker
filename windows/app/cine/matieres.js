@@ -56,7 +56,7 @@ if (bois) { float f = bruit3(vRepos * vec3(260., 260., 18.)); teint *= .7 + .55 
 if (metal) { teint *= .9 + .2 * gros; relief = fin * .00012; }
 if (peau) relief = fin * .00035 * pres;
 diffuseColor.rgb = teint;`)
-      .replace('#include <color_fragment>', `#ifdef USE_INSTANCING_COLOR
+      .replace('#include <color_fragment>', `#ifdef USE_COLOR
 if (tissu || laine) diffuseColor.rgb *= vColor.rgb;
 #endif`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = peau ? .56 - .10 * fin : metal ? .26 + .22 * gros : cuir ? .50 + .22 * gros : oeil ? .07 : poil ? .55 : bois ? .48 : .94;`)

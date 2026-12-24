@@ -38,5 +38,15 @@ Object.assign(Film.prototype, {
     const N = 30, g = new THREE.BufferGeometry(), P = new THREE.BufferAttribute(new Float32Array((N + 1) * 6 * 3), 3), I = []; for (let i = 0; i < N; i++) for (let j = 0; j < 6; j++) { const a = i * 6 + j, b = i * 6 + (j + 1) % 6; I.push(a, a + 6, b + 6, a, b + 6, b); } for (let j = 1; j < 5; j++) { I.push(0, j, j + 1, N * 6, N * 6 + j + 1, N * 6 + j); } g.setAttribute('position', P); g.setIndex(I);
     const M = new THREE.MeshStandardMaterial({ color: 0x4a4c52, metalness: .55, roughness: .42, emissive: 0xffffff, side: THREE.DoubleSide }), m = new THREE.Mesh(g, M), F = { m, _c: 0, get chaud() { return F._c; }, set chaud(v) { F._c = v; M.emissive.setRGB(5.2 * v * v, 1.75 * v * v * v, .34 * v ** 5); }, forme(k) { for (let i = 0; i <= N; i++) { const t = i / N, z = l * (.55 + .45 * k) * t, c = k * .12 * t * t, y = w * mele(.55, 1, k) * (1 - k * .55 * Math.pow(t, 6) - k * .3 * t) * .5, x = e * mele(1.5, .5, k), f = mele(1, .12, k); [[-x, 0], [-x * f, y], [x * f, y], [x, 0], [x * f, -y], [-x * f, -y]].forEach(([a, b], j) => P.setXYZ(i * 6 + j, a, b + c, z)); } P.needsUpdate = true; g.computeVertexNormals(); return F; } };
     m.castShadow = true; m.frustumCulled = false; F.forme(0); F.chaud = 0; this.scene.add(m); return F;
+  },
+  /** Un homme brandi à bout de bras : le tronc suit un repère (bassin, sens du corps, où regarde la poitrine) ; bras et jambes pendent et se débattent. */
+  brandir(S, { lutte = 0 } = {}) {
+    const P = S.mou || S.tomber({}), I = [0, 1, 3, 6, 9, 12], rep = (u, n) => { const U = enV(u).clone().normalize(), L = U.clone().cross(enV(n)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(L, U, L.clone().cross(U))); };
+    const u0 = P.p[1].clone().sub(P.p[0]), n0 = P.p[3].clone().sub(P.p[6]).cross(u0), H = { c: P.p[0].clone(), q: rep(u0, n0), lutte }, inv = H.q.clone().invert(), D = I.map(i => P.p[i].clone().sub(H.c).applyQuaternion(inv)); P.fixes = {}; I.forEach((i, k) => { const v = V3(); P.fixes[i] = () => v.copy(D[k]).applyQuaternion(H.q).add(H.c); });
+    H.aller = (c, u, n, T = .5, aise = 'doux') => { const c0 = H.c.clone(), q0 = H.q.clone(), c1 = enV(c).clone(), q1 = rep(u, n); this.fil(T, k => { H.c.lerpVectors(c0, c1, k); H.q.slerpQuaternions(q0, q1, k); }, aise); return H; };
+    /** Un point du corps : le long du dos (0 bassin, .5 nuque), sous lui. */
+    H.point = (long, sous = .13, cote = 0) => V3(cote, long, -sous).applyQuaternion(H.q).add(H.c);
+    H.lacher = (v = [0, 0, 0]) => { const w = enV(v); P.fixes = null; P.p.forEach((p, i) => P.o[i].copy(p).addScaledVector(w, -Pantin.PAS)); return S; };
+    this.chaque(d => { if (!P.fixes || !H.lutte || d <= 0 || S.mou !== P) return; for (const i of [5, 8, 11, 14, 10, 13]) if (this.h1() < d * 5) { P.o[i].x -= (this.h1() - .5) * .030 * H.lutte; P.o[i].y -= (this.h1() - .35) * .030 * H.lutte; P.o[i].z -= (this.h1() - .5) * .030 * H.lutte; } }); return H;
   }
 });
