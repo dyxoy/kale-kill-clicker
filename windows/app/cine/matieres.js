@@ -49,7 +49,7 @@ if (poil && couche > .01) {
   float an = atan(vRepos.x, vRepos.z) * 260. + bruit3(vRepos * 90.) * 3.5, ha = vRepos.y * 95. + hache2(vec2(floor(an), 3.)) * 7.;
   float brin = hache2(vec2(floor(an), floor(ha))), bord = abs(fract(an) - .5) * 2., bout = abs(fract(ha) - .5) * 2.;
   brin = brin * .75 + .25 * bruit3(vRepos * 300.); float plein = brin * (1. - .45 * bord * bord) * (1. - .3 * bout * bout), fl = max(fwidth(an) * .35, .06);
-  diffuseColor.a = smoothstep(couche * .82 - fl, couche * .82 + fl, plein); if (diffuseColor.a < .03) discard; teint *= .5 + brin; }
+  diffuseColor.a = mix(smoothstep(couche * .82 - fl, couche * .82 + fl, plein), step(couche, .46), smoothstep(6.5, 12., fwidth(an))); if (diffuseColor.a < .03) discard; teint *= .5 + brin; }
 if (tissu || laine) { teint *= uTeinte * (.93 + .11 * gros + .10 * (fin - .5) * pres); relief = bruit3(vRepos * vec3(46., 15., 46.)) * .0030 + (laine ? fin * .0016 : fin * .0007) * pres; }
 if (cuir) { teint *= .72 + .42 * gros + .2 * (fin - .5); relief = gros * .0012 + fin * .0005 * pres; }
 if (bois) { float f = bruit3(vRepos * vec3(260., 260., 18.)); teint *= .7 + .55 * f; relief = f * .0006 * pres; }
@@ -64,7 +64,7 @@ if (tissu || laine) diffuseColor.rgb *= vColor.rgb;
       .replace('#include <normal_fragment_maps>', `vec3 nMonde = inverseTransformDirection(normal, viewMatrix); if (relief > 0.) normal = bosse(-vViewPosition, normal, relief);
 if (uNeige > 0. && !oeil) { float ne = smoothstep(.95 - uNeige * .55, 1.25 - uNeige * .55, nMonde.y + (gros - .5) * .5 + (fin - .5) * .35) * (peau ? .25 : 1.); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .86, .95), ne); roughnessFactor = mix(roughnessFactor, .9, ne); metalnessFactor *= 1. - ne; }`)
       .replace('#include <aomap_fragment>', `
-{ vec3 V = normalize(vViewPosition), R = inverseTransformDirection(reflect(-V, normal), viewMatrix); float rase = 1. - saturate(dot(normal, V)), F = pow(rase, 5.);
+{ vec3 V = normalize(vViewPosition), R = inverseTransformDirection(reflect(-V, normal), viewMatrix); float rase = 1. - saturate(dot(normal, V)), F = pow(rase, 5.); if (poil) { F *= .12; reflectedLight.directSpecular *= .22; }
   reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= .45 + .55 * ao;
   vec3 ciel = mix(uSol, uCiel, smoothstep(-.35, .55, R.y));
   if (metal) reflectedLight.indirectSpecular += ciel * mix(diffuseColor.rgb, vec3(1.), F) * 2.6 * ao;
