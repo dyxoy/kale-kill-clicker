@@ -1,4 +1,4 @@
-"""La musique du film : un seul thème, celui d'Arham, décliné en neuf pièces.
+"""La musique du film : un seul thème, celui d'Arham, décliné en neuf pièces ; et une sonnerie de clairon.
 Partitions écrites ici, jouées par fluidsynth (banque MuseScore_General, licence MIT) et par de vrais tablas (Sonic Pi, CC0) et tambours (VCSL, CC0),
 puis spatialisées et mélangées.     SOURCES=… BANQUE=….sf2 python musique.py <dossier> [pièce …]"""
 import sys, os, re, subprocess, tempfile
@@ -208,7 +208,16 @@ def nuit():
     p.joue(15, './8 D5/1? A5? ./6 | ./6 B5/1? D6? | ./8 | ./4 A5/1? F#5? D5/2? | ./8 | ./6 E5/1? A5? | D6/4?', db=-32, eau=.6, pan=-.35); p.joue('51:49', 'D2/4 D2 G1 D2 B1 G1 A1 D2 D2 D2 G1 D2 B1 G1 A1 D2', db=-31, exp=[(0, 20), (32, 60), (64, 20)]); return p
 
 
-PIECES = dict(attente=attente, charge=charge, minute=minute, theme=theme, adieu=adieu, aube=aube, fete=fete, route=route, nuit=nuit)
+def clairon():
+    """Un clairon seul, de l'autre côté d'un ravin : rien que les sons naturels de l'instrument (si bémol, fa, si bémol, ré, fa), puis les cordes viennent dessous. Sonnerie écrite pour ce film."""
+    p = Piece('clairon', 52, 40, 4.5, 2.); C = "./.5 Bb3/.6 F4/3.4 | Bb3/.6 F4/3.4 | Bb3/.5 F4/.5 Bb4/2 F4/1 | F4/.5 Bb4/.5 D5/3 | D5/.75 Bb4/.25 F4/1 Bb4/2 | F4/.5 Bb4/.5 D5/1 ~F5/3 | D5/1 Bb4/.5 F4/.5 Bb4/2 | Bb3/.75 F4/3.25 | Bb3/1 F4/6"
+    N = [(0, 78), (.6, 70), (1.4, 108), (4.4, 58), (4.6, 74), (5.6, 112), (8.4, 60), (9, 86), (11, 104), (13, 92), (15, 116), (17, 96), (19, 88), (21, 100), (23, 124), (25.4, 96), (27, 84), (29, 96), (30, 74), (32, 92), (33.6, 60), (34, 70), (35.4, 90), (41, 8)]
+    p.joue('17:56', C, db=-19, solo=True, v=84, pan=-.10, eau=.62, coupe=3600, bas=170, exp=N, humain=.014, tenue=.94); p.joue('17:57', C, db=-29, solo=True, v=70, pan=-.02, eau=.5, coupe=1700, exp=N, tenue=.94, tr=0)
+    for d, q, c, e in ((1.15, -31, 1900, .9), (2.35, -37, 1200, 1.)): p.joue('17:56', C, t=d, db=q, solo=True, v=80, pan=.55 if d < 2 else -.6, eau=e, coupe=c, bas=220, exp=N, tenue=.90)                # le ravin répond, deux fois
+    H = ['Bb2 F3 D4', 'G2 D3 Bb3', 'Eb3 Bb3 G4', 'Bb2 F3 D4', 'F2 C4 A4', 'G2 D4 Bb4', 'Bb2 F3 D4']; p.joue('31:49', accords(H), t=12.5, db=-29, eau=.6, pan=.1, exp=[(0, 0), (4, 46), (10, 100), (12, 112), (18, 78), (24, 60), (28, 6)]); p.joue('51:49', 'Bb1+Bb2/4 G1+G2/4 Eb2/4 Bb1/4 F1+F2/4 G1/4 Bb1/4', t=12.5, db=-29, exp=[(0, 0), (6, 60), (11, 108), (18, 70), (28, 4)], eau=.35); return p
+
+
+PIECES = dict(attente=attente, charge=charge, minute=minute, theme=theme, adieu=adieu, aube=aube, fete=fete, route=route, nuit=nuit, clairon=clairon)
 if __name__ == '__main__':
     import soundfile as sf
     S = sys.argv[1]; os.makedirs(S, exist_ok=True)
