@@ -119,6 +119,36 @@ def sous(dedans, dessus, marge=.007, jusque=None, plus=.045, sur_=.28):
         if s > -m: v[i] = p - n * m
     return dedans
 
+def couvrir(v, f, W, marge, *dessous):
+    """Pose une étoffe par-dessus d'autres pour de bon : elle s'écarte de ce qu'elle recouvre, et ce qu'elle recouvre se rentre et prend ses poids, pour bouger avec elle."""
+    a = arbre(*dessous); A = [set() for _ in v]
+    for q in f:
+        for i, k in enumerate(q): A[k] |= {q[i - 1], q[(i + 1) % len(q)]}
+    A = [list(x) for x in A]; v = np.array(v, float)
+    for tour in range(8):
+        d = np.zeros(len(v)); N = np.zeros_like(v)
+        for i in range(len(v)): p, n, _, _ = a.find_nearest(Vector(v[i])); n = np.array(n); N[i] = n; d[i] = max(0, marge - (v[i] - np.array(p)) @ n)
+        if d.max() < 1e-4: break
+        for _ in range(2): d = np.maximum(d, .5 * np.array([d[x].mean() for x in A]))      # le pli suit, sans marche
+        v += N * d[:, None]
+    dehors = Piece('x', v, f, W, 1, 0); b = arbre(dehors); bo = v[np.unique(np.concatenate(ct.bords(f)))]; bord = cKDTree(bo)
+    for x in dessous:
+        if x.nom == 'x': continue
+        cache = np.zeros(len(x.v), bool)
+        for i in range(len(x.v)):
+            p, n, _, d = b.find_nearest(Vector(x.v[i]))
+            if p is None or d > .09: continue
+            p, n = np.array(p), np.array(n); e = x.v[i] - p; s = e @ n
+            if abs(s) < .8 * d: continue                     # au-delà de l'ourlet : visible, on n'y touche pas
+            l = bord.query(p)[0]; t = min(1, l / .035); m = marge * (.35 + .65 * t); cache[i] = l > .055
+            if s > -m: x.v[i] = p - n * m
+            x.W[i] = x.W[i] * (1 - t) + poids_proches(p[None], dehors)[0] * t
+        f_ = [q for q in x.f if not all(cache[i] for i in q)]; u = np.unique(np.concatenate(f_)); ou = np.zeros(len(x.v), int); ou[u] = np.arange(len(u)); n = len(x.v)      # ce que personne ne verra jamais n'existe plus : rien ne peut percer
+        for k, a_ in list(vars(x).items()):
+            if isinstance(a_, np.ndarray) and len(a_) == n: setattr(x, k, a_[u])
+        x.f = [[int(ou[i]) for i in q] for q in f_]
+    return v
+
 def bottes(c, couleur, haut_=.30, epais=.009, tris=1300, semelle='#1a100a'):
     v, e = c.v, c.e; u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < haut_ * e) & (np.abs(v[:, 0]) < .42 * e)); w = v[u].copy()
     for _ in range(3):                                   # efface les orteils

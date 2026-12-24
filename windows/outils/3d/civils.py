@@ -94,13 +94,13 @@ else:
     p += membres(c, Q['peau'], mains=True, pieds=Q['pieds'] is None, tm=900 if not petit else 700, tp=700)
     if Q['pieds']: p.append(bottes(c, Q['pieds'], haut_=.20 if off else .13, epais=.010, tris=800))
 if 'chale' in Q:                                         # une couverture sur les épaules
-    pli = lambda t, k: (.012 + .014 * np.sin(k * 8 + 2 * np.sin(t)) + .006 * np.sin(5 * t + k * 7)) * e; y = c.p('cou') + np.array([0, -.105, .0]) * e; r, f = anneau(arbre(v0, Piece('x', c.v, c.faces, c.W, 1, 0)), y, np.array([0, 1., .22]), np.array([0, 0, 1.]), .24 * e, .010 * e, n=64, rang=10, ecart=.016 * e, decale=pli, portee=.42); k = np.tile(np.linspace(0, 1, 10), 64); bd = k < .14; m = len(r); n_ = ct.normales(r, f)
-    p.append(Piece('chale', np.concatenate([r, r - n_ * .006]), f + [[i + m for i in q[::-1]] for q in f], np.tile(poids_proches(r, v0), (2, 1)), np.tile(np.where(bd[:, None], hx('#a8522c'), hx(Q['chale'])), (2, 1)), LAINE))
+    pli = lambda t, k: (.018 + .012 * np.sin(k * 8 + 2 * np.sin(t)) + .005 * np.sin(5 * t + k * 7)) * e; dessous = [x for x in p if x.nom in ('haut', 'gilet', 'col')]; nu = Piece('x', c.v, c.faces, c.W, 1, 0); y = c.p('cou') + np.array([0, -.105, .0]) * e; r, f = anneau(arbre(*dessous, nu), y, np.array([0, 1., .22]), np.array([0, 0, 1.]), .24 * e, .010 * e, n=64, rang=10, ecart=.016 * e, decale=pli, portee=.42); k = np.tile(np.linspace(0, 1, 10), 64); bd = k < .14; m = len(r); W_ = poids_proches(r, v0); r = couvrir(r, f, W_, .013 * e, *dessous, nu); n_ = ct.normales(r, f)
+    p.append(Piece('chale', np.concatenate([r, r - n_ * .006]), f + [[i + m for i in q[::-1]] for q in f], np.tile(W_, (2, 1)), np.tile(np.where(bd[:, None], hx('#a8522c'), hx(Q['chale'])), (2, 1)), LAINE))
 with a_la_tete():
     T, F = tete(c, Q['peau'], S, tris=4200, col=.030 * e / et); p.append(T); p += yeux(c, K=12)
     if S['barbe'] or S['moustache']: p += poils(T, F, c, S, Q['poil'], couches=5)
     if Q.get('crocs'): p += crocs(c, F, Q['poil'], L=.85, relever=.8)
-    K = Q['coiffe']; ligne, ht, rx, rz, cz = crane()
+    K = Q['coiffe']; ligne, ht, rx, rz, cz = crane(); H_ = ht - ligne; print('crâne', round(H_, 4))
     if K[0] == 'cheveux': p.append(cheveux(c, F, K[1], epais=.011 if not petit else .013, tris=1100))
     if K[0] == 'turban': p += turban(c, K[1], tours=K[2], ample=1.05, pan=True, crete=bool(Q.get('crete')), hauteur=1.0)
     if K[0] == 'dupatta': p.append(cheveux(c, F, Q['poil'], epais=.008, tris=700))
@@ -114,8 +114,8 @@ with a_la_tete():
             for k in range(4): a_ = i * 5 + k; ff.append([a_, a_ + 1, a_ + 6, a_ + 5])
         m = len(vv); vv = np.array(vv); p.append(Piece('eventail', np.concatenate([vv, vv - [0, 0, .003]]), ff + [[i + m for i in q[::-1]] for q in ff], 'tete', np.tile(np.array(cc), (2, 1)), TISSU))
     R = lambda pr, **k: tour([(r, y) for r, y in pr], 30, **k).mesure(rx * 1.05, 1, rz * 1.05).va(0, ligne, cz)
-    if K[0] == 'bonnet': p += [R([(1.05, .012), (1.07, .030), (1.12, .036), (1.27, .056), (1.25, .068), (.95, .076), (0, .078)], couleur=K[1], genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bonnet', I['tete']), R([(1.06, .004), (1.085, .008), (1.085, .032), (1.06, .036)], couleur='#1c2a48', genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bandeau', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
-    if K[0] == 'pakol': p += [R([(1.10, .012), (1.22, .004), (1.30, .016), (1.24, .034), (1.10, .040), (1.02, .038), (1.0, .062), (.70, .072), (0, .074)], couleur=K[1], genre=LAINE).salit(.35, 40).tremble(.002, 30).piece('pakol', I['tete']), cheveux(c, F, Q['poil'], epais=.004, tris=300)]
+    if K[0] == 'bonnet': p += [R([(1.05, .012), (1.07, .030), (1.12, .036), (1.27, .056), (1.25, .070), (1.0, max(.078, H_ - .002)), (.55, H_ + .008), (0, H_ + .011)], couleur=K[1], genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bonnet', I['tete']), R([(1.06, .004), (1.085, .008), (1.085, .032), (1.06, .036)], couleur='#1c2a48', genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bandeau', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
+    if K[0] == 'pakol': p += [R([(1.10, .012), (1.22, .004), (1.30, .016), (1.24, .034), (1.10, .040), (1.04, .044), (1.05, H_ - .010), (.95, H_ + .004), (.55, H_ + .011), (0, H_ + .012)], couleur=K[1], genre=LAINE).salit(.35, 40).tremble(.002, 30).piece('pakol', I['tete']), cheveux(c, F, Q['poil'], epais=.004, tris=300)]
     if K[0] == 'karakul': p += [R([(1.02, -.004), (1.05, .030), (1.03, .070), (.96, .098), (.80, .104), (.55, .092), (0, .084)], couleur=K[1], genre=LAINE).salit(.6, 130).tremble(.0035, 90).tourne('x', -5, (0, ligne, cz)).piece('karakul', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
     if K[0] == 'casquette':
         if len(K) > 2: ligne += K[2] * et

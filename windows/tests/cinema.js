@@ -13,7 +13,7 @@ const PHOTOS = { 1: 36.1, 18: 58.74, 30: 36.4 }, A = +process.argv[3] || 1;
   const n = await page.evaluate(() => (Cinema.peut ? NB_FILMS : 0)); assert(n > 0, 'cet ordinateur ne sait pas projeter');
   for (let ch = A; ch <= n; ch++) {
     await page.evaluate(r => Object.defineProperty(window, 'devicePixelRatio', { value: r, configurable: true }), PHOTOS[ch] ? 1 : .35);   // les machines d'essai n'ont pas de carte graphique
-    const t0 = Date.now(); await page.click(ch === A ? '#projeter' : '#enchainer'); await page.waitForFunction(() => Cinema.film, null, { timeout: 90000 }); const pret = Date.now() - t0;
+    const t0 = Date.now(); await page.click(ch === A ? '#projeter' : '#enchainer'); await page.waitForFunction(() => !!Cinema.film, null, { timeout: 90000 }); const pret = Date.now() - t0;
     const jusque = t => page.evaluate(t => {                                    // cadence irrégulière, comme sur une machine occupée ; un geste sur deux est fait à temps
       const f = Cinema.film; let x = 11 + Cinema.i, k = 0, g = 0; const h = () => (x = (x * 16807) % 2147483647) / 2147483647, faux = [];
       while (!f.finie && f.t < t && k++ < 40000) { if (f.attente && !f.attente.manque && f.attente.t > f.attente.delai * .5) { if (g++ % 2) f.attente.manque = true; else f.toucher(); } f.avancer(1 / 120 + h() * .025, false); if (!isFinite(f.camera.position.x + f.camera.quaternion.w + f.camera.fov)) faux.push('caméra perdue à ' + f.t.toFixed(1) + ' s'); }
