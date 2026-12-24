@@ -23,7 +23,7 @@ function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oe
     Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, ...(foule ? { uPas: foule } : {}) });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent;${foule ? ' attribute vec3 suite, suiteN; uniform float uPas;' : ''}`)
+attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos; varying vec2 vTete; uniform float uTemps; uniform vec3 uVent;${foule ? ' attribute vec3 suite, suiteN;' + (foule.propre ? ' attribute float aPas;\n#define uPas aPas\n' : ' uniform float uPas;') : ''}`)
       .replace('#include <beginnormal_vertex>', foule ? 'vec3 objectNormal = mix(normal, suiteN, uPas);' : '#include <beginnormal_vertex>')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
 ${foule ? 'transformed = mix(position, suite, uPas);' : ''}
@@ -73,6 +73,6 @@ if (uNeige > 0. && !oeil) { float ne = smoothstep(.95 - uNeige * .55, 1.25 - uNe
   if (peau) reflectedLight.directDiffuse += reflectedLight.directDiffuse * vec3(.16, .015, -.02); }`);
     if (visage) s.fragmentShader = '#define VISAGE\n' + s.fragmentShader; if (coupe) s.fragmentShader = '#define COUPE\n' + s.fragmentShader;
   };
-  m.customProgramCacheKey = () => 'perso' + (visage ? 1 : 0) + (coupe ? 'c' : '') + (foule ? 'f' : '');
+  m.customProgramCacheKey = () => 'perso' + (visage ? 1 : 0) + (coupe ? 'c' : '') + (foule ? foule.propre ? 'fp' : 'f' : '');
   return m;
 }

@@ -20,6 +20,11 @@ Q = {
   'arham-kaki': dict(st=1.93, m=CORPS_ARHAM, d=ARHAM, peau=PEAU_ARHAM, poil='#1c110b', style=dict(STYLE_ARHAM, long=.006, menton=.9), tenue='officier', habit='#8f8158', coiffe=('turban', '#8a7a4e', 7), crocs=True, brelage=True, pieds='#2c1c12', crete=True),
   'lutteur': dict(st=1.93, m=dict(CORPS_ARHAM, age=.5, muscle=1., poids=.52), d=ARHAM, peau=PEAU_ARHAM, poil='#1c110b', style=dict(STYLE_ARHAM, long=.002, menton=.4, barbe=.55, mlong=.006, fronce=.5), tenue='torse', habit='#b3392c', coiffe=('cheveux', '#17100b')),
   'shera': dict(st=1.90, m=homme(age=.62, muscle=.85, poids=.98, taille=.6), d={'nose/nose-width2-incr': .5, 'chin/chin-width-incr': .5}, peau='#8e5936', poil='#17100b', style=dict(barbe=.35, moustache=1, long=.002, menton=.2, mlong=.010, fronce=1., sourcils=1.2, fond=.6), tenue='torse', habit='#2f5d8a', coiffe=('cheveux', '#17100b'), crocs=True),
+  'marin': dict(st=1.71, m=homme(age=.40, muscle=.52, poids=.42), d={NEZ: .15}, peau='#8a5535', poil='#17100b', style=dict(barbe=0, moustache=.35, mlong=.003, fronce=.1, sourcils=.8), tenue='marin', habit='#e9ecee', col='#29487a', coiffe=('bonnet', '#f3f3ee'), pieds='#17181c'),
+  'doyenne': dict(st=1.51, m=homme(genre=0, age=.99, muscle=.34, poids=.54), d={NEZ: .35, 'nose/nose-scale-vert-incr': .25}, peau='#9a6841', poil='#dcd6ca', style=dict(barbe=0, moustache=0, fronce=.35, sourcils=.7, khol=.15, levres='#8c5548', age=1.), habit='#cfd4d8', bas=.03, coiffe=('dupatta', '#efeadd', '#c9bfa6'), pieds='#4a2f1c'),
+  'harnam-civil': dict(st=1.83, m=dict(genre=1, age=.60, muscle=.70, poids=.54, taille=.5, proportions=.75, race=(.05, .20, .75)), d={NEZ: .5, 'nose/nose-scale-vert-incr': .2, 'chin/chin-prominent-incr': .2}, peau='#a26e46', poil='#33261c', style=dict(barbe=1, moustache=1, long=.013, menton=1.7, mlong=.007, fronce=.25, sourcils=1.2, age=.35), habit='#dcd2b6', gilet='#3c4a5e', coiffe=('dastar', '#8d3b1f'), crocs=True, pieds='#4a2f1c'),
+  'ranger': dict(st=1.90, m=homme(age=.48, muscle=.72, poids=.46, taille=.6), d={NEZ: .35, 'chin/chin-prominent-incr': .2}, peau='#98633d', poil='#120c08', style=dict(barbe=0, moustache=1, mlong=.007, fronce=.6, sourcils=1.1), tenue='officier', habit='#1d1f24', coiffe=('eventail', '#1b1c20', '#d8b04a'), crocs=True, pieds='#0f0f12'),
+  'garde-inde': dict(st=1.90, m=homme(age=.50, muscle=.72, poids=.46, taille=.6), d={NEZ: .2, 'chin/chin-width-incr': .25}, peau='#8f5c39', poil='#120c08', style=dict(barbe=0, moustache=1, mlong=.006, fronce=.6, sourcils=1.), tenue='officier', habit='#9a8250', coiffe=('eventail', '#a6402a', '#e2c070'), crocs=True, pieds='#0f0f12'),
 }[qui]
 c = Corps(base, Q['st'], Q['d'], **Q['m']); e = c.e; S = dict(Q['style'], poil=Q['poil']); femme = Q['m']['genre'] == 0; petit = Q['st'] < 1.5; T0 = c.v[np.unique(base.faces['body'][:, :4])]
 et = (T0[:, 1].max() - c.p('tete')[1]) / .1717 if petit else e; print(qui, 'tête', round((T0[:, 1].max() - c.p('tete')[1]) / e, 4), 'e', round(e, 3), 'et', round(et, 3))
@@ -63,12 +68,12 @@ if tenue == 'torse':                                     # à l'akhara : le corp
     u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < hanche + .085 * e) & (v[:, 1] > hanche - .13 * e) & (np.abs(v[:, 0]) < .30 * e)); w = v[u]; w = w + ct.normales(w, f) * .010 * e; sh = Piece('langot', w, f, c.W[u], hx(Q['habit']) * (.85 + .3 * bruit(w, 30)[:, None]), TISSU); p.append(sh)
     r, f = anneau(arbre(B0), np.array([0, hanche + .085 * e, c.p('bassin')[2]]), np.array([0, 1., .10]), np.array([0, 0, 1.]), .040 * e, .012 * e, n=44, rang=4); p.append(Piece('ceinture', r, f, poids_proches(r, B0), hx(Q['habit']) * .8, TISSU)); p += membres(c, Q['peau'], mains=True, pieds=True, tm=900, tp=800); v0 = B0
 else:
-    off = tenue == 'officier'; sher = tenue == 'sherwani'; col = hx(Q['habit'])
-    bas = c.p('cuisseG')[1] - .09 if off else genou - (.0 if sher else Q.get('bas', -.02))
-    v0 = haut(c, corps, col, jeu=(.017, .013) if off else (.014, .016), bas=bas, evase=(.12, .16) if off else (.16, .24) if sher else (.40, .60) if femme else (.30, .52), images=28 if off else 34, cintre=(taille, .010) if off or sher or femme else None, tris=4600 if not off else 3600, flexion=.9 if off or sher else .25, col=.030, fentes=not off and not sher, plis=.6 if off or sher else 1.)
+    off = tenue == 'officier'; sher = tenue == 'sherwani'; mar = tenue == 'marin'; col = hx(Q['habit'])
+    bas = c.p('cuisseG')[1] - (.09 if off else .015) if off or mar else genou - (.0 if sher else Q.get('bas', -.02))
+    v0 = haut(c, corps, col, jeu=(.017, .013) if off else (.014, .016), bas=bas, evase=(.12, .16) if off else (.05, .07) if mar else (.16, .24) if sher else (.40, .60) if femme else (.30, .52), images=28 if off else 34, cintre=(taille, .010) if off or sher or femme else None, tris=4600 if not off else 3600, flexion=.9 if off or sher else .25, col=.030, fentes=not off and not sher and not mar, plis=.6 if off or sher else 1.)
     if off: v0.s *= .3
-    b = pantalon(c, corps, hx(Q['bas_c']) if 'bas_c' in Q else col * .92, ample=.050 if not sher else .022, tris=1900, serre=.007); sous(b, v0, .009, v0.v[:, 1].min() + .02); p = [v0, b]
-    if not femme: p.append(col_droit(c, v0, col * 1.06, haut_=.045 if sher else .034))
+    b = pantalon(c, corps, hx(Q['bas_c']) if 'bas_c' in Q else col * .92, ample=.050 if not sher and not mar else .030 if mar else .022, tris=1900, serre=.007); sous(b, v0, .009, v0.v[:, 1].min() + .02); p = [v0, b]
+    if not femme: p.append(col_droit(c, v0, hx(Q['col']) if mar else col * 1.06, haut_=.045 if sher else .034))
     if 'gilet' in Q: p.append(gilet(v0, Q['gilet'], taille - .11 * e))
     if sher:                                             # les boutons du sherwani
         a = arbre(v0)
@@ -96,7 +101,17 @@ with a_la_tete():
     if K[0] == 'cheveux': p.append(cheveux(c, F, K[1], epais=.011 if not petit else .013, tris=1100))
     if K[0] == 'turban': p += turban(c, K[1], tours=K[2], ample=1.05, pan=True, crete=bool(Q.get('crete')), hauteur=1.0)
     if K[0] == 'dupatta': p.append(cheveux(c, F, Q['poil'], epais=.008, tris=700))
+    if K[0] == 'dastar': p += turban(c, K[1], tours=6, ample=1.0, pan=False, sikh=True, hauteur=1.05, fin=True)
+    if K[0] == 'eventail':                               # la relève de Wagah : un turban et sa crête plissée
+        p += turban(c, K[1], tours=5, ample=.95, pan=True, crete=False, hauteur=1.0); vv, ff, cc = [], [], []; n = 30; ra = (.02, .10, .20, .262, .285)
+        for i in range(n + 1):
+            t = (i / n - .5) * 2.7
+            for k, q in enumerate(ra): vv.append([np.sin(t) * q * et, ht + (np.cos(t) * q - .045) * et, cz + rz * .55 + (.013 if i % 2 else -.013) * q / .27 * et]); cc.append(hx(K[2]) if k >= 3 else hx(K[1]) * 1.15)
+        for i in range(n):
+            for k in range(4): a_ = i * 5 + k; ff.append([a_, a_ + 1, a_ + 6, a_ + 5])
+        m = len(vv); vv = np.array(vv); p.append(Piece('eventail', np.concatenate([vv, vv - [0, 0, .003]]), ff + [[i + m for i in q[::-1]] for q in ff], 'tete', np.tile(np.array(cc), (2, 1)), TISSU))
     R = lambda pr, **k: tour([(r, y) for r, y in pr], 30, **k).mesure(rx * 1.05, 1, rz * 1.05).va(0, ligne, cz)
+    if K[0] == 'bonnet': p += [R([(1.05, .012), (1.07, .030), (1.12, .036), (1.27, .056), (1.25, .068), (.95, .076), (0, .078)], couleur=K[1], genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bonnet', I['tete']), R([(1.06, .004), (1.085, .008), (1.085, .032), (1.06, .036)], couleur='#1c2a48', genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bandeau', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
     if K[0] == 'pakol': p += [R([(1.10, .012), (1.22, .004), (1.30, .016), (1.24, .034), (1.10, .040), (1.02, .038), (1.0, .062), (.70, .072), (0, .074)], couleur=K[1], genre=LAINE).salit(.35, 40).tremble(.002, 30).piece('pakol', I['tete']), cheveux(c, F, Q['poil'], epais=.004, tris=300)]
     if K[0] == 'karakul': p += [R([(1.02, -.004), (1.05, .030), (1.03, .070), (.96, .098), (.80, .104), (.55, .092), (0, .084)], couleur=K[1], genre=LAINE).salit(.6, 130).tremble(.0035, 90).tourne('x', -5, (0, ligne, cz)).piece('karakul', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
     if K[0] == 'casquette':
