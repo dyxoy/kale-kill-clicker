@@ -21,13 +21,13 @@ const fs = require('fs'), assert = require('assert'), { lancer, photo, dossier }
   await page.click('#debuter'); await page.waitForTimeout(300);
   for (let i = 0; i < 40; i++) await page.click('#drapeau', { delay: 5 });
   await page.click('.atelier .payer'); await page.waitForTimeout(1500);
-  const debut = await page.evaluate(() => ({ clics: jeu.e.clics, dhabas: jeu.e.nb[0], debit: jeu.base, succes: jeu.nbSucces }));
+  const debut = await page.evaluate(() => ({ clics: jeu.e.clics, dhabas: jeu.e.nb[0], debit: jeu.base.nombre, succes: jeu.nbSucces }));
   dit('après 40 levers', JSON.stringify(debut));
   assert(debut.clics === 40 && debut.dhabas >= 1 && debut.debit > 0 && debut.succes > 0, 'le jeu ne réagit pas');
   await photo(page, '2-premier-dhaba');
 
   // une partie avancée, chargée comme le ferait le bouton « Charger ce code »
-  await page.evaluate(() => { const e = nouvelEtat(); for (let i = 0; i < 18; i++) { e.nb[i] = e.record[i] = 60 - i * 3; } e.r = e.total = 1e13; for (let k = 0; k < 420; k++) e.objets[ORDRE_PRIX[k]] = 1; muet = true; remplacerPartie(e); jeu.verifierSucces(); muet = false; });
+  await page.evaluate(() => { const e = nouvelEtat(); for (let i = 0; i < 18; i++) { e.nb[i] = e.record[i] = 60 - i * 3; } e.r = e.total = Grand.de(1e13); for (let k = 0; k < 420; k++) e.objets[ORDRE_PRIX[k]] = 1; muet = true; remplacerPartie(e); jeu.verifierSucces(); muet = false; });
   for (const v of ['watan', 'bazar', 'musee', 'succes', 'recit', 'releve', 'plus']) {
     await page.evaluate(x => aller(x), v); await page.waitForTimeout(500);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), v + ' déborde');

@@ -35,9 +35,12 @@ class Mix {
   async charger(lots = ['commun'], disques = []) {
     await Promise.all([...lots.map(l => Cine.script(`sons/${l}.js`)), ...disques.map(d => Cine.script(`sons/musique-${d}.js`))]); const T = [];
     for (const n in Cine.banque) { const b = Cine.banque[n]; if (!b.prets.length) b.v.forEach((x, i) => T.push(async () => { const t = await Mix.decoder(this.ctx, x), d = t.getChannelData(0); let k = 0; while (k < d.length && Math.abs(d[k]) < .004) k++; b.prets[i] = { t, d: Math.max(0, k / t.sampleRate - .0006) }; b.v[i] = null; })); }
-    for (const n of disques) { const D = Cine.disques[n]; if (!D.pret) T.push(async () => { D.pret = await Mix.decoder(this.ctx, D.b64); D.b64 = null; }); }
+    Mix.ranger(disques); for (const n of disques) { const D = Cine.disques[n]; if (!D.pret) T.push(async () => { D.pret = await Mix.decoder(this.ctx, D.b64); }); }
     let i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (i < T.length) await T[i++](); })); return this;
   }
+
+  /** Un disque décodé pèse 25 Mo : on ne garde que ceux du film. */
+  static ranger(sauf = []) { for (const n in Cine.disques) if (!sauf.includes(n)) Cine.disques[n].pret = null; }
 
   /* ── le lever de rideau ── */
   /** Pendant le montage, les sons demandés font la queue : ils partent avec la première image, et tous les disques sont prêts. */

@@ -19,11 +19,12 @@ const PHOTOS = { 1: 36.1, 18: 58.74, 30: 36.4 }, A = +process.argv[3] || 1;
       while (!f.finie && f.t < t && k++ < 40000) { if (f.attente && !f.attente.manque && f.attente.t > f.attente.delai * .5) { if (g++ % 2) f.attente.manque = true; else f.toucher(); } f.avancer(1 / 120 + h() * .025, false); if (!isFinite(f.camera.position.x + f.camera.quaternion.w + f.camera.fov)) faux.push('caméra perdue à ' + f.t.toFixed(1) + ' s'); }
       return [...(f.casses || []), ...faux.slice(0, 1), ...[...Mix.absents].map(s => 'son absent : ' + s), ...(k >= 40000 ? ['le film ne finit pas'] : [])];
     }, t);
-    if (PHOTOS[ch]) { await jusque(PHOTOS[ch] - .03); await page.waitForTimeout(500); await photo(page, '7-film-' + ch); }
+    if (PHOTOS[ch]) { await jusque(PHOTOS[ch] - .02); await page.evaluate(() => { Cinema.pause(true); Cinema.film.avancer(1 / 60); }); await page.waitForTimeout(400); await photo(page, '7-film-' + ch); await page.evaluate(() => Cinema.pause(false)); }
     const mal = await jusque(1e9); await page.waitForFunction(() => !Cinema.ouvert, null, { timeout: 60000 });
-    const f = await page.evaluate(ch => ({ vu: !!jeu.e.marques['film' + ch], duree: FILMS[ch], tas: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6) }), ch); total += f.duree;
+    const f = await page.evaluate(ch => ({ vu: !!jeu.e.marques['film' + ch], duree: FILMS[ch] }), ch); total += f.duree;
+    const mo = await app.evaluate(({ app }) => Object.fromEntries(app.getAppMetrics().map(p => [p.type, Math.round(p.memory.workingSetSize / 1024)])));
     if (!f.vu) mal.push('film non compté'); if (mal.length) ennuis.push(`film ${ch} : ${mal.join(' ; ')}`);
-    console.log(`film ${String(ch).padStart(2)}  ${String(f.duree).padStart(4)} s  ouvert en ${(pret / 1000).toFixed(1)} s  mémoire ${f.tas} Mo  ${mal.join(' ; ') || 'bon'}`);
+    console.log(`film ${String(ch).padStart(2)}  ${String(f.duree).padStart(4)} s  ouvert en ${(pret / 1000).toFixed(1)} s  mémoire ${mo.Tab} Mo, carte graphique ${mo.GPU} Mo  ${mal.join(' ; ') || 'bon'}`);
   }
   await page.waitForTimeout(700); await photo(page, '8-apres-les-films');
   assert.deepStrictEqual(erreurs, []); assert.deepStrictEqual(ennuis, []);

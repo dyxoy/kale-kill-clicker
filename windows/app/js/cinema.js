@@ -97,6 +97,7 @@ const Cinema = {
 
   fermer(jusquAuBout = false) {
     if (!this.ouvert) return; const f = this.film || this.enCours, i = this.i; this.jeton = null; this.ouvert = false; this.film = this.enCours = null; removeEventListener('resize', this._redim); if (this.arret) { this.arret = false; f?.mix?.pause(false); } this.boite.className = ''; this.boite.close(); Son.coupe = false; try { f?.fermer(); } catch (e) { /* déjà fermé */ }
+    clearTimeout(this._menage); if (this.pret) this._menage = setTimeout(() => { if (!this.ouvert) Mix.ranger(); }, 40000);
     let gain = null; if (jusquAuBout && !this.vu(i)) { jeu.e.marques['film' + (i + 1)] = 1; jeu.e.marques.films = (jeu.e.marques.films || 0) + 1; }
     if (jusquAuBout && f.gestesN) { const j = f.justes || 0, k = 'justes' + (i + 1); if (j > (jeu.e.marques[k] || 0)) { gain = jeu.base.fois(120 * (j - (jeu.e.marques[k] || 0))).ou(25); jeu.e.marques[k] = j; jeu.gagner(gain); } }
     if (this.cerf !== undefined) { const t = this.cerf; this.cerf = undefined; setTimeout(() => lancerCerf(t), 1500); }
