@@ -60,11 +60,13 @@ class Mix {
   static absents = new Set();
 
   /** Un bruit continu : vent, train, foule… Rend une poignée : regler({vol, pan, haut, sourd}), arreter(durée). */
-  boucle(nom, { vol = 1, pan = 0, haut = 1, sourd = 0, echo = 0, quand = this.tr, fondu = 1.2 } = {}) {
-    const q = this._choix(nom), P = { regler() {}, arreter() {} }; if (!q || this.fini) return P; const c = this.ctx, t = this.heure(quand), s = c.createBufferSource(); s.buffer = q.p.t; s.loop = q.T > 0; if (q.T) { s.loopStart = .15; s.loopEnd = .15 + q.T; } s.playbackRate.value = haut; const { g, f, p } = this._chaine(0, pan, sourd, echo, this.fond, t); s.connect(g); s.start(t, .15); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * q.g, t + fondu); let libre = t + fondu;
+  boucle(nom, { vol = 1, pan = 0, haut = 1, sourd = 0, echo = 0, quand = this.tr, fondu = 1.2, vivant = false } = {}) {
+    const q = this._choix(nom), P = { regler() {}, arreter() {} }; if (!q || this.fini) return P; if (!vivant) (this.fonds ||= []).push(P); const c = this.ctx, t = this.heure(quand), s = c.createBufferSource(); s.buffer = q.p.t; s.loop = q.T > 0; if (q.T) { s.loopStart = .15; s.loopEnd = .15 + q.T; } s.playbackRate.value = haut; const { g, f, p } = this._chaine(0, pan, sourd, echo, this.fond, t); s.connect(g); s.start(t, .15); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * q.g, t + fondu); let libre = t + fondu;
     P.regler = (o = {}, quand = this.tr) => { const u = Math.max(this.heure(quand), libre); if (o.vol !== undefined) this._vers2(g.gain, o.vol * q.g, u, .16); if (o.pan !== undefined && p) this._vers2(p.pan, borne(o.pan, -1, 1), u, .12); if (o.haut !== undefined) this._vers2(s.playbackRate, o.haut, u, .12); if (o.sourd !== undefined) this._vers2(f.frequency, Mix.voile(o.sourd), u, .16); };
     P.arreter = (d = 1, quand = this.tr) => { const u = Math.max(this.heure(quand), libre); this._vers2(g.gain, 0, u, d); try { s.stop(u + d * 1.6); } catch (e) { /* déjà fini */ } }; return P;
   }
+  /** On change de lieu : les ambiances se taisent. Ce qui vit quelque part (un feu, un train que l'on suit) continue. */
+  arreterBoucles(d = .7, quand = this.tr) { for (const P of (this.fonds || []).splice(0)) P.arreter(d, quand); }
 
   /* ── la musique : un disque à la fois, en fondu enchaîné ── */
   musique(nom, { vol = .7, quand = this.tr, debut = 0, fondu = nom ? .08 : 2.5, quitte = 1.6 } = {}) {
@@ -86,10 +88,12 @@ class Mix {
 /** Même visage que Mix, mais n'écrit que des notes : la bande-son se fabrique ensuite d'un trait. */
 class Journal {
   constructor() { this.L = []; this.n = 0; this.tr = 0; this.v0 = undefined; }
-  son(nom, o = {}) { this.L.push(['son', nom, o]); }
-  musique(nom, o = {}) { this.L.push(['musique', nom, o]); }
+  _date(o) { return { ...o, quand: Math.max(o.quand ?? 0, this.tr) }; }
+  son(nom, o = {}) { this.L.push(['son', nom, this._date(o)]); }
+  musique(nom, o = {}) { this.L.push(['musique', nom, this._date(o)]); }
   lieu(nom) { this.L.push(['lieu', nom]); return this; }
-  boucle(nom, o = {}) { const i = this.n++; this.L.push(['boucle', nom, o, i]); return { regler: (r, quand = this.tr) => this.L.push(['regler', i, r, quand]), arreter: (d, quand = this.tr) => this.L.push(['arreter', i, d, quand]) }; }
+  boucle(nom, o = {}) { const i = this.n++; if (!o.vivant) (this.fonds ||= []).push(i); this.L.push(['boucle', nom, this._date(o), i]); return { regler: (r, quand = this.tr) => this.L.push(['regler', i, r, quand]), arreter: (d, quand = this.tr) => this.L.push(['arreter', i, d, quand]) }; }
+  arreterBoucles(d = .7, quand = this.tr) { for (const i of (this.fonds || []).splice(0)) this.L.push(['arreter', i, d, quand]); }
   allure(v, tr) { this.tr = tr; const k = v < .2 ? 2 : v < .75 ? 1 : 0; if (k !== this.v0) { this.v0 = k; this.L.push(['allure', v, tr]); } }
   fermer() {}
   /** Rejoue le journal dans un contexte hors ligne et rend le son mélangé. */
