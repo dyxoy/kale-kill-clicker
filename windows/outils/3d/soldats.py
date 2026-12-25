@@ -14,9 +14,8 @@ Q = {
 c = Corps(base, Q['st'], Q['d'], **Q['m']); e = c.e; S = Q['style']; S['poil'] = Q['poil']; H = qui == 'harnam'
 vider(); taille = c.p('ventre')[1] + .015; drap = hx('#7d7048') if not H else hx('#877a50'); TOILE = '#756b45'
 v = haut(c, None, drap, jeu=(.015, .012), bas=c.p('cuisseG')[1] - .09, evase=(.12, .16), images=28, cintre=(taille, .010), tris=8000 if not H else 12000, flexion=.7, raideur=18, matiere=SERGE, col=.030, fentes=False, plis=.6, ample=.030)
-v.s *= .30; b = pantalon(c, None, drap * .92, ample=.050, tris=5000 if not H else 7000, serre=.008, images=28, matiere=SERGE, plus=.055); sous(b, v, .008, v.v[:, 1].min() + .02); p = [v, b] + uniforme(c, v, drap, dict(brelage=True, ceinture='#6d6440', laiton='#8d7a45', baudrier=False), taille)
+v.s *= .30; b = pantalon(c, None, drap * .92, ample=.050, tris=5000 if not H else 7000, serre=.008, images=28, matiere=SERGE, plus=.055, bandes=(np.linalg.norm(c.p('tibiaG') - c.p('piedG')) * .58 / e + .012, .010)); sous(b, v, .008, v.v[:, 1].min() + .02); rentrer(b, v, .009 * e); p = [v, b] + uniforme(c, v, drap, dict(brelage=True, ceinture='#6d6440', laiton='#8d7a45', baudrier=False), taille, [travers(c, v, s, .044, '#7a7048', SANGLE, ep=.0038, taille=taille) for s in (1, -1)])
 col = c.p('cou'); a = arbre(v)
-for s in (1, -1): p.append(travers(c, v, s, .044, '#7a7048', SANGLE, ep=.0038))
 for x in (-.105, .105): p += poche(v, a, [x * e, taille + .092 * e, .1], u_([x * 2.2, 0, 1]), HAUT_Y, .100 * e, .118 * e, TOILE, SERGE, rabat=.42, ep=.024, bombe=.014, bout=(.0062 * e, '#8d7a45')); p.append(boucle(v, a, [x * .62 * e, taille + .175 * e, .3], u_([x, .1, 1]), HAUT_Y, .044 * e, .024 * e, '#8d7a45', sort=.006, ardillon=False))
 if not H:                                                # musette dans le dos : elle suit d'un bloc la toile qu'elle touche
     dos = lambda y: a.ray_cast(Vector((.03, y, -.7)), Vector((0, 0, 1)))[0][2]; y0 = c.p('poitrine')[1] - .02; z0 = min(dos(y0), dos(y0 + .10 * e), dos(y0 - .10 * e)) - .046 * e; W = poids_proches(np.array([[0, y0, z0 + .05 * e]]), v)[0]; pareil = lambda q: np.tile(W, (len(q), 1))
@@ -44,6 +43,7 @@ for s in 'GD':                                           # bandes molletières
     for k in range(7):
         r, f = anneau(ar, ge + d * L * (.42 + .075 * k), -d + np.array([0, 0, .16]), np.array([0, 0, 1.]), .046 * e, .0034, n=28, ecart=.001, rang=4, portee=.10); f = [[i + len(vv) for i in q] for q in f]; vv += list(r); ff += f
     vv = np.array(vv); vv = vv[:]; p.append(Piece('molletieres', vv, ff, poids_proches(vv, b), hx('#857a55') * (.8 + .35 * bruit(vv, 55)[:, None]), TISSU))
+enlever_dessous(b, *p[-2:], bord=.012)
 img = peindre_visage(c, F, Q['peau'], S, cote=512 if not H else 1024); img = planche(img, p, c); ombres(p)
 for x in p: x.ao = .15 + .85 * x.ao
 n = {}

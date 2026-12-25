@@ -77,6 +77,39 @@ def simplifier(p, cible, fines=False):
     return r
 
 # ── vêtements ──
+def coucher(c, patron, v, f, a, m, zone, fin, loin=.135, pres=.057, tire=.17, colle=None, nom='manche'):
+    """En tombant, l'étoffe d'une manche ou d'une jambe s'entasse contre le poignet ou la cheville, qui la retient. On allonge le patron, de l'articulation `a` à l'articulation `m`, jusqu'au bout voulu (`fin` : où il s'arrête, 0 en `m`) ; puis le drapé y revient peu à peu, de `loin` à `pres` de ce bout : ses plis se couchent, rien ne se chiffonne dessous. colle=(hauteur, épaisseur) : sur cette hauteur, l'étoffe est tenue contre la peau par des bandes. Change `v` sur place."""
+    e = c.e; L = np.linalg.norm(m - a); E = L + fin * e; d = (m - a) / L; x = np.cross(d, [0, 0, 1.]); x /= np.linalg.norm(x); y = np.cross(d, x); g = np.nonzero(zone)[0]; r = patron[g] - a; q = r @ d; k = q > E - max(.25, loin + .06) * e; g, r, q = g[k], r[k], q[k]; r = r - q[:, None] * d; h = np.arctan2(r @ y, r @ x); ro = np.linalg.norm(r, axis=1)
+    bord = min((np.array(b) for b in ct.bords(f)), key=lambda b: np.linalg.norm(patron[b].mean(0) - m)); o = patron[bord] - a; qb = o @ d; hb = np.arctan2(o @ y, o @ x); k = np.argsort(hb); hb, qb = hb[k], qb[k]; bout = np.interp(h, np.concatenate([hb - 2 * np.pi, hb, hb + 2 * np.pi]), np.tile(qb, 3)); q1 = q + (E - bout) * lisse(bout - tire * e, bout, q)
+    nu = arbre(Piece('nu', c.v, c.faces, c.W, 1, 0)); u = np.cos(h)[:, None] * x + np.sin(h)[:, None] * y; R = np.array([[(lambda z: np.nan if z is None else z)(nu.ray_cast(Vector(a + d * min(t, L)), Vector(u[i]), .14 * e)[3]) for t in (q[i], q1[i])] for i in range(len(g))]); dr = R[:, 1] - R[:, 0]; dr[~np.isfinite(dr)] = np.nanmedian(dr); ro = ro + dr
+    if colle: z = R[:, 1].copy(); z[~np.isfinite(z)] = np.nanmedian(z); k = lisse(E - (colle[0] + .12) * e, E - colle[0] * e, q1); ro = ro * (1 - k) + (z + colle[1] * e) * k
+    net = a + d * q1[:, None] + u * ro[:, None]; t = lisse(E - loin * e, E - pres * e, q1)[:, None]; print(nom, 'fin du patron', ((qb - E) * 1000).round().min(), ((qb - E) * 1000).round().max(), 'mm, écart au drapé', (np.linalg.norm(v[g] - net, axis=1) * (t[:, 0] > 0)).max().round(3)); v[g] = v[g] + (net - v[g]) * t
+
+def manches_sages(c, patron, v, W, f, fin):
+    v = v.copy(); bras = W[:, [I[x + s] for x in ('bras', 'avantbras', 'torsion', 'main') for s in 'GD']].sum(1) > .5
+    for s in 'GD': a, m = c.p('avantbras' + s), c.p('main' + s); coucher(c, patron, v, f, a, m, (np.sign(patron[:, 0]) == np.sign(m[0])) & bras, fin, nom='manche ' + s)
+    return v
+
+def jambes_sages(c, patron, v, W, f, bas, bandes=None):
+    v = v.copy()
+    for s in 'GD': a, m = c.p('tibia' + s), c.p('pied' + s); L = np.linalg.norm(m - a); fin = ((a[1] - bas) / ((a[1] - m[1]) / L) - L) / c.e; coucher(c, patron, v, f, a, m, (np.sign(patron[:, 0]) == np.sign(m[0])) & (W[:, [I[x + s] for x in ('cuisse', 'tibia', 'pied')]].sum(1) > .5), fin, *((.160, .078) if not bandes else (bandes[0] + .15, bandes[0] + .035)), colle=bandes, nom='jambe ' + s)
+    return v
+
+def enlever_dessous(dedans, *dessus, bord=.045, loin=.08, rentre=0):
+    """Ce qu'une étoffe recouvre n'a pas à exister : on l'enlève de `dedans`, sauf près des bords de ce qui couvre, où l'œil peut se glisser. Ce qui n'existe plus ne perce pas."""
+    a = arbre(*dessus); B = cKDTree(np.concatenate([x.v[np.unique(np.concatenate(ct.bords(x.f)))] for x in dessus])); cache = np.zeros(len(dedans.v), bool); n = len(dedans.v)
+    for i, q in enumerate(dedans.v):
+        p, m, _, d = a.find_nearest(Vector(q))
+        if p is None or d > loin: continue
+        p, m = np.array(p), np.array(m); s = (q - p) @ m
+        if s > .012 or (abs(s) < .7 * d and d > .003): continue      # il dépasse pour de bon, ou bien ce n'est pas dessous
+        cache[i] = B.query(p)[0] > bord
+        if rentre and s > -rentre: dedans.v[i] = p - m * rentre
+    F = [q for q in dedans.f if not all(cache[i] for i in q)]; u = np.unique(np.concatenate(F)); ou = np.zeros(n, int); ou[u] = np.arange(len(u)); print('caché :', dedans.nom, len(dedans.f), '→', len(F))
+    for k, x in list(vars(dedans).items()):
+        if isinstance(x, np.ndarray) and len(x) == n: setattr(dedans, k, x[u])
+    dedans.f = [[int(ou[i]) for i in q] for q in F]; return dedans
+
 def haut(c, corps, couleur, jeu=(.014, .016), bas=None, evase=(.30, .55), col=.035, poignet=-.015, fentes=True, images=40, cintre=None, matiere=TISSU, tris=9000, masse=.3, flexion=.12, dessous=0., plis=1.0, ample=.045, niveau=2, devant=None, dos=None, serre_col=.010, manches=None, ondes=11, raideur=14, echancre=0.):
     """Tunique, manteau, chemise : du col au bas `bas` (hauteur en mètres), manches longues. cintre=(hauteur, serrage).
        fentes : ouvertures sur les côtés sous la hanche ; devant, dos : hauteur sous laquelle l'étoffe est ouverte au milieu ; manches : part de l'avant-bras couverte."""
@@ -126,17 +159,19 @@ def haut(c, corps, couleur, jeu=(.014, .016), bas=None, evase=(.30, .55), col=.0
     fixe = ((w[:, 1] > cou[1] + serre_col * e) & (np.abs(w[:, 0]) < .12 * e)).astype(float); fixe[bout_] = .85
     if cintre: fixe[(np.abs(w[:, 1] - cintre[0]) < .022 * e) & (brasT < .2)] = .96
     kv, kf, kW, x = ct.subdiviser(w, F, Q, dict(fixe=fixe, souple=souple), niveau)
-    kv = ct.draper(kv, kf, kW, x, c.sans_mains(), c.pose, images, masse=masse, flexion=flexion, ample=ample, raideur=raideur)
+    patron = kv; kv = ct.draper(kv, kf, kW, x, c.sans_mains(), c.pose, images, masse=masse, flexion=flexion, ample=ample, raideur=raideur)
+    if manches is None: kv = manches_sages(c, patron, kv, kW, kf, poignet)
+    if dos is None: kv = ct.adoucir_maille(kv, kf, np.exp(-(kv[:, 0] / (.030 * e)) ** 2) * (kv[:, 2] < c.p('bassin')[2]) * lisse(c.p('ventre')[1] - .03 * e, c.p('ventre')[1] - .09 * e, kv[:, 1]), 40)      # entre les fesses, l'étoffe passe tout droit
     if bas is not None and bas < hanche - .03: b_ = np.array(sum([l for l in ct.bords(kf)], [])); d_, _ = cKDTree(kv[b_]).query(kv); kv = ct.adoucir_maille(kv, kf, np.exp(-(d_ / (.030 * e)) ** 2) * lisse(.15, .5, x['souple']), 14)
-    p = Piece('haut', kv, kf, kW, couleur, matiere, x['souple']); p.dense = (kv, kf); return simplifier(p, tris, True)
+    p = Piece('haut', kv, kf, kW, couleur, matiere, x['souple']); p = simplifier(p, tris, True); p.dense = (kv, kf, kW); return p
 
-def pantalon(c, corps, couleur, ample=.030, serre=.004, bas=None, images=34, tris=4200, matiere=TISSU, plus=.045, niveau=2, genou=.36, haut_=.10):
-    """Du haut des hanches à la cheville ; ample aux cuisses, serré en bas (shalwar) ou droit. plus : étoffe en trop, qui fait les plis."""
+def pantalon(c, corps, couleur, ample=.030, serre=.004, bas=None, images=34, tris=4200, matiere=TISSU, plus=.045, niveau=2, genou=.36, haut_=.10, bandes=None):
+    """Du haut des hanches à la cheville ; ample aux cuisses, serré en bas (shalwar) ou droit. plus : étoffe en trop, qui fait les plis ; bandes=(hauteur, épaisseur) : le bas est tenu contre la jambe."""
     v, e = c.v, c.e; hanche = c.p('cuisseG')[1] + haut_ * e; chev = c.p('piedG')[1] + .045 * e if bas is None else bas
     garder = (v[:, 1] < hanche) & (v[:, 1] > chev - .02 * e) & (np.abs(v[:, 0]) < .36 * e); u, f = ct.sous_maillage(v, c.tights, garder); w = v[u].copy(); n = ct.normales(w, f)
     t = (w[:, 1] - chev) / (hanche - chev); g = ample * (.25 * lisse(1, .8, t) + .75 * np.exp(-((t - genou) / .20) ** 2)) * lisse(0, .10, t) + serre;      # large au genou, discret sous la tunique
     w += n * (g * e)[:, None]; fixe = ((t > .93) | (t < .035)).astype(float); kv, kf, kW, x = ct.subdiviser(w, f, c.W[u], dict(fixe=fixe), niveau)
-    kv = ct.draper(kv, kf, kW, x, c.sans_mains(), c.pose, images, masse=.35, flexion=.15, ample=plus)
+    patron = kv; kv = ct.draper(kv, kf, kW, x, c.sans_mains(), c.pose, images, masse=.35, flexion=.15, ample=plus); kv = jambes_sages(c, patron, kv, kW, kf, chev - .012 * e, bandes)
     return simplifier(Piece('pantalon', kv, kf, kW, couleur, matiere, .0), tris, True)
 
 def sous(dedans, dessus, marge=.007, jusque=None, plus=.045, sur_=.28):
@@ -180,6 +215,42 @@ def couvrir(v, f, W, marge, *dessous):
         x.f = [[int(ou[i]) for i in q] for q in f_]
     return v
 
+def rentrer(dedans, dessus, marge=.007, pente=.45, loin=.10, bord=.020, fuite=.55):
+    """Un pantalon sous une veste : dessous, il s'éloigne d'autant plus qu'il monte (ses grandes facettes couperaient les plis) ; passé l'ourlet, il part du bord et ne s'évase que peu à peu. Ce que personne ne verra n'existe plus."""
+    a = arbre(dessus); v = dedans.v.copy(); g = np.zeros(len(v)); B = cKDTree(dessus.v[np.unique(np.concatenate(ct.bords(dessus.f)))])
+    for i, q in enumerate(dedans.v):
+        p, m, _, d = a.find_nearest(Vector(q))
+        if p is None or d > loin: continue
+        p, m = np.array(p), np.array(m); s = (q - p) @ m; t = p[1] - q[1]
+        if abs(s) >= .7 * d or d < .003: lim = -marge - min(.024, fuite * B.query(p)[0])
+        elif t > .5 * d: lim = -marge + pente * t
+        else: continue
+        g[i] = lisse(loin, loin * .6, t)
+        if s > lim: v[i] = q - m * (s - lim)
+    v = ct.adoucir_maille(v, dedans.f, g * .8, 2)
+    if dedans.n is not None: k = np.clip(np.linalg.norm(dedans.v - v, axis=1) / .004, 0, 1)[:, None]; n = dedans.n * (1 - k) + ct.normales(v, dedans.f) * k; dedans.n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    dedans.v = v; return enlever_dessous(dedans, dessus, bord=bord, rentre=marge)
+
+def par_dessus(p, dessous, haut_, marge=.006, bord=.040):
+    """Une veste sur un pantalon : sous la hauteur `haut_`, elle s'écarte de ce qu'elle recouvre ; ce qui reste dessous se rentre, et ce que personne ne verra n'existe plus."""
+    a = arbre(dessous); A = [set() for _ in p.v]; v = p.v.copy()
+    for q in p.f:
+        for i, k in enumerate(q): A[k] |= {q[i - 1], q[(i + 1) % len(q)]}
+    A = [list(x) for x in A]; z = np.nonzero((v[:, 1] < haut_) & (p.W[:, [I[x + s] for x in ('bras', 'avantbras', 'torsion', 'main') for s in 'GD']].sum(1) < .3))[0]
+    for tour in range(8):
+        d = np.zeros(len(v)); N = np.zeros_like(v)
+        for i in z:
+            q, n, _, D = a.find_nearest(Vector(v[i]))
+            if q is None or D > .08: continue
+            N[i] = n; s = (v[i] - np.array(q)) @ N[i]
+            if abs(s) > .8 * D or D < .003: d[i] = max(0, marge - s)
+        if d.max() < 1e-4: break
+        for _ in range(2): d = np.maximum(d, .5 * np.array([d[x].mean() for x in A]))      # le pli suit, sans marche
+        v += N * d[:, None]
+    print('écarté :', p.nom, 'de', np.linalg.norm(v - p.v, axis=1).max().round(3))
+    if p.n is not None: g = np.clip(np.linalg.norm(p.v - v, axis=1) / .004, 0, 1)[:, None]; n = p.n * (1 - g) + ct.normales(v, p.f) * g; p.n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    p.v = v; enlever_dessous(dessous, p, bord=bord, rentre=marge); return p
+
 def bottes(c, couleur, haut_=.30, epais=.009, tris=1300, semelle='#1a100a'):
     v, e = c.v, c.e; u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < haut_ * e) & (np.abs(v[:, 0]) < .42 * e)); w = v[u].copy()
     for _ in range(3):                                   # efface les orteils
@@ -193,7 +264,7 @@ def bottes(c, couleur, haut_=.30, epais=.009, tris=1300, semelle='#1a100a'):
     col = np.where(bord[:, None], hx(semelle), hx(couleur) if isinstance(couleur, str) else couleur) * (0.82 + .36 * bruit(w, 38)[:, None])
     return simplifier(Piece('bottes', w, f, c.W[u], col, CUIR), tris)
 
-def anneau(bvh, centre, normale, avant, hauteur, epais, n=56, ecart=.004, rang=3, decale=None, portee=.55, dedans=False):
+def anneau(bvh, centre, normale, avant, hauteur, epais, n=56, ecart=.004, rang=3, decale=None, portee=.55, dedans=False, tendu=0.):
     """Bande plaquée sur la surface : boucle dans le plan (centre, normale). Rend sommets et faces d'une bande épaisse."""
     normale = normale / np.linalg.norm(normale); a = avant - normale * (avant @ normale); a /= np.linalg.norm(a); b = np.cross(normale, a)
     V, F = [], []; R_ = rang; G = np.full((n, R_), np.nan)
@@ -211,6 +282,25 @@ def anneau(bvh, centre, normale, avant, hauteur, epais, n=56, ecart=.004, rang=3
             g = np.isfinite(G[:, 0]); I_ = np.arange(n)
             if not g.all(): J_ = np.concatenate([I_[g] - n, I_[g], I_[g] + n]); G = np.stack([np.interp(I_, J_, np.tile(G[g, k], 3)) for k in K_], 1)
             for _ in range(2): G = G * .5 + .25 * (np.roll(G, 1, 0) + np.roll(G, -1, 0))
+    if tendu:                                            # du cuir tiré : il suit l'enveloppe de la section et passe au-dessus des plis, d'au plus `tendu` mètres
+        from scipy.spatial import ConvexHull
+        al = 2 * np.pi * np.arange(n) / n; D = np.stack([np.cos(al), np.sin(al)], 1); K_ = np.arange(R_)
+        for i in range(n):
+            d = a * D[i, 0] + b * D[i, 1]
+            for k in range(R_):
+                if np.isfinite(G[i, k]): continue
+                o = centre + normale * (k / (R_ - 1) - .5) * hauteur; p = bvh.ray_cast(Vector(o + d * portee), Vector(-d))[0]
+                if p is not None: G[i, k] = np.dot(np.array(p) - o, d)
+        me = np.nanmedian(G); G[(G > me * 2.2) | (G < me * .3)] = np.nan; bon = [k for k in K_ if np.isfinite(G[:, k]).sum() > n // 3]
+        for k in K_:
+            if k not in bon: G[:, k] = G[:, min(bon, key=lambda q: abs(q - k))]      # au-delà du bord de l'étoffe : comme la rangée d'à côté
+        for k in K_: g = np.isfinite(G[:, k]); J_ = np.nonzero(g)[0]; G[:, k] = np.interp(np.arange(n), np.concatenate([J_ - n, J_, J_ + n]), np.tile(G[g, k], 3))
+        T_ = np.zeros_like(G)
+        for k in K_:
+            q = ConvexHull(D * G[:, k:k + 1]).equations; m_ = D @ q[:, :2].T; T_[:, k] = np.where(m_ > 1e-6, -q[:, 2] / np.maximum(m_, 1e-6), 9).min(1)
+        T_ = np.minimum(T_, G + tendu); x = K_ - K_.mean(); L_ = T_.mean(1, keepdims=True) + (T_ @ x)[:, None] / (x @ x) * x; L_ += np.maximum(0, (T_ - L_).max(1, keepdims=True)) * .8      # raide sur sa hauteur
+        for _ in range(4): L_ = L_ * .5 + .25 * (np.roll(L_, 1, 0) + np.roll(L_, -1, 0))
+        G = np.maximum(L_, G); dedans = True
     for i in range(n):
         t = 2 * np.pi * i / n; d = a * np.cos(t) + b * np.sin(t)
         for k in range(R_):
@@ -245,11 +335,11 @@ def col_droit(c, sur, couleur, haut_=.038, epais=.0035, matiere=TISSU, ecart=.00
     e = c.e; k = c.p('cou'); corps = Piece('x', c.v, c.faces, c.W, 1, 0); v, f = anneau(arbre(corps), k + np.array([0, .012, .004]) * e, np.array([0, 1, .30]), np.array([0, 0, 1.]), haut_ * e, epais * e, n=40, ecart=ecart * e, rang=4, portee=.10 * e, dedans=True)
     return Piece('col', v, f, poids_proches(v, corps), couleur if not isinstance(couleur, str) else hx(couleur), matiere)
 
-def sangle(c, sur, couleur, cote=1, largeur=.045, epais=.004, ecart=.004, matiere=CUIR, bas=None, n=64, rang=3, decale=None):
+def sangle(c, sur, couleur, cote=1, largeur=.045, epais=.004, ecart=.004, matiere=CUIR, bas=None, n=64, rang=3, decale=None, tendu=0.):
     """Bandoulière : de l'épaule `cote` à la hanche opposée, dans un plan incliné."""
     e = c.e; ep = c.p('bras' + ('G' if cote > 0 else 'D')) * [.60, 1, 1] + [0, .03 * e, 0]; ha = np.array([-cote * .17 * e, c.p('bassin')[1] + (.10 if bas is None else bas) * e, 0]); m = (ep + ha) / 2; m[2] = c.p('dos')[2] + .03 * e
     d = ep - ha; d[2] = 0; nrm = np.cross(d, [0, 0, 1.]); nrm = nrm if nrm[1] > 0 else -nrm
-    return anneau(arbre(sur), m, nrm, d, largeur * e, epais * e, n=n, ecart=ecart * e, rang=rang, decale=decale)
+    return anneau(arbre(sur), m, nrm, d, largeur * e, epais * e, n=n, ecart=ecart * e, rang=rang, decale=decale, tendu=tendu)
 
 def boite(centre, demi, rot=None, biseau=.18):
     """Pavé aux arêtes adoucies."""
@@ -362,9 +452,10 @@ def poils(p, F, c, style, couleur, couches=5):
     if not f: return out
     u = np.unique(np.concatenate(f)); r = -np.ones(len(p.v), int); r[u] = np.arange(len(u)); f = [[int(r[i]) for i in q] for q in f]
     bas = lisse(F['bouche'][1], F['menton'], y[u]); L = (style.get('long', .010) * b[u] * (1 + style.get('menton', 1.) * bas) + style.get('mlong', .008) * m[u]) * e
+    touffu = 1 + 1.1 * lisse(.012, .030, style.get('long', .010) * (1 + style.get('menton', 1.))); couches = round(couches * (1 + .5 * (touffu - 1)))      # une longue barbe est pleine jusqu'aux pointes
     for k in range(1, couches + 1):
         t = k / couches; q = p.v[u] + (n[u] * [1, .5, 1] + [0, -.75 * t, .12]) * (L * t)[:, None]
-        out.append(Piece('barbe', q, f, p.W[u], hx(couleur) * (.55 + .75 * t), POIL, 0, couche=np.where(d[u] > .02, np.clip(t * (1.25 - .55 * d[u]), .02, .98), .99)))
+        out.append(Piece('barbe', q, f, p.W[u], hx(couleur) * (.55 + .75 * t), POIL, 0, couche=np.where(d[u] > .02, np.clip(t ** touffu * (1.25 - .55 * d[u] - .28 * (touffu - 1)), .02, .98), .99)))
     return out
 
 def crocs(c, F, couleur, L=1.0, relever=1.0, n=54):
@@ -411,6 +502,6 @@ def membres(c, peau, mains=True, pieds=False, tm=1500, tp=900, **k):
 
 def cheveux(c, F, couleur, epais=.010, tris=1200, recul=.012):
     """Calotte de cheveux courts : le crâne au-dessus d'une ligne frontale, un peu épaissi."""
-    v, e = c.v, c.e; T = (v[:, 1] - F['yeux']) / e; z = (v[:, 2] - F['axe'][2]) / e; ligne = np.interp(z, [-.10, -.04, .0, .03, .06, .10], [-.075, -.045, .0, .035, .062, .066]); g = (T > ligne + recul) & (np.abs(v[:, 0]) < .1 * e)
-    u, f = ct.sous_maillage(v, np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]), g); w = v[u] + ct.normales(v[u], f) * (epais * e * (.35 + 1.0 * bruit(v[u], 55)))[:, None] * lisse(0, .02, T[u] - ligne[u])[:, None] + 0
-    return simplifier(Piece('cheveux', w, f, c.W[u], hx(couleur) * (.6 + .8 * bruit(w * [2, 1, 1], 120)[:, None]), POIL), tris)
+    v, e = c.v, c.e; T = (v[:, 1] - F['yeux']) / e; z = (v[:, 2] - F['axe'][2]) / e; ligne = np.interp(z, [-.10, -.04, .0, .03, .06, .10], [-.075, -.045, .0, .035, .062, .066]); h = T - ligne - recul; g = (h > -.05) & (np.abs(v[:, 0]) < .1 * e)
+    from details import couper; u, f = ct.sous_maillage(v, np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]), g); (w, W, h), f = couper(v[u], f, c.W[u], h[u], h[u]); w = w + ct.normales(w, f) * (.0008 * e + epais * e * (.35 + 1.0 * bruit(w, 55)) * lisse(-.004, .024, h[:, 0]))[:, None]      # tranché net sur la ligne, et couché sur la peau
+    return simplifier(Piece('cheveux', w, f, W, hx(couleur) * (.6 + .8 * bruit(w * [2, 1, 1], 120)[:, None]), POIL), tris)

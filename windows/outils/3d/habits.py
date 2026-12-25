@@ -24,12 +24,15 @@ OFFICIER = [(.000, .0, 1), (.001, .55, 1), (.0025, .96, 1), (.006, 1.08, 0), (.0
 OFFICIER_DEV = [(.000, .0, 1), (.001, .55, 1), (.0025, .96, 1), (.007, 1.06, 0), (.013, .92, 0), (.0205, .28, 0), (.027, -.52, 0), (.0235, -.56, 1), (.018, .1, 1)]
 MONTANT = [(.0, .0, 0), (.0012, .5, 0), (.0022, .93, 0), (.001, 1.02, 0), (-.0016, .95, 1), (-.0028, .4, 1)]
 
-def rond(c, sur, y, h, couleur, genre, ep=.0036, n=96, incline=0., nom='ceinture', rang=6, ecart=.0015, dedans=False, portee=.55):
-    """Une ceinture : une bande qui fait le tour, avec ses piqûres."""
-    e = c.e; v, f = anneau(arbre(sur), np.array([0, y, c.p('ventre')[2] + .02]), np.array([0, 1, incline]), AV, h * e, ep * e, n=n, rang=rang, ecart=ecart, portee=portee, dedans=dedans); uv = np.stack([.01 + np.repeat(np.arange(n) / n * .95 / 2.6, rang), .02 + .96 * np.tile(np.linspace(0, 1, rang), n)], 1); return Piece(nom, v, f, poids_proches(v, sur), hx(couleur) if isinstance(couleur, str) else couleur, genre, uv=uv)
+def unir_(*q): return Piece('x', np.concatenate([x.v for x in q]), [[i + d for i in f] for x, d in zip(q, np.cumsum([0] + [len(x.v) for x in q])) for f in x.f], np.concatenate([x.W for x in q]), 1, 0)
 
-def travers(c, sur, cote, l, couleur, genre, ep=.0036, n=80, rang=5, ecart=.004, nom='baudrier', bas=None):
-    v, f = sangle(c, sur, 1, cote=cote, largeur=l, epais=ep, n=n, rang=rang, ecart=ecart, bas=bas); uv = np.stack([.01 + np.repeat(np.arange(n) / n * 1.7 / 2.6, rang), .02 + .96 * np.tile(np.linspace(0, 1, rang), n)], 1); return Piece(nom, v, f, poids_proches(v, sur), hx(couleur) if isinstance(couleur, str) else couleur, genre, uv=uv)
+def rond(c, sur, y, h, couleur, genre, ep=.0036, n=96, incline=0., nom='ceinture', rang=6, ecart=.0015, dedans=False, portee=.55, tendu=.026, poids=None):
+    """Une ceinture : une bande qui fait le tour, avec ses piqûres."""
+    e = c.e; v, f = anneau(arbre(sur), np.array([0, y, c.p('ventre')[2] + .02]), np.array([0, 1, incline]), AV, h * e, ep * e, n=n, rang=rang, ecart=ecart, portee=portee, dedans=dedans, tendu=tendu); uv = np.stack([.01 + np.repeat(np.arange(n) / n * .95 / 2.6, rang), .02 + .96 * np.tile(np.linspace(0, 1, rang), n)], 1); return Piece(nom, v, f, poids_proches(v, poids or sur), hx(couleur) if isinstance(couleur, str) else couleur, genre, uv=uv)
+
+def travers(c, sur, cote, l, couleur, genre, ep=.0036, n=80, rang=5, ecart=.002, nom='baudrier', taille=None):
+    """La bretelle : de l'épaule à la ceinture (`taille`), sous laquelle elle finit."""
+    v, f = sangle(c, sur, 1, cote=cote, largeur=l, epais=ep, n=n, rang=rang, ecart=ecart, bas=None if taille is None else (taille - c.p('bassin')[1]) / c.e, tendu=.014); uv = np.stack([.01 + np.repeat(np.arange(n) / n * 1.7 / 2.6, rang), .02 + .96 * np.tile(np.linspace(0, 1, rang), n)], 1); return Piece(nom, v, f, poids_proches(v, sur), hx(couleur) if isinstance(couleur, str) else couleur, genre, uv=uv)
 
 def poignets(c, sur, h, couleur, genre, ep=.0022, recul=.030, bouton_=None):
     out = []; a = arbre(sur); e = c.e
@@ -71,7 +74,7 @@ def medaille(c, v, C, ruban_, metal='#d9b04a', r=.016):
     V = [q + n * .003]; [V.append(q + np.array([np.cos(t) * rr, np.sin(t) * rr, 0]) * e + n * z) for i, (rr, z) in enumerate(((r * .42, .0028), (r * .5, .0012), (r, .0010), (r * .98, -.0015))) for t in np.arange(K) / K * 2 * np.pi]; V = np.array(V); o = 1 + 2 * K; et = np.tile([1., .62], K // 2); V[o:o + K] = q + (V[o:o + K] - q) * et[:, None]; V[o + K:o + 2 * K] = q + (V[o + K:o + 2 * K] - q) * et[:, None]
     return out + [Piece('medaille', V, [[0, 1 + k, 1 + (k + 1) % K] for k in range(K)] + [[1 + i * K + k, 1 + (i + 1) * K + k, 1 + (i + 1) * K + (k + 1) % K, 1 + i * K + (k + 1) % K] for i in range(3) for k in range(K)], np.tile(w, (len(V), 1)), hx(metal), METAL)]
 
-def uniforme(c, v, col, Q, taille):
+def uniforme(c, v, col, Q, taille, sangles=()):
     """Vareuse d'officier ou de troupe : col rabattu, patte, quatre poches, pattes d'épaule, ceinturon."""
     e = c.e; cou = c.p('cou')[1]; po = c.p('poitrine')[1]; a = arbre(v); G_ = Q.get('etoffe', SERGE); out = []; bo = ourlets(v, .016, .0032); out += [bo] if bo else []; laiton = Q.get('laiton', '#c9a24a'); revers = Q.get('revers')
     out.append(col_profil(c, v, OFFICIER, OFFICIER_DEV, h=(.036, .034), ouvre=2.98, couleur=Q.get('col_c', col * 1.04), genre=G_, n=60)); out += patte_devant(c, v, cou - .028 * e, v.v[:, 1].min() + .02, .040, col * 1.03, G_, 6, (.0082, laiton, METAL), ep=.0030)
@@ -82,8 +85,9 @@ def uniforme(c, v, col, Q, taille):
         o = c.p('bras' + s); C = np.array([o[0] - z * .040 * e, o[1] + .1, o[2] - .004]); V, F = plaquer(a, C, u_([z * .22, 1, 0]), u_([0, 0, -1.]), .118 * e, .046 * e, .0030, nx=13, ny=5, forme=lambda s_, t: ((-z * .010 * e * (1 - abs(t))) * (s_ * z < 0) * abs(s_), 0), ecart=.0012); out.append(Piece('epaulette', V, F, poids_proches(V, v), hx(Q['epaule']) if 'epaule' in Q else col * .86, G_)); K = Q.get('grade', 0)
         for k in range(K): out += boutons(v, a, [[o[0] - z * (.000 + .024 * k) * e, o[1] + .1, o[2] - .004]], .0078 * e, laiton, METAL, HAUT_Y, sort=.0062)
         out += boutons(v, a, [[o[0] - z * .088 * e, o[1] + .1, o[2] - .004]], .0055 * e, laiton, METAL, HAUT_Y, sort=.0058)
-    out += poignets(c, v, .055, col * .95, G_, bouton_=(.0055, laiton, METAL)); bc = Q.get('ceinture', '#4a2f1b'); out.append(rond(c, v, taille, .052, bc, CUIR if not Q.get('brelage') else SANGLE, ep=.0042)); out.append(boucle(v, a, [0, taille, .3], AV, HAUT_Y, .052 * e, .050 * e, laiton, ep=.0040, sort=.0085))
-    if Q.get('baudrier', True): out.append(travers(c, v, -1, .026, bc if not Q.get('brelage') else '#6d6440', CUIR if not Q.get('brelage') else SANGLE))
+    out += poignets(c, v, .055, col * .95, G_, bouton_=(.0055, laiton, METAL)); bc = Q.get('ceinture', '#4a2f1b'); sg = list(sangles)
+    if Q.get('baudrier', True): sg.append(travers(c, v, -1, .026, bc if not Q.get('brelage') else '#6d6440', CUIR if not Q.get('brelage') else SANGLE, taille=taille))
+    ce = rond(c, unir_(v, *sg), taille, .052, bc, CUIR if not Q.get('brelage') else SANGLE, ep=.0042, poids=v); out += sg + [ce, boucle(v, arbre(v, ce), [0, taille, .3], AV, HAUT_Y, .052 * e, .050 * e, laiton, ep=.0040, sort=.0040)]
     if 'pattes_col' in Q:
         for z in (1, -1): V, F = plaquer(arbre(*[x for x in out if x.nom == 'col']), np.array([z * .052, cou - .030 * e, c.p('cou')[2] + .070]), u_([z * .75, .35, .8]), u_([z * .55, .75, -.2]), .017 * e, .034 * e, .0018, nx=5, ny=7, ecart=.0012); out.append(Piece('pattes', V, F, poids_proches(V, v), hx(Q['pattes_col']), TISSU))
     return out

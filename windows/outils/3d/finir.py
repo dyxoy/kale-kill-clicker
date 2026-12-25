@@ -50,36 +50,92 @@ def peindre_visage(c, F, peau, style, cote=512):
     elif style.get('implant', 1) and not style.get('degrade'):     # la racine des cheveux : une ligne douce, pas un casque
         T_ = (y - F['yeux']) / e; zr = (z - F['axe'][2]) / e; hh_ = T_ - LIGNE(zr); den_ = np.clip(np.where(zr > .055, lisse(.060, .074, T_ + .004 * (bruit(P, 160) - .5)), lisse(-.004, .012, hh_ + .006 * (bruit(P, 160) - .5))), 0, 1) * (T_ > -.080); col0 = np.asarray(img).astype(float); m_ = (den_ * .86)[..., None]; img = Image.fromarray((col0 * (1 - m_) + (pc * .9 + .04 * p0) * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img); tracer(30000, den_ * .9, lambda X_, Y_, s: (np.sign(s) * .5 + r.randn() * .3, 1), 9 * N / 1024, 1)
     if style.get('degrade'):                             # tempes rasées de près, fondues vers le haut
-        T_ = (y - F['yeux']) / e; zr = (z - F['axe'][2]) / e; hh_ = T_ - LIGNE(zr); co = lisse(.040, .052, ax) + (zr < .02); den_ = np.clip(lisse(-.003, .034, hh_) * np.clip(co, 0, 1) + lisse(.066, .080, T_) * (1 - np.clip(co, 0, 1)), 0, 1) * (T_ > -.075); col0 = np.asarray(img).astype(float); m_ = (den_ * .74)[..., None]; img = Image.fromarray((col0 * (1 - m_) + (pc * .9 + .05 * p0) * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img); tracer(60000, den_ * .9, lambda X_, Y_, s: (r.randn() * .3, 1), 7 * N / 1024, 1)
+        T_ = (y - F['yeux']) / e; zr = (z - F['axe'][2]) / e; hh_ = T_ - LIGNE(zr); co = lisse(.040, .052, ax) + (zr < .02); den_ = np.clip(lisse(-.003, .034 + .020 * lisse(.0, -.05, zr), hh_) * np.clip(co, 0, 1) + lisse(.066, .080, T_) * (1 - np.clip(co, 0, 1)), 0, 1) * (T_ > -.075); col0 = np.asarray(img).astype(float); m_ = (den_ * .74)[..., None]; img = Image.fromarray((col0 * (1 - m_) + (pc * .9 + .05 * p0) * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img); tracer(60000, den_ * .9, lambda X_, Y_, s: (r.randn() * .3, 1), 7 * N / 1024, 1)
     # sourcils
     so = style.get('sourcils', 1.); arc = .0185 + .0045 * np.sin(np.clip((ax - .010) / .046, 0, 1) * 2.2) - .0055 * style.get('fronce', .5) * lisse(.030, .008, ax); ep = .0042 * so * lisse(.058, .040, ax) * lisse(.006, .013, ax); den = np.exp(-((dy - arc) / np.maximum(ep, 1e-4)) ** 2) * (ax > .007) * (ax < .058) * av; den = den * (1 - lisse(.0016, .0008, np.abs(x / e - style.get('cicatrice', 0) * (.043 + (dy - .018) * .45))) * (style.get('cicatrice', 0) != 0))
     col0 = np.asarray(img).astype(float); m_ = np.clip(den * 1.1, 0, 1)[..., None] * .72; img = Image.fromarray((col0 * (1 - m_) + pc * 255 * m_).astype(np.uint8)); d = ImageDraw.Draw(img)
     tracer(140000, np.clip(den, 0, 1), lambda X_, Y_, s: (np.sign(s) * .85, .42 - 9 * max(0, abs(X_) / e - .030)), 13 * N / 1024, 1)
     img = img.filter(ImageFilter.GaussianBlur(.6)).resize((cote, cote), Image.LANCZOS); return img.transpose(Image.FLIP_TOP_BOTTOM) if False else img
 
-def ombres(pieces, ech=48, dist=.22, sol=False):
-    """Occlusion ambiante par sommet, calculée par Cycles sur l'ensemble du personnage (barbe exclue)."""
-    dedans = {'gorge', 'dents', 'langue'}; dur = [p for p in pieces if p.nom != 'barbe' and p.nom not in dedans]; v = np.concatenate([p.v for p in dur]); f, d = [], 0
+ETOFFES = {'haut', 'pantalon', 'gilet', 'chale', 'dupatta', 'voile', 'maille', 'tete', 'torse', 'nu', 'main', 'pied', 'langot', 'manche', 'jupe'}
+def decouvrir(dur, v, f, r):
+    """Un sommet caché sous une autre pièce (sous une poche, dans un ourlet) est noir, et son noir déborderait sur l'étoffe visible d'à côté. Il prend la lumière de ses voisins que l'on voit. Les petites pièces cousues dessus gardent leur liseré d'ombre."""
+    T = BVHTree.FromPolygons([Vector(x) for x in v], f); de = np.repeat(np.arange(len(dur)), [len(p.f) for p in dur]); qui = np.repeat(np.arange(len(dur)), [len(p.v) for p in dur]); n = np.concatenate([ct.normales(p.v, p.f) for p in dur]); cache = np.zeros(len(v), bool)
+    for i in np.nonzero(r < .72)[0]:
+        if dur[qui[i]].nom not in ETOFFES: continue
+        m = n[i]; t = np.cross(m, [0, 1., 0] if abs(m[1]) < .8 else [1., 0, 0]); t /= np.linalg.norm(t) + 1e-9; b = np.cross(m, t); loin = .006 if (dur[qui[i]].m[0] if np.ndim(dur[qui[i]].m) else dur[qui[i]].m) == PEAU else .028; k = 0
+        for d in (m, m * .82 + t * .57, m * .82 - t * .57, m * .82 + b * .57, m * .82 - b * .57):
+            o = Vector(v[i] + m * 2e-4); d = Vector(d)
+            for _ in range(3):
+                h, g, q, z = T.ray_cast(o, d, loin)
+                if h is None: break
+                if de[q] != qui[i]: k += g.dot(d) > 0; break
+                o = h + d * 1e-4
+        cache[i] = k >= 3
+    if not cache.any(): return r
+    from scipy.sparse import coo_matrix
+    I_, J_ = np.array([(q[k - 1], q[k]) for q in f for k in range(len(q))]).T; A = coo_matrix((np.ones(2 * len(I_)), (np.concatenate([I_, J_]), np.concatenate([J_, I_]))), (len(v), len(v))).tocsr(); A.data[:] = 1; r = r.copy(); su = ~cache; vu = su.copy()
+    for tour in range(80):
+        w = A @ vu.astype(float); x = np.divide(A @ (r * vu), w, out=np.zeros(len(r)), where=w > 0); z = cache & (w > 0); r[z] = x[z] if tour else x[z] * .94; nv = vu | z
+        if tour > 14 and (nv == vu).all(): break
+        vu = nv
+    return r
+
+COUSUES = {'galon', 'patte', 'poche', 'zip', 'sangle', 'baudrier', 'ceinture', 'ceinturon', 'poignet', 'liseré', 'brode', 'genou', 'epaulette', 'medaille', 'ruban', 'insigne', 'bandage', 'molletieres', 'cote', 'pattes', 'filet', 'pankou', 'passepoil'}
+def coucher_sous(pieces, marge=.0016, loin=.011):
+    """Sous une bande cousue, une poche, une ceinture, l'étoffe se couche : elle ne traverse rien."""
+    cou = [p for p in pieces if p.nom in COUSUES and len(p.f)]
+    if not cou: return
+    a = arbre(*cou); pts = cKDTree(np.concatenate([p.v for p in cou]))
+    for p in pieces:
+        if p.nom not in ('haut', 'pantalon', 'gilet', 'langot'): continue
+        n = ct.normales(p.v, p.f) if p.n is None else p.n; k = 0
+        for i in np.nonzero(pts.query(p.v)[0] < .035)[0]:
+            h, m, _, d = a.find_nearest(Vector(p.v[i]))
+            if h is None or d > loin: continue
+            h, m = np.array(h), np.array(m); m = m if m @ n[i] > 0 else -m; s = (p.v[i] - h) @ m
+            if m @ n[i] < .6 or (d > .0012 and abs(s) < .8 * d) or s < -marge: continue
+            p.v[i] = h - m * marge; k += 1
+        if k: print('couché :', p.nom, k, 'sommets')
+
+def ombres(pieces, ech=48, dist=.22, sol=False, nu=None):
+    """Occlusion ambiante par sommet, calculée par Cycles sur l'ensemble du personnage (barbe exclue). nu=(corps, noms) : là où la peau se voit d'une pièce à l'autre, ces pièces sont mesurées d'un seul tenant, sans se faire d'ombre entre elles."""
+    coucher_sous(pieces); dedans = {'gorge', 'dents', 'langue'}; peau = set(nu[1]) if nu else set(); dur = [p for p in pieces if p.nom != 'barbe' and p.nom not in dedans | peau]
+    if nu: g = np.zeros(len(nu[0].v), bool); g[np.unique(np.concatenate([np.array(q) for q in nu[0].faces]))] = True; u, f = ct.sous_maillage(nu[0].v, np.array([q + [q[-1]] * (4 - len(q)) for q in nu[0].faces]), g); dur.append(Piece('nu', nu[0].v[u], f, 0, 1, PEAU))
+    v = np.concatenate([p.v for p in dur]); f, d = [], 0
     for p in dur: f += [[i + d for i in q] for q in p.f]; d += len(p.v)
     vider(); o = ct.objet('tout', v, f); me = o.data; a = me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = a
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; w = bpy.data.worlds.new('m'); sc.world = w; w.light_settings.distance = dist
     m = bpy.data.materials.new('m'); m.use_nodes = True; me.materials.append(m); bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); r = np.zeros(len(v) * 4); me.color_attributes['ao'].data.foreach_get('color', r); r = r.reshape(-1, 4)[:, 0]
+    if len(dur) > 1: r = decouvrir(dur, v, f, r)
     k = 0; t = cKDTree(v)
     for p in pieces:
         if p.nom in dedans: p.ao = (np.asarray(p.ao) - .15) / .85      # la bouche connaît déjà son ombre
+        elif p.nom in peau: q = len(dur[-1].v); z, i = cKDTree(v[-q:]).query(p.v, k=3); w = 1 / (z + 2e-4); p.ao = (r[-q:][i] * w).sum(1) / w.sum(1)
         elif p.nom != 'barbe': p.ao = r[k:k + len(p.v)]; k += len(p.v)
         else: p.ao = np.clip(r[t.query(p.v)[1]] * (.45 + .55 * p.k), 0, 1)
+
+def refermer(p, n):
+    """Derrière la tête, l'image fait le tour : une maille à cheval sur la couture la comprimerait tout entière dans une fente. Ses sommets y sont dédoublés."""
+    A = dict(v=p.v, n=n, c=p.c, m=p.m, s=p.s, k=p.k, uv=p.uv, ao=p.ao, W=p.W); F = [list(q) for q in p.f]; u = p.uv[:, 0]; ou = {}
+    if p.nom != 'tete': return A, F
+    for q in F:
+        if u[q].max() - u[q].min() > .5:
+            for z, i in enumerate(q):
+                if u[i] > .5: q[z] = ou.setdefault(int(i), len(u) + len(ou))
+    if ou: L = list(ou); A = {k: np.concatenate([a, a[L]]) for k, a in A.items()}; A['uv'][-len(L):, 0] = np.maximum(0, A['uv'][-len(L):, 0] - 1)
+    return A, F
 
 def assembler(pieces):
     """Une seule soupe de triangles, normales lissées pièce par pièce."""
     out = {k: [] for k in 'v n c m s k uv ao W'.split()}; T, d = [], 0
     for p in pieces:
-        n = ct.normales(p.v, p.f) if p.n is None else p.n
-        for k, x in (('v', p.v), ('n', n), ('c', p.c), ('m', p.m), ('s', p.s), ('k', p.k), ('uv', p.uv), ('ao', p.ao), ('W', p.W)): out[k].append(x)
-        for q in p.f:
+        A, F = refermer(p, ct.normales(p.v, p.f) if p.n is None else p.n)
+        for k, x in A.items(): out[k].append(x)
+        for q in F:
             for i in range(1, len(q) - 1): T.append([q[0] + d, q[i] + d, q[i + 1] + d])
-        d += len(p.v)
+        d += len(A['v'])
     r = {k: np.concatenate(x) for k, x in out.items()}; r['t'] = np.array(T, np.uint32); return r
 
 def affiner(r, P):

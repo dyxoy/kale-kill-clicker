@@ -61,7 +61,7 @@ vec4 fi = vec4(0., 0., 0., .5); vec3 gr = vec3(0.), Nr = normalize(vNr);
 { float la = F_TOILE, ta = .05, fo = .75; if (peau) { la = F_PEAU; ta = .046; fo = .42; } else if (laine) { la = F_LAINE; ta = .085; fo = .95; } else if (cuir) { la = F_CUIR; ta = .10; fo = .75; } else if (metal || bois) { la = F_ACIER; ta = .15; fo = .35; } else if (ripstop) { la = F_RIPSTOP; ta = .07; fo = .70; } else if (soie) { la = F_SOIE; ta = .20; fo = .20; } else if (serge || sangle) { la = F_SERGE; ta = .05; fo = .75; } else if (brode) { la = F_BRODERIE; ta = .05; fo = .9; } else if (tricot) { la = F_TRICOT; ta = .06; fo = 1.; } else if (gomme) { la = F_GOMME; ta = .10; fo = .55; }
   if (!oeil && !poil && !meche && !cil && !humide) { fi = tirerF(la, vRepos, Nr, ta); gr = fi.xyz * fo; if (tissu || laine) { vec4 pl = tirerF(F_PLIS, vRepos, Nr, .55); gr += pl.xyz * (soie ? .30 : ripstop ? .48 : cuir ? .2 : .40); fi.w += (pl.w - .5) * .5; } } }
 #ifdef VISAGE
-if (peau && couche > .5) teint = texture2D(uVisage, vTete).rgb;
+if (peau && couche > .5) teint = mix(teint, texture2D(uVisage, vTete).rgb, smoothstep(.54, .96, couche));      // un cou nu rejoint la couleur du torse
 else if (peau && couche > .02) { float pa = smoothstep(.17, .33, couche); teint = mix(texture2D(uVisage, vTete).rgb, texture2D(uVisage, vTete + vec2(.5, 0.)).rgb, pa); ongle = smoothstep(.35, .65, vGenre.y / 255.) * (1. - pa); gr *= 1. - .85 * ongle; relief = pow(dot(teint, vec3(.30, .59, .11)), .45) * .0014 * pres; }      // les mains : le dos, la paume ; un pli est plus sombre, donc plus creux
 #endif
 if (oeil && couche > .5) {
@@ -75,7 +75,7 @@ if (poil && couche > .01) {
   float an = atan(vRepos.x, vRepos.z) * 360. + bruit3(vRepos * 90.) * 4.5, ha = vRepos.y * 80. + hache2(vec2(floor(an), 3.)) * 7.;
   float brin = hache2(vec2(floor(an), floor(ha))), bord = abs(fract(an) - .5) * 2., bout = abs(fract(ha) - .5) * 2.;
   brin = brin * .75 + .25 * bruit3(vRepos * 300.); float plein = brin * (1. - .45 * bord * bord) * (1. - .3 * bout * bout), fl = max(fwidth(an) * .35, .06);
-  diffuseColor.a = mix(smoothstep(couche * .82 - fl, couche * .82 + fl, plein), step(couche, .46), smoothstep(6.5, 12., fwidth(an))); if (diffuseColor.a < .03) discard; teint *= .5 + brin; }
+  diffuseColor.a = mix(smoothstep(couche * .82 - fl, couche * .82 + fl, plein), 1. - smoothstep(.34, .64, couche), smoothstep(6.5, 12., fwidth(an))); if (diffuseColor.a < .03) discard; teint *= .5 + brin; }
 if (cil) { float x = vTete.x * 44., id = floor(x), lg = .50 + .50 * hache2(vec2(id, 1.)), b = abs(fract(x + (hache2(vec2(id, 5.)) - .5) * .5 * vTete.y) - .5) * 2.; float a = (1. - smoothstep(.25, .75, b + vTete.y / lg * .55)) * step(vTete.y, lg) * mix(.6, 1., couche); diffuseColor.a = mix(a, .30 * (1. - vTete.y), smoothstep(.6, 1.6, fwidth(x))); if (diffuseColor.a < .05) discard; rude = .6; }
 if (meche) { { float fb = bruit3(vec3(vTete.y * 22. + couche * 57., vTete.x * 1.7, couche * 13.)), fl = bruit3(vec3(vTete.y * 5. + couche * 31., vTete.x * 2.2, couche * 7.)), bo = abs(vTete.y - .5) * 2.; if (fb < smoothstep(.52, 1.02, vTete.x) * .80 || fb < (1. - smoothstep(0., .13, vTete.x)) * .62 || bo > .62 + .55 * fl) discard; }
   float b1 = bruit3(vec3(vTete.y * 9. + couche * 91., vTete.x * 1.6, couche * 31.)), b2 = bruit3(vec3(vTete.y * 30. + couche * 57., vTete.x * 2.4, couche * 13.)); teint *= .45 + .75 * b1 + .45 * b2; relief = (b1 * .0006 + b2 * .0004) * pres; rude = .52; }

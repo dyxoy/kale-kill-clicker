@@ -64,11 +64,16 @@ def bande(sur, arb, chemin, largeur, ep, couleur, genre, nom='bande', pas=.012, 
 
 def ourlets(p, largeur=.014, ep=.0028, couleur=None, garder=None, genre=None, dehors=1.):
     """Les bords d'une étoffe repliés sur eux-mêmes : une tranche ronde au lieu d'un papier."""
-    n = ct.normales(p.v, p.f); V, F, W, C, S = [], [], [], [], []; d = 0
+    n = ct.normales(p.v, p.f); V, F, W, C, S = [], [], [], [], []; d = 0; ar = arbre(p)
     for b in ct.bords(p.f):
         if len(b) < 8 or (garder is not None and not garder(p.v[b].mean(0), p.v[b])): continue
         b = np.array(b); q = p.v[b]; N = (n[b] + np.roll(n[b], 1, 0) + np.roll(n[b], -1, 0)) / 3; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); t = np.roll(q, -1, 0) - np.roll(q, 1, 0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9); de = np.cross(N, t); m = len(b)
-        for a, z in ((.0035, .0009), (-.0004 * dehors, .0011), (-ep * .62 * dehors, -ep * .35), (-ep * .30, -ep), (largeur, -ep * .9)): V.append(q + de * a + N * z)
+        for a, z in ((.0035, .0009), (-.0004 * dehors, .0011), (-ep * .62 * dehors, -ep * .35), (-ep * .30, -ep)): V.append(q + de * a + N * z)
+        r_ = q + de * min(largeur, .0065) - N * ep * .9     # le repli, à l'intérieur : court, il épouse l'étoffe et ne la traverse pas
+        for i in range(m):
+            h, g, _, u = ar.find_nearest(V3(r_[i]))
+            if h is not None and u < largeur: g = np.array(g); r_[i] = np.array(h) - g * np.sign(g @ N[i] or 1) * max(ep * .9, .0025)
+        V.append(r_)
         for r in range(4): F += [[d + r * m + i, d + r * m + (i + 1) % m, d + (r + 1) * m + (i + 1) % m, d + (r + 1) * m + i][::-1] for i in range(m)]
         W += [p.W[b]] * 5; S += [p.s[b]] * 5; C += [p.c[b] * (.97 if couleur is None else 1) if couleur is None else np.tile(hx(couleur), (m, 1))] * 5; d += 5 * m
     if not V: return None
@@ -151,9 +156,15 @@ def cils(c, couleur='#0d0806', haut_=1.):
             q = c.b.faces[f'helper-{s}-eyelashes-{k}'][:, :4]; u = np.unique(q); m = -np.ones(len(c.v), int); m[u] = np.arange(len(u)); v = c.v[u]; d = np.linalg.norm(v - o, axis=1); t = (d - d.min()) / max(np.ptp(d), 1e-9); x = (v[:, 0] - v[:, 0].min()) / max(np.ptp(v[:, 0]), 1e-9); out.append(Piece('cils', v, [[int(m[i]) for i in dict.fromkeys(f)] for f in q], c.W[u], hx(couleur), CIL, uv=np.stack([.01 + .98 * x, .01 + .98 * np.clip(t, 0, 1)], 1), couche=1. if v[:, 1].mean() > o[1] else .5))
     return out
 
+def part_tete(c, col=.030): return (c.v[:, 1] > c.p('cou')[1] - col * c.e) & (np.abs(c.v[:, 0]) < .13 * c.e)
+
+def fondre_cou(T, c, couleur):
+    """Le cou nu rejoint le torse : mêmes sommets, mêmes normales, et l'image du visage s'efface dans la couleur du corps."""
+    fc = np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]); d, i = cKDTree(c.v).query(T.v); bo = min((np.array(b) for b in ct.bords(T.f) if len(b) > 12), key=lambda b: T.v[b, 1].mean()); D = cKDTree(T.v[bo]).query(T.v)[0] / c.e; T.k[:] = .52 + .48 * lisse(.0, .045, D); T.c[:] = couleur; n = ct.normales(T.v, T.f); g = D < .03; n[g] = ct.normales(c.v, fc)[i[g]]; T.n = n
+
 def tete_fine(c, col=.030):
     """La tête entière de la base, sans réduction : paupières, lèvres et oreilles gardent leur dessin."""
-    v, e = c.v, c.e; F = cadre_visage(c); F['e'] = e; g = (v[:, 1] > c.p('cou')[1] - col * e) & (np.abs(v[:, 0]) < .13 * e); g[anneaux(c.b)[1]] = False; u, f = ct.sous_maillage(v, np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]), g); p = Piece('tete', v[u], f, c.W[u], 1., PEAU); p.uv = uv_tete(p.v, F); p.k[:] = 1; return p, F
+    v, e = c.v, c.e; F = cadre_visage(c); F['e'] = e; g = part_tete(c, col); g[anneaux(c.b)[1]] = False; u, f = ct.sous_maillage(v, np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]), g); p = Piece('tete', v[u], f, c.W[u], 1., PEAU); p.uv = uv_tete(p.v, F); p.k[:] = 1; return p, F
 
 # ── la bouche ──
 AXE_LEVRES = (537, 520, 474, 468, 509, 467, 466, 455, 362)      # dans la base, au milieu de la lèvre du haut : de la fente vers le nez
@@ -249,9 +260,10 @@ def coupe_arham(F, e, petit=False):
     return ht, f
 
 def duvet(T, F, dens, long, couleur, couches=4):
-    """Cheveux ras : la peau recopiée en couches, percées par le shader. dens(P) → 0..1."""
-    d = dens(T.v); n = ct.normales(T.v, T.f); garde = d > .03; f = [q for q in T.f if garde[q].any()]; u = np.unique(np.concatenate(f)); r = -np.ones(len(T.v), int); r[u] = np.arange(len(u)); f = [[int(r[i]) for i in q] for q in f]; out = []
-    for k in range(1, couches + 1): t = k / couches; q = T.v[u] + (n[u] + [0, -.35 * t, -.25 * t]) * (long(T.v[u]) * d[u] * t)[:, None]; out.append(Piece('barbe', q, f, T.W[u], hx(couleur) * (.6 + .6 * t), POIL, 0, couche=np.where(d[u] > .03, np.clip(t * (1.30 - .55 * d[u]), .02, .98), .99)))
+    """Cheveux ras : la peau recopiée en couches, percées par le shader. dens(P) → 0..1. Tranché net sur la ligne d'implantation, fondu à la nuque."""
+    e = F['e']; H = lambda P: (P[..., 1] - F['yeux']) / e - LIGNE((P[..., 2] - F['axe'][2]) / e); B = lambda P: np.minimum(H(P) + .002, (P[..., 1] - F['yeux']) / e + .072); (v, W, n), f = couper(T.v, T.f, T.W, B(T.v) * e, ct.normales(T.v, T.f)); d = dens(v) * lisse(-.074, -.050, (v[:, 1] - F['yeux']) / e)
+    gr = np.array([max(d[i] for i in q) for q in f]) > .02; u, f = ct.sous_maillage(v, [np.array(q) for q, x in zip(f, gr) if x], np.ones(len(v), bool)); v, W, n, d = v[u], W[u], n[u], d[u]; out = []
+    for k in range(1, couches + 1): t = k / couches; q = v + (n + [0, -.35 * t, -.25 * t]) * (long(v) * d * t)[:, None]; out.append(Piece('barbe', q, f, W, hx(couleur) * (.6 + .6 * t), POIL, 0, couche=np.clip(t * (1.30 - .55 * d) + .35 * lisse(.25, .0, d), .02, .98)))
     return out
 
 def couper(v, f, W, g, *X):
