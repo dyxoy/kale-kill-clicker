@@ -91,7 +91,8 @@ else:
     cp = hx(Q['bas_c']) if 'bas_c' in Q else col * .92; droit = sher or mar or soie or off
     b = pantalon(c, None, cp, ample=.030 if mar else .022 if sher or soie else .034 if off else .030 if capu or tac else .048, tris=6500 if court else 5000, serre=.007 if not (capu or tac) else .008, images=28, matiere=SERGE if off or mar or tac else SOIE if soie else TISSU, plus=.03 if droit else .055, bas=cheville + .075 * e if capu or tac or off else None); sous(b, v0, .008 if not tac else .011, v0.v[:, 1].min() + (.02 if not tac else -.012))
     if court: rentrer(b, v0, .009 * e)
-    if not court: hb_ = v0.v[:, 1].min(); u, f = ct.sous_maillage(b.v, b.f, (b.v[:, 1] < hb_ + .28 * e) & ((np.abs(b.v[:, 0]) > .088 * e) | (b.v[:, 1] < hb_ + .05 * e))); N_ = b.n; b = Piece(b.nom, b.v[u], f, b.W[u], b.c[u], b.m[u], b.s[u], b.uv[u], b.k[u]); b.n = None if N_ is None else N_[u]      # sous la tunique, rien ne dépasse
+    plein = None if court else b.copie()                 # le pantalon entier : on en a besoin quand il s'assoit (voir assises.py)
+    if not court: hb_ = v0.v[:, 1].min(); u, f = ct.sous_maillage(b.v, b.f, (b.v[:, 1] < hb_ + .28 * e) & ((np.abs(b.v[:, 0]) > .088 * e) | (b.v[:, 1] < hb_ + .05 * e))); N_ = b.n; b = Piece(b.nom, b.v[u], f, b.W[u], b.c[u], b.m[u], b.s[u], b.uv[u], b.k[u]); b.n = None if N_ is None else N_[u]; b.id = u      # sous la tunique, rien ne dépasse
     if not court: enlever_dessous(b, v0, bord=.030, loin=.12, rentre=.0075 * e)      # la tunique est déjà tombée à sa place : c'est le pantalon qui se rentre
     p = [v0, b]; a = arbre(v0); cou = c.p('cou')[1]; po = c.p('poitrine')
     if tenue == 'kameez': p += tunique(c, v0, col, Q, femme)
@@ -208,4 +209,5 @@ p = [x for x in p if x is not None]; print('pièces', round(time.time() - t0), '
 for x in p: x.ao = .15 + .85 * x.ao
 n = {}
 for x in p: n[x.nom] = n.get(x.nom, 0) + x.tris()
-print(qui, sum(n.values()), n); empaqueter(qui, assembler(p), c.P, dossier, dict(prise=c.prises()), image=img); lointain(qui, p, c, dossier, img); print('fini', qui, round(time.time() - t0), 's')
+print(qui, sum(n.values()), n); res = As.reserve(plein, b) if tenue != 'torse' and plein is not None else None; assis = As.Assises(c, v0, plein, [x for x in p if x.nom in ('pied', 'semelle', 'soulier', 'chaussure')], As.QUI[qui].split(), coupes=[(-np.pi / 2, None), (np.pi / 2, None)] if tenue == 'sherwani' else None) if qui in As.QUI else None; tout = p + ([res] if res else [])
+empaqueter(qui, assembler(tout), c.P, dossier, dict(prise=c.prises(), **reserve_a(tout)), image=img, assis=assis); lointain(qui, p, c, dossier, img, res=res, assis=assis); print('fini', qui, round(time.time() - t0), 's')

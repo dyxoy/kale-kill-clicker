@@ -6,8 +6,8 @@ from scipy.spatial.transform import Rotation as R
 
 ECORCE, MARBRE, TERRE, ROCHE, GRAVIER, PEINT = 16, 17, 18, 19, 20, 21
 def coder_fil(d):
-    """Le sens du fil du bois, rangé dans les deux nombres `uv` : un axe, sans signe. Rien d'écrit : la verticale."""
-    d = np.where(np.linalg.norm(d, axis=1, keepdims=True) < 1e-6, [0, 1., 0], d); d = d / np.linalg.norm(d, axis=1, keepdims=True); d = np.where(d[:, 2:] < 0, -d, d); return np.clip(d[:, :2] / np.abs(d).sum(1, keepdims=True) * .5 + .5, 0, 1)
+    """Le sens du fil du bois, rangé dans les deux nombres `uv` : un axe, sans signe, tourné vers son grand côté (voir `coderFil`, dans noyau.js). Rien d'écrit : la verticale."""
+    d = np.where(np.linalg.norm(d, axis=1, keepdims=True) < 1e-6, [0, 1., 0], d); d = d / np.abs(d).sum(1, keepdims=True); g = np.take_along_axis(d, np.abs(d).argmax(1)[:, None], 1); d = np.where(g < 0, -d, d); e = d[:, :2]; s = np.where(e < 0, -1., 1.); return np.clip(np.where(d[:, 2:] < 0, (1 - np.abs(e[:, ::-1])) * s, e) * .5 + .5, 0, 1)
 class Forme:
     def __init__(s, v, f, couleur='#ffffff', genre=BOIS, souple=0., fil=None): s.fil = np.zeros((len(np.asarray(v, float).reshape(-1, 3)), 3)) + (0 if fil is None else np.asarray(fil, float)); s.v = np.asarray(v, float).reshape(-1, 3); s.f = [list(map(int, q)) for q in f]; n = len(s.v); s.c = np.broadcast_to(hx(couleur) if isinstance(couleur, str) else np.asarray(couleur, float), (n, 3)).copy(); s.g = np.full(n, genre); s.s = np.broadcast_to(np.asarray(souple, float), (n,)).copy()
     def va(s, x=0, y=0, z=0): s.v = s.v + [x, y, z]; return s

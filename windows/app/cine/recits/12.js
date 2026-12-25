@@ -1,6 +1,7 @@
 'use strict';
 /* XII. Minuit */
 Cine.scenes[12] = { duree: 54, vrai: 44, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['nuit', 'fete', 'aube', 'adieu'], async monter(f) {
+  f.doublures = { 1: 4, 2: 4, 3: 3, 4: 2, 5: 3, 6: 1, 7: 4, 8: 1, 9: 1, 10: 2, 12: 1 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), NUIT = { soleil: [.13, .36, -.92], brume: .0060, nuages: .30, etoiles: 1 };
   await LIEUX.dehors(f, { heure: 'nuit', sol: () => 0, terre: '#6e5a44', herbe: '#6e5a44', montagne: null, ...NUIT }); f.sol = () => 0;
   /* ── la ruelle, et la vieille ville autour ── */

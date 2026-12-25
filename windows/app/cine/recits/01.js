@@ -1,6 +1,7 @@
 'use strict';
 /* I. Le bazar des conteurs */
 Cine.scenes[1] = { duree: 41, vrai: 33, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'nuit', 'charge'], async monter(f) {
+  f.doublures = { 1: 3, 2: 2, 3: 4, 4: 2 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), ZC = -62, g0 = d => d > 0 ? d * d / (d + 5) : 0, sol = (x, z) => { if (z > -31) return 0; const Z = z - ZC, m = relief(x * .045 + 7, Z * .045 + 2, 3), w = doux(6.2, 27, Math.abs(x) + (relief(Z * .07 + (x > 0 ? 3 : 9), 4, 2) - .5) * 6 + (x > 0 ? .8 : 0)), c = w > 0 ? 1 - Math.sqrt(.01 + Math.pow(2 * bruit2(x * .050 + 5, Z * .075 + (x > 0 ? 1 : 40)) - 1, 2)) : 0; return (15 - .36 * g0(-Z - 3) - .24 * g0(Z - 6.5) + w * 34 * (.72 + .56 * m) + Math.min(1, w * 5) * 6.5 * (c - .55) + (relief(x * .34 + 3, Z * .34 + 8, 3) - .5) * .55 * (.35 + .65 * doux(1.5, 7, Math.hypot(x, Z)))) * doux(-31, -45, z); };
   await LIEUX.dehors(f, { heure: 'nuit', sol, terre: '#4a4038', herbe: '#40403a', montagne: { haut: 110, base: -20, roche: '#30343e', blanc: '#8a98b4' }, soleil: [-.13, .27, -1], brume: .006, nuages: .3 }); f.neiger(0); const S0 = (x, z, y = 0) => [x, sol(x, z) + y, z];
   /* ── le bazar ── */

@@ -7,7 +7,7 @@ t0 = time.time(); dossier = sys.argv[1]; base = mh.Base(); dit = lambda *a: prin
 c = Corps(base, 1.93, ARHAM, **CORPS_ARHAM); e = c.e; NOIR, VERT, BLANC, GRIS = '#282b32', '#0fa35c', '#e6e4dc', '#787d84'
 vider(); taille = c.p('ventre')[1] + .012; genou = c.p('tibiaG')[1]; po = c.p('poitrine'); av = np.array([0, 0, 1.]); haut_y = np.array([0, 1., 0])
 manteau = haut(c, None, hx(NOIR), jeu=(.015, .013), bas=genou - .05 * e, evase=(.30, .40), echancre=.62, images=36, cintre=(taille, .012), tris=15000, masse=.38, flexion=.9, raideur=22, matiere=RIPSTOP, devant=taille - .015 * e, dos=c.p('cuisseG')[1] - .02 * e, fentes=False, ample=.030, plis=.5, ondes=7, poignet=-.004); dit('manteau')
-jog = pantalon(c, None, hx('#33373f'), ample=.030, serre=.007, bas=c.p('piedG')[1] + .075 * e, images=32, tris=7000, matiere=SERGE, plus=.065, genou=.52); dit('pantalon'); sous(jog, manteau, .006, taille - .02 * e); par_dessus(manteau, jog, taille - .03 * e, .006 * e)
+jog = pantalon(c, None, hx('#33373f'), ample=.030, serre=.007, bas=c.p('piedG')[1] + .075 * e, images=32, tris=7000, matiere=SERGE, plus=.065, genou=.52); dit('pantalon'); jog.id = np.arange(len(jog.v)); plein = jog.copie(); sous(jog, manteau, .006, taille - .02 * e); par_dessus(manteau, jog, taille - .03 * e, .006 * e)
 a = arbre(manteau); p = [manteau, jog]; bas = manteau.v[:, 1].min(); ph = np.abs(np.arctan2(manteau.v[:, 0], manteau.v[:, 2] - c.p('bassin')[2])); manteau.k = lisse(1.25, .85, ph) * (manteau.v[:, 1] < taille)      # la doublure verte ne se voit que sur les pans
 # le col montant du dessous, puis celui du manteau, ouvert de biais
 corps = Piece('x', c.v, c.faces, c.W, 1, 0); v, f = anneau(arbre(corps), c.p('cou') + np.array([0, .030, .006]) * e, np.array([0, 1, .28]), av, .062 * e, .003 * e, n=44, ecart=.004 * e, rang=6, portee=.10 * e, dedans=True); p.append(Piece('roule', v, f, poids_proches(v, corps), hx('#2b2e34'), TRICOT))
@@ -51,6 +51,7 @@ for s, z in (('G', 1), ('D', -1)):
     b, k, m_ = c.p('bras' + s), c.p('avantbras' + s), c.p('main' + s); d = u_(k - b); N = u_(np.array([z * 1., 0, 0]) - d * (np.array([z * 1., 0, 0]) @ d) + [0, .25, .12]); C = b + d * .115 * e + N * .06; p += poche(manteau, a, C, N, -d, .076 * e, .092 * e, '#2c3037', RIPSTOP, rabat=0, ep=.0028, bombe=.003); p.append(etoile_croissant(arbre(*[x for x in p if x.nom == 'poche'], manteau), manteau, C, N, -d, .027 * e, '#25d07f' if z > 0 else '#25d07f'))
     d2 = u_(m_ - k); r, f = anneau(a, m_ - d2 * .050 * e, d2, av, .030 * e, .0030 * e, n=36, rang=5, ecart=.0015, portee=.10 * e, dedans=True); p.append(Piece('poignet', r, f, poids_proches(r, manteau), hx('#3a3f48'), SANGLE))
     N2 = u_(np.array([z * 1., 0, 0]) - d2 * (np.array([z * 1., 0, 0]) @ d2) + [0, .1, .3]); p.append(boucle(manteau, a, m_ - d2 * .050 * e + N2 * .05, N2, d2, .034 * e, .018 * e, GRIS, ep=.0024, sort=.005, ardillon=False))
+for x in p: x.suit = 0 if x is jog else 1 if x is manteau else 3                   # tout ce qui est cousu sur le manteau tombe avec lui quand Arham s'assoit
 # le pantalon : poches cargo, sangles, bords-côtes
 aj = arbre(jog)
 for s, z in (('G', 1), ('D', -1)):
@@ -93,4 +94,6 @@ for x, y in zip(p + pi, ao): x.ao = y
 for x in p + pi + ec + bo: x.ao = .12 + .88 * x.ao
 n = {}
 for x in p: n[x.nom] = n.get(x.nom, 0) + x.tris()
-print(sum(n.values()), n); empaqueter('arham', assembler(p), c.P, dossier, dict(prise=c.prises()), image=img); empaqueter('chale', assembler(ec), c.P, dossier); empaqueter('pieds', assembler(pi), c.P, dossier); empaqueter('bottes', assembler(bo), c.P, dossier); dit('fini')
+print(sum(n.values()), n)
+for x in p: x.suit = getattr(x, 'suit', 0)
+tout = p + [As.reserve(plein, jog)]; empaqueter('arham', assembler(tout), c.P, dossier, dict(prise=c.prises(), **reserve_a(tout)), image=img, assis=As.Assises(c, manteau, plein, bo, 'tailleur sol talons genoux unGenou chaise'.split(), **As.du_manteau(c, taille))); empaqueter('chale', assembler(ec), c.P, dossier); empaqueter('pieds', assembler(pi), c.P, dossier); empaqueter('bottes', assembler(bo), c.P, dossier); dit('fini')

@@ -1,6 +1,7 @@
 'use strict';
 /* IV. Le puits */
 Cine.scenes[4] = { duree: 50, vrai: 57, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['minute', 'aube'], async monter(f) {
+  f.doublures = { 2: 5 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), marche = z => z > 4 ? 0 : -.22 * Math.min(31, Math.floor((4 - z) / .38) + 1), pente = z => z > 4.1 ? 0 : Math.max(-6.82, -.22 * ((4 - z) / .38 + .45)), dedans = (x, z) => Math.abs(x) < 2.35 && z < 4.1 && z > -14.2, solT = (x, z) => Math.abs(x) < 3.0 && z < 3.9 && z > -14.7 ? -9 : 0, solA = (x, z) => dedans(x, z) ? pente(z) : 0, X0 = 60, ZA = -3.0, YA = marche(ZA);
   await LIEUX.dehors(f, { heure: 'midi', sol: solT, terre: '#b08a58', herbe: '#a89450', soleil: [.42, .80, .32], brume: .006 }); f.sol = solA; f.ombreR = 9; f.ombreA = () => V3(0, -2, -2);
   /* ── le baoli : un escalier entre deux murs, des arches, l'eau noire ── */

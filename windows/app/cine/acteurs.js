@@ -17,6 +17,39 @@ Cine.recevoirClips = async (tete, octets) => {
   }
 };
 
+/** S'asseoir ne tire plus la tunique avec les cuisses : elle se pose dessus, comme l'atelier l'a fait tomber pour cette pose (outils/3d/assises.py). */
+const Etoffe = {
+  faites: new WeakMap(), jambes: new Set(['cuisse', 'tibia', 'pied', 'orteils'].flatMap(n => [NO[n + 'G'], NO[n + 'D']])),
+  /** La pose la plus proche de celle demandée ; rien si aucune ne ressemble. */
+  pose(m, S) {
+    const pas = (P, c, n) => P.pas?.[c]?.[n] || 0, d = P => Math.abs((S.cuisse ?? -1.45) - P.cuisse) + Math.abs((S.ecart ?? .12) - P.ecart) + .5 * Math.abs((S.tourne || 0) - (P.tourne || 0)) + .35 * Math.abs((S.tibia ?? .35) - P.tibia) + .5 * (Math.abs(pas(S, 'G', 'cuisse') - pas(P, 'G', 'cuisse')) + Math.abs(pas(S, 'D', 'cuisse') - pas(P, 'D', 'cuisse')));
+    let b = null, l = .45; for (const P of m.assis.poses) { const x = d(P); if (x < l) { l = x; b = P; } } return b;
+  },
+  /** Le même vêtement, assis : autres places, mêmes mailles, mêmes couleurs. La jupe ne tient plus qu'au bassin. */
+  assise(m, P) {
+    const L = this.faites.get(m.g) || this.faites.set(m.g, {}).get(m.g); if (L[P.nom]) return L[P.nom];
+    const g = new THREE.BufferGeometry(), A = m.g.attributes, { I, a, O, lo, e } = m.assis, T = Object.fromEntries(['position', 'normal', 'skinIndex', 'skinWeight', 'genre', 'teinte'].map(n => [n, A[n].array.slice()]));
+    for (let k = 0; k < I.length; k++) {
+      const i = I[k]; for (let d = 0; d < 3; d++) { T.position[i * 3 + d] = lo[d] + P.q[k * 3 + d] / 65535 * e; T.normal[i * 3 + d] = P.n[k * 3 + d]; } T.genre[i * 3 + 1] *= .35;
+      const s = T.skinIndex, w = T.skinWeight, z = 1 - a[k] / 255; let vide = -1, reste = 255; for (let j = i * 4; j < i * 4 + 4; j++) { if (!w[j] || !s[j] || this.jambes.has(s[j])) { s[j] = w[j] = 0; vide = j; } else { w[j] = Math.round(w[j] * z); reste -= w[j]; } }
+      if (vide < 0) { vide = i * 4; for (let j = vide + 1; j < i * 4 + 4; j++) if (w[j] < w[vide]) vide = j; reste += w[vide]; s[vide] = 0; } w[vide] = reste;
+    }
+    for (let k = 0; k < O.length; k++) T.teinte[O[k] * 4 + 3] = P.o[k];      // l'ombre au creux des jambes, sous le pan
+    for (const n in T) g.setAttribute(n, new THREE.BufferAttribute(T[n], A[n].itemSize, A[n].normalized)); g.setAttribute('uv', A.uv); g.setAttribute('repos', A.position); g.setAttribute('reposN', A.normal); g.setIndex(m.g.index); return L[P.nom] = g;
+  },
+  /** Pendant qu'il s'assoit ou se relève : l'étoffe passe de la cuisse à sa place, `w` de 0 à 1. */
+  entre(A, o, m, P, w) {
+    const f = this.assise(m, P), D = o.userData, { I, O } = m.assis, t0 = m.g.attributes.teinte.array, p0 = m.g.attributes.position.array, n0 = m.g.attributes.normal.array, s = m.g.attributes.skinIndex.array, q = m.g.attributes.skinWeight.array, p1 = f.attributes.position.array, n1 = f.attributes.normal.array;
+    if (D.entre?.f !== f) { const g = new THREE.BufferGeometry(); for (const n in f.attributes) g.setAttribute(n, f.attributes[n]); g.setAttribute('position', new THREE.BufferAttribute(p1.slice(), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(n1, x => x / 127), 3)); g.setAttribute('teinte', new THREE.BufferAttribute(f.attributes.teinte.array.slice(), 4, true)); g.setIndex(f.index); D.entre = { f, g }; }
+    const g = D.entre.g, X = g.attributes.position, N = g.attributes.normal, B = A.squelette, inv = new THREE.Matrix4().copy(B.bones[0].matrixWorld).multiply(B.boneInverses[0]).invert(), M = {}; for (const k of this.jambes) M[k] = new THREE.Matrix4().copy(inv).multiply(B.bones[k].matrixWorld).multiply(B.boneInverses[k]).elements;
+    for (const i of I) { const x = p0[i * 3], y = p0[i * 3 + 1], z = p0[i * 3 + 2], u = n0[i * 3] / 127, v = n0[i * 3 + 1] / 127, t = n0[i * 3 + 2] / 127; let r = 1, a = 0, b = 0, c = 0, d = 0, h = 0, l = 0;
+      for (let j = i * 4; j < i * 4 + 4; j++) { const e = M[s[j]], k = q[j] / 255; if (!e || !k) continue; r -= k; a += k * (e[0] * x + e[4] * y + e[8] * z + e[12]); b += k * (e[1] * x + e[5] * y + e[9] * z + e[13]); c += k * (e[2] * x + e[6] * y + e[10] * z + e[14]); d += k * (e[0] * u + e[4] * v + e[8] * t); h += k * (e[1] * u + e[5] * v + e[9] * t); l += k * (e[2] * u + e[6] * v + e[10] * t); }
+      X.setXYZ(i, mele(a + r * x, p1[i * 3], w), mele(b + r * y, p1[i * 3 + 1], w), mele(c + r * z, p1[i * 3 + 2], w)); N.setXYZ(i, mele(d + r * u, n1[i * 3] / 127, w), mele(h + r * v, n1[i * 3 + 1] / 127, w), mele(l + r * t, n1[i * 3 + 2] / 127, w)); }
+    const C = g.attributes.teinte; for (let k = 0; k < O.length; k++) { const i = O[k] * 4 + 3; C.array[i] = mele(t0[i], P.o[k], w); }
+    X.needsUpdate = N.needsUpdate = C.needsUpdate = true; return g;
+  }
+};
+
 /** Le coin des lèvres d'un modèle : demi-largeur de la bouche, hauteur par rapport aux yeux. `A.sourire` (0 … 1) s'en sert. */
 const BOUCHES = { kale: [.0235, -.0852], general: [.0250, -.0766], tariq: [.0250, -.0766], arham: [.0255, -.0822], harnam: [.0250, -.0805], yusuf: [.0245, -.0755], zaynab: [.0235, -.0680] };
 
@@ -31,7 +64,7 @@ class Acteur {
     this.phalanges = !H?.G.doigts ? [] : PHALANGES.map(({ c, d, bout }) => { const o = new T.Bone(), J = H[c].doigts.map(p => new T.Vector3(...p)); o.position.copy(J[d * 2]); if (bout) o.position.subVectors(J[d * 2 + 1], J[d * 2]); R.push(J[d * 2 + bout].add(this.P[NO['main' + c]])); return { o, c, d, k: bout ? 1.65 : 1.25, axe: Acteur.axeDoigt(H[c], d) }; });
     this.phalanges.forEach((p, i, L) => (i % 2 ? L[i - 1].o : this.os[NO['main' + p.c]]).add(p.o));
     this.squelette = new T.Skeleton([...this.os, ...this.phalanges.map(p => p.o)], R.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
-    const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.larmes = 0; this.larme = { value: new T.Vector2(0, y?.x || .031) }; this.mots = { value: 0 }; this.matiere = matierePerso(modele.visage, U, { porte: true, teinte, oeil: this.oeil, rire: this.rire, larme: this.larme, mots: this.mots }); this.pieces = {};
+    const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.larmes = 0; this.larme = { value: new T.Vector2(0, y?.x || .031) }; this.mots = { value: 0 }; this.trait = { value: new T.Vector4(0, 0, 0, 0) }; this.matiere = matierePerso(modele.visage, U, { porte: true, teinte, oeil: this.oeil, rire: this.rire, larme: this.larme, mots: this.mots, trait: this.trait }); this.pieces = {};
     this.habiller(modele); for (const m of ajouts) this.habiller(m);
     this.couches = []; this.haut = []; this.lieu = { x: 0, z: 0, a: 0 }; this.sol = null; this.poing = { G: .25, D: .25 }; this.regard = null; this.regardP = 0;
     this.machoire = 0; this.souffle = Math.random ? 1.7 : 0; this.t = 0; this.ik = {}; this.mou = null; this.actif = true; this.penche = new T.Vector3(); this.sursaut = new T.Vector3(); this.avant = []; this.apres = []; this.appui = { k: 0, av: 'G', ecart: .82, baisse: .17 };
@@ -39,6 +72,8 @@ class Acteur {
   }
   /** L'axe autour duquel un doigt se plie : celui de la main, redressé pour que le doigt reste dans son plan. */
   static axeDoigt(h, d) { const a = new THREE.Vector3(...h.plie); if (d === 1) return a; const u = new THREE.Vector3(...h.doigts[d * 2 + 1]).sub(new THREE.Vector3(...h.doigts[d * 2])).normalize(); return a.addScaledVector(u, -a.dot(u)).normalize(); }
+  /** Le visage de la n-ième personne taillée sur le même modèle : mâchoire, longueur, nez, teint. `k` : son rang dans la foule, dont dépend son teint. */
+  static traits(v, n, k = n) { const u = (x, a) => 2 * ((n * x + .5) % 1) * a - a; return v.set(u(.7548777, .075), u(.5698403, .0068) || 1e-6, u(.4385789, .0048), ((k * .618034) % 1) * .26 - .13); }
   /** Où sont les yeux d'un modèle, et la couleur de ses paupières. */
   static yeuxDe(m) {
     if (m.yeux !== undefined) return m.yeux; const { genre: G, position: P, teinte: C } = m.g.attributes, Y = [], c = [0, 0, 0]; let n = 0, ex = 0; if (!m.visage) return m.yeux = null;
@@ -63,7 +98,7 @@ class Acteur {
   }
   habiller(modele) {
     const m = new THREE.SkinnedMesh(modele.g, modele.visage && modele !== this.modele ? matierePerso(modele.visage, Cine.U, { porte: true }) : this.matiere);
-    m.bind(this.squelette, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); this.pieces[modele.nom] = m; return m;
+    m.bind(this.squelette, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); m.userData.modele = modele; this.pieces[modele.nom] = m; return m;
   }
   montrer(oui) { this.actif = oui; this.racine.visible = oui; for (const m of Object.values(this.pieces)) m.visible = oui; }
   /** Règle la force d'une main (ou des deux) sur sa prise, si elle tient encore quelque chose. */
@@ -71,7 +106,9 @@ class Acteur {
   retirer() { this.racine.removeFromParent(); for (const m of Object.values(this.pieces)) m.removeFromParent(); this.matiere.dispose(); this.squelette.dispose(); }
 
   /** Pose l'acteur : x, z au sol, a l'angle où il regarde (0 : vers +z). */
-  placer(x, z, a = this.lieu.a) { this.lieu = { x, z, a }; for (const c of this.couches) c.lieu = this.lieu; return this; }
+  /** Déplace l'acteur sans rien changer à son geste. */
+  glisser(dx, dz) { const L = this.lieu; for (const c of this.couches) { const n = { ...c.lieu, x: c.lieu.x + dx, z: c.lieu.z + dz }; if (c.lieu === L) this.lieu = n; c.lieu = n; } if (this.lieu === L) this.lieu = { ...L, x: L.x + dx, z: L.z + dz }; this.pos.x += dx; this.pos.z += dz; return this; }
+  placer(x, z, a = this.lieu.a) { this.lieu = { x, z, a }; for (const c of this.couches) c.lieu = this.lieu; this.pos.x = x; this.pos.z = z; return this; }
 
   /** Lance un mouvement. Il part de l'endroit et de la direction où se trouve l'acteur, sauf `lieu` donné. */
   jouer(nom, { fondu = .22, vitesse = 1, debut = 0, fin = null, boucle = false, haut = false, figer = true, lieu = null, tourner = 0, poids = 1, suite = null } = {}) {
@@ -130,7 +167,7 @@ class Acteur {
     if (this.penche.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((this.penche.x + W.x) * .4, (this.penche.y + W.y) * .4, (this.penche.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
     if (this.assise) { const S = this.assise, w = AISANCES.doux(borne(S.p ?? 1)), Q = Acteur.Q5; if (w > 0) { for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { Q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') Q.multiply(q.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].slerp(Q, w); } this.pos.y = mele(this.pos.y, S.h ?? .17, w); if (S.droit !== undefined) { Q.setFromAxisAngle(T.HAUT, this.lieu.a); q.setFromAxisAngle(T.X, S.droit); Q.multiply(q); this.q[0].slerp(Q, w); } } }
-    this._mains(); this._epaules(dt);
+    this._calme(dt); this._mains(); this._epaules(dt);
     this.os.forEach((o, i) => o.quaternion.copy(this.q[i])); this.racine.position.copy(this.pos);
     if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);
     if (this.appui.k > .005) this.racine.position.y -= this.appui.baisse * this.appui.k * this.P[0].y;
@@ -138,8 +175,35 @@ class Acteur {
     if (this.regard) this._regarder(dt); else this.regardP = Math.max(0, this.regardP - dt * 3);
     if (this.sol) this._pieds(); this._plat();
     for (const f of this.avant) f(dt);
+    this._genoux(dt);
     for (const c of 'GD') if (this.ik[c]) this.tendre(c, this.ik[c].cible, this.ik[c].poids ?? 1, this.ik[c].q, this.ik[c].coude);
     if (this.apres.length) { const L = this.apres; this.apres = []; for (const f of L) f(); }
+    this._etoffe();
+  }
+  /** Assis sans rien faire : à quel point chaque main libre se pose sur la jambe. */
+  _calme(dt) {
+    const S = this.assise; if (!S || (S.cuisse ?? -1.45) > -.9 || !this.modele.h.prise) { this.calme = undefined; this.evite = this.auGenou = null; return; }
+    const H = this.couches[this.couches.length - 1], c = H && !this.haut.length && /^(repos2?|attend|guet)$/.test(H.clip.nom || '') ? 1 : 0, w = AISANCES.doux(borne(S.p ?? 1)); this.calme = this.calme === undefined || !(dt > 0) ? c : this.calme + (c - this.calme) * (1 - Math.exp(-dt * 4));
+    const P = this.auGenou ??= {}; for (const m of 'GD') P[m] = this.os[NO['main' + m]].children.some(o => !o.isBone) ? 0 : this.calme * w;
+  }
+  /** Une main libre se pose à plat sur la cuisse, près du genou ; en plein geste, elle évite seulement de la traverser. */
+  _genoux(dt) {
+    const S = this.assise, T = Acteur, G = this.auGenou; if (!G) return; const w = AISANCES.doux(borne(S.p ?? 1)), e = this.ech * this.P[0].y / .98, lieu = (n, v) => v.setFromMatrixPosition(this.os[NO[n]].matrixWorld); if (w < .02) return;
+    for (const c of 'GD') {
+      if (this.ik[c] && (this.ik[c].poids ?? 1) > .999) continue; const o = this.os[NO['main' + c]], pr = this.modele.h.prise[c].p, g = c === 'G' ? 1 : -1, repos = G[c];
+      if (repos < .999) {
+        const m = T.V6.set(pr[0] * .55, pr[1] * .75, pr[2] * .75).applyMatrix4(o.matrixWorld), d = T.V7.set(0, 0, 0);
+        for (const j of 'GD') { const A = lieu('cuisse' + j, T.V8), B = lieu('tibia' + j, T.V9).sub(A), x = m.x + d.x - A.x, z = m.z + d.z - A.z, t = borne((x * B.x + z * B.z) / Math.max(1e-4, B.x * B.x + B.z * B.z), 0, 1), R = mele(.120, .102, t) * e, u = x - B.x * t, v = z - B.z * t, l = Math.hypot(u, v); if (l >= R) continue;
+          const haut = A.y + B.y * t + Math.sqrt(R * R - l * l) - m.y - d.y; if (haut <= 0) continue; if (haut < R - l || l < 1e-4) d.y += haut; else { d.x += u / l * (R - l); d.z += v / l * (R - l); } }      // le chemin le plus court : au-dessus de la cuisse, ou à côté
+        const E = (this.evite ??= {}), k = E[c] && dt > 0 ? 1 - Math.exp(-dt * 12) : 1; (E[c] ??= new THREE.Vector3()).lerp(d, k); if (E[c].lengthSq() > 1e-6) { o.getWorldQuaternion(T.Q5); this.tendre(c, T.V8.setFromMatrixPosition(o.matrixWorld).add(E[c]), w, T.Q5); }
+      }
+      if (repos > .001) { const u = lieu('tibia' + c, new THREE.Vector3()).sub(lieu('cuisse' + c, T.V7)).normalize(), a = new THREE.Vector3(-u.z * g, 0, u.x * g).normalize(), p = new THREE.Vector3().crossVectors(u, a).multiplyScalar(g); this.tendre(c, lieu('tibia' + c, T.V8).addScaledVector(u, -.125 * e).addScaledVector(p, -.112 * e), repos, this.orienterMain(c, a, p, T.Q5)); }      // les doigts le long de la cuisse, la paume dessus
+    }
+  }
+  /** Le vêtement suit la pose : debout, assis, ou entre les deux. */
+  _etoffe() {
+    const S = this.assise || null, w = S ? AISANCES.doux(borne(S.p ?? 1)) : 0, E = this.etoffe; if (E ? E.S === S && E.w === w : !S) return; this.etoffe = { S, w };
+    for (const o of Object.values(this.pieces)) { const m = o.userData.modele; if (!m?.assis) continue; const P = w > 0 ? Etoffe.pose(m, S) : null; o.geometry = !P ? m.g : w < 1 ? Etoffe.entre(this, o, m, P, w) : Etoffe.assise(m, P); }
   }
   _monde() { this.racine.updateMatrixWorld(true); }
 
@@ -171,7 +235,7 @@ class Acteur {
 
   _mains() {
     const T = Acteur, q = T.Q1; if (!this.modele.h.prise) return;
-    for (const c of 'GD') { const f = this.poing[c], a = this.modele.h.prise[c].plie; axe3.set(a[0], a[1], a[2]);
+    for (const c of 'GD') { const k = this.auGenou?.[c], f = k ? mele(this.poing[c], .10, k * (1 - (this.ik[c] ? this.ik[c].poids ?? 1 : 0))) : this.poing[c], a = this.modele.h.prise[c].plie; axe3.set(a[0], a[1], a[2]);
       const d = NO['doigts' + c]; q.setFromAxisAngle(axe3, f * 1.25); this.q[d].copy(q); q.setFromAxisAngle(axe3, f * 1.65); this.q[d + 1].copy(q); const p = this.modele.h.prise[c].pouce; axe3.set(p[0], p[1], p[2]); q.setFromAxisAngle(axe3, f * .75); this.q[d + 2].copy(q);
       for (const p of this.phalanges) if (p.c === c) p.o.quaternion.setFromAxisAngle(p.axe, p.d === 0 && this.droit[c] ? 0 : f * p.k);
       if (this.mou) for (const k of [d, d + 1, d + 2]) this.os[k].quaternion.copy(this.q[k]); }
@@ -195,20 +259,26 @@ class Acteur {
   _tournerMonde(o, q) { const T = Acteur; o.parent.getWorldQuaternion(T.Q3); T.Q4.copy(T.Q3).invert().multiply(q).multiply(T.Q3); o.quaternion.premultiply(T.Q4); o.updateWorldMatrix(false, true); }
 
   /** Deux os pour atteindre un point : bras (G, D) ou jambe. */
-  deuxOs(a, b, c, cible, poids, pole) {
+  deuxOs(a, b, c, cible, poids, pole, dehors = null) {
     const T = Acteur, A = T.A.setFromMatrixPosition(this.os[a].matrixWorld), B = T.B.setFromMatrixPosition(this.os[b].matrixWorld), C = T.C.setFromMatrixPosition(this.os[c].matrixWorld);
     const l1 = A.distanceTo(B), l2 = B.distanceTo(C), but = T.V5.copy(C).lerp(cible, poids), d = Math.min(A.distanceTo(but), (l1 + l2) * .9985); if (d < .02) return;
     const angle = (x, y, z) => Math.acos(borne((x * x + y * y - z * z) / (2 * x * y), -1, 1));
     /* coude : on garde le plan actuel, ou celui demandé */
     const u = T.V1.copy(but).sub(A).normalize(), k = pole ? T.V2.copy(pole).sub(A) : T.V2.copy(B).sub(A); k.addScaledVector(u, -k.dot(u)); if (k.lengthSq() < 1e-6) k.set(0, -1, 0); k.normalize();
-    const g = angle(l1, d, l2), nb = T.V3.copy(A).addScaledVector(u, Math.cos(g) * l1).addScaledVector(k, Math.sin(g) * l1);
+    const g = angle(l1, d, l2);
+    if (dehors) {                                          // un coude ne passe devant la poitrine que si la main y va : sinon il s'ouvre, en tournant autour de la ligne épaule-main
+      const lu = dehors.dot(u), s = Math.sin(g) * l1, main = dehors.dot(T.V6.copy(but).sub(A)), mini = Math.min(0, main) * Acteur.COUDE.part - Acteur.COUDE.jeu * l1, x = dehors.dot(k), v = s > .01 ? (mini - lu * Math.cos(g) * l1) / s : -9;
+      if (x < v) { const e = T.V6.copy(dehors).addScaledVector(u, -lu).addScaledVector(k, -x), y = e.length(); if (y > 1e-4) { const t = (Math.atan2(y, x) - Math.acos(borne(v / Math.hypot(x, y), -1, 1))) * poids * poids * (3 - 2 * poids); k.multiplyScalar(Math.cos(t)).addScaledVector(e, Math.sin(t) / y); } }
+    }
+    const nb = T.V3.copy(A).addScaledVector(u, Math.cos(g) * l1).addScaledVector(k, Math.sin(g) * l1);
     T.Q1.setFromUnitVectors(T.V4.copy(B).sub(A).normalize(), nb.clone().sub(A).normalize()); this._tournerMonde(this.os[a], T.Q1);
     B.setFromMatrixPosition(this.os[b].matrixWorld); C.setFromMatrixPosition(this.os[c].matrixWorld);
     T.Q1.setFromUnitVectors(T.V4.copy(C).sub(B).normalize(), T.V5.copy(A).addScaledVector(u, d).sub(B).normalize()); this._tournerMonde(this.os[b], T.Q1);
   }
   tendre(cote, cible, poids = 1, q = null, pole = null) {
     if (poids <= 0) return; let p = typeof cible === 'function' ? cible() : cible; if (!p) return; if (!p.isVector3) p = enV(p);
-    this.deuxOs(NO['bras' + cote], NO['avantbras' + cote], NO['main' + cote], p, poids, typeof pole === 'function' ? pole() : pole);
+    const E = Acteur, dehors = pole ? null : E.V11.setFromMatrixPosition(this.os[NO['bras' + cote]].matrixWorld).sub(E.V12.setFromMatrixPosition(this.os[NO['bras' + (cote === 'G' ? 'D' : 'G')]].matrixWorld)).normalize();
+    this.deuxOs(NO['bras' + cote], NO['avantbras' + cote], NO['main' + cote], p, poids, typeof pole === 'function' ? pole() : pole, dehors);
     const w = typeof q === 'function' ? q() : q;
     if (w) { const o = this.os[NO['main' + cote]], t = o.parent, a = t.parent, T = Acteur; a.getWorldQuaternion(T.Q3); T.Q4.copy(T.Q3).invert().multiply(w);
       /* la torsion du poignet se répartit dans l'avant-bras */
@@ -271,6 +341,6 @@ const NUQUE = { repos: .40, repos2: .28, attend: .15, raconte: .26, the: .16, fr
 const DEBOUT = { repos: 1, repos2: 1, attend: 1, raconte: .85, parle: .85, triste: .85, pleure: .85, the: .85, signe: .8, poignee: .8, froid: .8, boire: .8 };
 Cine.preparerActeurs = () => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-  Object.assign(Acteur, { Q1: Q(), Q2: Q(), Q3: Q(), Q4: Q(), Q5: Q(), V8: V(), V9: V(), V10: V(), V1: V(), V2: V(), V3: V(), V4: V(), V5: V(), V6: V(), V7: V(), A: V(), B: V(), C: V(), E: new THREE.Euler(), HAUT: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0) });
+  Object.assign(Acteur, { Q1: Q(), Q2: Q(), Q3: Q(), Q4: Q(), Q5: Q(), V8: V(), V9: V(), V10: V(), V11: V(), V12: V(), COUDE: { part: .35, jeu: .07 }, V1: V(), V2: V(), V3: V(), V4: V(), V5: V(), V6: V(), V7: V(), A: V(), B: V(), C: V(), E: new THREE.Euler(), HAUT: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0) });
   axe3 = V();
 };

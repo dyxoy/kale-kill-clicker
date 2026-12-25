@@ -1,6 +1,7 @@
 'use strict';
 /* XXX. Le pion devenu dame, et ce qu'il n'avait pas prévu */
 Cine.scenes[30] = { duree: 55.2, vrai: 62, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['fils', 'nuit', 'clairon', 'adieu'], async monter(f) {
+  f.doublures = { 1: 2, 2: 2, 3: 3, 4: 2, 24: 7, 25: 1, 26: 1 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), Q = () => new THREE.Quaternion(), mat = (c, r = .85, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide, ...o }), cacher = (o, ...L) => L.flat(9).forEach(m => { if (m) (m.montrer ? m.montrer(o) : m.visible = o); });
   const DEC = {}, SOL = {}, batir = async (nom, sol_, fn) => { const a = new Set(f.scene.children); if (sol_) f.sol = sol_; const r = await fn(); SOL[nom] = f.sol; DEC[nom] = f.scene.children.filter(o => !a.has(o) && o !== f.neigeQui); return r; }, plat = (terre, herbe) => { const m = terrain3d(() => 0, matiereSol(f.U, { neige: 0, terre, herbe }), { rayon: 95, n: 40 }); f.scene.add(m); return m; };
   await Cine.script('modeles/village.js'); await Cine.script('modeles/machines.js');

@@ -7,6 +7,9 @@ import squelette as sq, couture as ct
 from persos import *
 from details import *
 from mains import planche
+import assises as As
+from scipy.spatial.transform import Rotation as Ro
+from assises import SUIT
 
 def peindre_visage(c, F, peau, style, cote=512):
     """Texture du visage, en coordonnées uv_tete. Poils, sourcils et lèvres sont dessinés poil par poil."""
@@ -112,6 +115,7 @@ def oublier_dessous(pieces, bord=.009, loin=.036):
         def cachee(q): m = n[list(q)].mean(0); m = m / max(np.linalg.norm(m), 1e-9); return all(cache[i] for i in q) and all(couvert(x, m) for x in points_de(p.v, q))      # ses coins ET son milieu
         F = [q for q in p.f if not cachee(q)]
         if len(F) == len(p.f): continue
+        p.entier = p.copie()                              # la version des foules n'a pas de poches : il lui faut l'étoffe qu'elles cachent
         u = np.unique(np.concatenate(F)); ou = np.zeros(len(p.v), int); ou[u] = np.arange(len(u)); print('sous les poches :', p.nom, len(p.f), '→', len(F)); N = len(p.v)
         for k, x in list(vars(p).items()):
             if isinstance(x, np.ndarray) and len(x) == N: setattr(p, k, x[u])
@@ -164,16 +168,20 @@ def refermer(p, n):
     if ou: L = list(ou); A = {k: np.concatenate([a, a[L]]) for k, a in A.items()}; A['uv'][-len(L):, 0] = np.maximum(0, A['uv'][-len(L):, 0] - 1)
     return A, F
 
+def reserve_a(pieces):
+    """La réserve (le haut du pantalon, caché debout) vient en dernier : où commencent ses triangles."""
+    return dict(reserve=sum(p.tris() for p in pieces[:-1])) if pieces and pieces[-1].nom == 'dessous' else {}
+
 def assembler(pieces):
     """Une seule soupe de triangles, normales lissées pièce par pièce."""
-    out = {k: [] for k in 'v n c m s k uv ao W'.split()}; T, d = [], 0
+    out = {k: [] for k in 'v n c m s k uv ao W'.split()}; T, d, suit = [], 0, []
     for p in pieces:
-        A, F = refermer(p, ct.normales(p.v, p.f) if p.n is None else p.n)
+        A, F = refermer(p, ct.normales(p.v, p.f) if p.n is None else p.n); suit.append(np.full(len(A['v']), getattr(p, 'suit', SUIT.get(p.nom, 0))))
         for k, x in A.items(): out[k].append(x)
         for q in F:
             for i in range(1, len(q) - 1): T.append([q[0] + d, q[i] + d, q[i + 1] + d])
         d += len(A['v'])
-    r = {k: np.concatenate(x) for k, x in out.items()}; r['t'] = np.array(T, np.uint32); return r
+    r = {k: np.concatenate(x) for k, x in out.items()}; r['t'] = np.array(T, np.uint32); r['suit'] = np.concatenate(suit); return r
 
 def affiner(r, P):
     """Carrure d'homme et non d'armoire : épaules rentrées, bras plus fins, tête un rien plus grande. Les enfants gardent leurs proportions."""
@@ -190,8 +198,23 @@ def affiner(r, P):
         for i in suite: P[i][0] -= z * d
     return V, P
 
-def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
+def poses_assises(A, r):
+    """Ce que le fichier garde de chaque façon de s'asseoir : les sommets de la jupe, leur place, leur normale, et l'ombre des jambes et de l'étoffe."""
+    T = r['t'].astype(int); i, a, out = A.sur(r['v'], r['W'], r['suit'], T); V = A.c.pose(r['v'], r['W'], 1, True); Tj = T[r['suit'][T].all(1)]; X = np.concatenate(list(out.values())); lo = X.min(0); e = float((X.max(0) - lo).max()); L, O = [], []; n = len(r['v']); part = np.zeros(n); part[i] = a; jambe = (r['W'][:, As.JAMBE].sum(1) > .004) & (r['suit'] == 0); ou = np.nonzero((part > 0) | jambe)[0]; mele = np.where(jambe, 1., part)[ou]; c = A.c; H = c.P[I['bassin']][1]
+    def normales(W, T):
+        N = np.zeros_like(W); g = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]])
+        for k in range(3):
+            for q in range(3): N[:, q] += np.bincount(T[:, k], g[:, q], n)
+        return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    for nom, x in out.items():
+        S = As.POSES[nom]; W = V.copy(); W[i] = x; N = normales(W, Tj); W = As.Jambes(c.P, c.poses_, S).poser(r['v'], r['W'], 1.); W[i] = x; Y = Ro.from_rotvec([S['droit'], 0, 0]).as_matrix().T @ np.array([0, 1., 0]); ao = As.ombrer(W, T, normales(W, T), ou, Y, c.P[I['bassin']] @ Y - S['h'] * H / .98 if nom not in As.SIEGE else -9.); ao = r['ao'][ou] * (1 - mele) + ao * mele
+        O += [np.round((x - lo) / e * 65535).astype(np.uint16).tobytes(), np.round(N[i] * 127).astype(np.int8).tobytes(), np.clip(np.round(ao * 255), 0, 255).astype(np.uint8).tobytes()]; L.append(dict(nom=nom, **{k: S[k] for k in ('cuisse', 'ecart', 'tourne', 'tibia', 'pas') if k in S}))
+    ent = np.uint16 if n < 65536 else np.uint32; return dict(n=len(i), o=len(ou), lo=lo.round(5).tolist(), e=round(e, 6), poses=L), [i.astype(ent).tobytes(), np.round(a * 255).astype(np.uint8).tobytes(), ou.astype(ent).tobytes(), *O]
+
+def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88, assis=None):
     """Écrit nom.js : en-tête JSON et octets compressés, en base64. Décodé par cine/decoder.js."""
+    if assis is not None: extra = dict(extra or {}); extra['assis'], plus = poses_assises(assis, r)
+    else: plus = []
     if P is not None: r = dict(r); r['v'], P = affiner(r, P)
     n = len(r['v']); lo, hi = r['v'].min(0), r['v'].max(0); e = (hi - lo).max(); q = np.round((r['v'] - lo) / e * 65535).astype(np.uint16)
     lie = P is not None                                  # sans squelette : un objet, un décor
@@ -201,15 +224,16 @@ def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
     blocs = [q.tobytes(), np.round(r['n'] * 127).astype(np.int8).tobytes(), np.concatenate([u(lin / 1.6), u(r['ao'])[:, None]], 1).tobytes(),
       *([i4.astype(np.uint8).tobytes(), w8.astype(np.uint8).tobytes()] if lie else []), np.stack([r['m'].astype(np.uint8), u(r['s']), u(r['k'])], 1).tobytes(), np.round(np.clip(r['uv'], 0, 1) * 65535).astype(np.uint16).tobytes(), r['t'].astype(np.uint16 if n < 65536 else np.uint32).tobytes()]
     tete = dict(n=n, t=len(r['t']), lo=lo.round(5).tolist(), e=float(e), **(dict(P=np.round(P, 4).ravel().tolist()) if lie else {}), **(extra or {}))
-    z = zlib.compress(b''.join(blocs), 9); im = ''
+    z = zlib.compress(b''.join(blocs + plus), 9); im = ''
     if image is not None: b = io.BytesIO(); image.save(b, 'JPEG', quality=qualite); im = base64.b64encode(b.getvalue()).decode()
     os.makedirs(dossier, exist_ok=True); s = f"Cine.recevoir({json.dumps(nom)},{json.dumps(tete, separators=(',', ':'))},'{base64.b64encode(z).decode()}'{',' + chr(39) + im + chr(39) if im else ''});\n"
     open(f'{dossier}/{nom}.js', 'w').write(s); print(f'{nom}: {n} sommets, {len(r["t"])} triangles, {len(s) // 1024} Ko')
 
-def lointain(nom, pieces, c, dossier, image, cible=2600):
+def lointain(nom, pieces, c, dossier, image, cible=2600, res=None, assis=None):
     """La même personne pour les foules : peu de triangles, un petit visage."""
     FINS = {'boucle', 'oeil', 'jugulaire', 'galon', 'bouton', 'lunettes', 'insigne', 'cocarde', 'crocs', 'cils', 'ourlet', 'couture', 'lacet', 'curseur', 'zip', 'brode', 'passepoil', 'filet', 'liseré', 'pankou', 'ruban', 'medaille', 'cordon', 'aiguillette', 'poignet', 'epaulette', 'pattes', 'bague', 'patte', 'poche', 'sangle', 'languette', 'cote', 'roule', 'maille', 'gorge', 'dents', 'langue'}
     L = [p for p in pieces if p.nom not in FINS and not (p.nom == 'barbe' and p.k.max() > .5)]; tot = sum(p.tris() for p in L); out = []
     for p in L:
-        q = simplifier(p, max(24, int(p.tris() * cible / tot * (.8 if p.nom == 'tete' else .35 if p.nom in ('meches', 'main', 'gant', 'pied') else 1.5 if p.nom in ('haut', 'pantalon', 'voile') else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q)
-    empaqueter(nom + '-loin', assembler(out), c.P, dossier, dict(prise=c.prises()), image=image.resize((128, 128 * image.size[1] // image.size[0]), Image.LANCZOS), qualite=80)
+        q = p.loin if hasattr(p, 'loin') else simplifier(getattr(p, 'entier', p), max(24, int(p.tris() * cible / tot * (.8 if p.nom == 'tete' else .35 if p.nom in ('meches', 'main', 'gant', 'pied') else 1.5 if p.nom in ('haut', 'pantalon', 'voile') else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q); print('  loin', p.nom, p.tris(), '→', q.tris())
+    if res is not None: q = simplifier(res, 170); q.ao = res.ao[cKDTree(res.v).query(q.v)[1]]; out.append(q)
+    empaqueter(nom + '-loin', assembler(out), c.P, dossier, dict(prise=c.prises(), **reserve_a(out)), image=image.resize((128, 128 * image.size[1] // image.size[0]), Image.LANCZOS), qualite=80, assis=assis)

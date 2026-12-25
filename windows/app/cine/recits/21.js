@@ -1,6 +1,7 @@
 'use strict';
 /* XXI. La porte des nuages */
 Cine.scenes[21] = { duree: 111, vrai: 93, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['nuit', 'route', 'attente', 'aube', 'theme'], async monter(f) {
+  f.doublures = { 1: 8, 3: 3, 6: 6 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), Q = () => new THREE.Quaternion(), cacher = (o, ...L) => L.flat(9).forEach(m => { if (m) (m.montrer ? m.montrer(o) : m.visible = o); });
   /* ── le Zoji La : une entaille entre deux mondes ── */
   const solP = (x, z) => { const m = Math.abs(x + 2.2 * Math.sin(z * .05)), w = 5.2 + .06 * Math.abs(z), v = Math.max(0, m - w), mur = 1.28 * v * (1 - .35 * Math.exp(-v * .4)) * (.72 + .62 * relief(x * .055 + 3, z * .05 + 8, 3)), pente = z < -9 ? -.34 * (-z - 9) : z > 12 ? -.10 * (z - 12) : 0; return Math.min(mur, 62 + 20 * relief(x * .03, z * .03, 2)) * (1 - .55 * doux(18, 80, Math.abs(z))) + pente + (relief(x * .22, z * .22, 3) - .5) * 1.1 * doux(1.2, 5, m) + (relief(x * .6, z * .6, 2) - .5) * .14; };

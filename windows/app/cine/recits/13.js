@@ -1,6 +1,7 @@
 'use strict';
 /* XIII. Le train de nuit */
 Cine.scenes[13] = { duree: 84, vrai: 92, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['route', 'attente', 'charge', 'aube'], async monter(f) {
+  f.doublures = { 3: 9, 4: 5, 5: 2, 6: 4, 7: 3 };
   const P = Math.PI, h = f.h1, talus = (x, z) => { const a = Math.abs(x); return a < 4.6 ? 0 : Math.min(2.8, (a - 4.6) * .72) * (.85 + .3 * bruit2(x * .2, z * .08)) + (relief(x * .3, z * .3, 3) - .5) * .5 * Math.min(1, (a - 4.6) * .5); };
   await LIEUX.dehors(f, { heure: 'nuit', sol: talus, terre: '#6a5638', herbe: '#5a5a30' }); const V0 = { x: 0, z: 0 };
   /* la voie, le ballast, la plateforme du fourgon */

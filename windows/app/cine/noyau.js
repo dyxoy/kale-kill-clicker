@@ -81,9 +81,10 @@ const Cine = {
     if (h.P) { attr('skinIndex', lire(Uint8Array, n * 4), 4); attr('skinWeight', lire(Uint8Array, n * 4), 4, true); }
     attr('genre', lire(Uint8Array, n * 3), 3); attr('uv', lire(Uint16Array, n * 2), 2, true); if (h.prise?.G.doigts) Cine.phalanges(g, h);
     g.setIndex(new T.BufferAttribute(lire(n < 65536 ? Uint16Array : Uint32Array, t * 3), 1));
-    if (h.P) Cine.ceinture(g);
-    g.computeBoundingSphere();
+    if (h.P) Cine.ceinture(g); else fibres(g);
+    g.computeBoundingSphere(); if (h.reserve) g.setDrawRange(0, h.reserve * 3);      // la réserve : le haut du pantalon, caché tant qu'on est debout
     const m = { nom, h, g, visage: null };
+    if (h.assis) { const k = h.assis.n, E = n < 65536 ? Uint16Array : Uint32Array, I = lire(E, k), a = lire(Uint8Array, k), O = lire(E, h.assis.o); m.assis = { I, a, O, lo: h.assis.lo, e: h.assis.e, poses: h.assis.poses.map(p => ({ ...p, q: lire(Uint16Array, k * 3), n: lire(Int8Array, k * 3), o: lire(Uint8Array, O.length) })) }; }
     if (image) {
       m.visage = new T.Texture(await Cine.image(image)); m.visage.colorSpace = T.SRGBColorSpace; m.visage.flipY = false;
       m.visage.anisotropy = 4; m.visage.needsUpdate = true;
@@ -102,6 +103,20 @@ const AISANCES = {
   droit: t => t, doux: t => t * t * (3 - 2 * t), plus: t => t * t * t * (t * (6 * t - 15) + 10),
   part: t => t * t, arrive: t => 1 - (1 - t) * (1 - t), arrive3: t => 1 - Math.pow(1 - t, 3), part3: t => t * t * t
 };
+/** Le sens du fil du bois, un axe sans signe, rangé dans deux nombres (un octaèdre déplié). On le tourne vers son grand côté : deux points voisins disent alors la même chose, et entre eux le fil ne se retourne pas. */
+function coderFil(d) {
+  const a = Math.abs(d.x), b = Math.abs(d.y), c = Math.abs(d.z), n = (a + b + c || 1) * ((a >= b && a >= c ? d.x : b >= c ? d.y : d.z) < 0 ? -1 : 1), x = d.x / n, y = d.y / n;
+  return d.z / n < 0 ? [(1 - Math.abs(y)) * (x < 0 ? -1 : 1) * .5 + .5, (1 - Math.abs(x)) * (y < 0 ? -1 : 1) * .5 + .5] : [x * .5 + .5, y * .5 + .5];
+}
+function lireFil(u, v) { let x = u * 2 - 1, y = v * 2 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; return { x, y, z }; }
+/** Le bois d'un objet : le fil de chaque point va dans le sens de ses voisins, et chaque morceau est tiré d'une autre planche (`genre.z`, de 1 à 255). */
+function fibres(g) {
+  const G = g.attributes.genre.array, U = g.attributes.uv.array, P = g.attributes.position.array, I = g.index.array, n = G.length / 3, R = new Int32Array(n), coins = new Map(), planches = new Map(), bout = i => { while (R[i] !== i) i = R[i] = R[R[i]]; return i; }; let bois = false;
+  for (let i = 0; i < n; i++) { R[i] = i; if (G[i * 3] !== 7) continue; bois = true; const k = P[i * 3] + ' ' + P[i * 3 + 1] + ' ' + P[i * 3 + 2], j = coins.get(k), c = coderFil(lireFil(U[i * 2] / 65535, U[i * 2 + 1] / 65535)); U[i * 2] = Math.round(c[0] * 65535); U[i * 2 + 1] = Math.round(c[1] * 65535); if (j === undefined) coins.set(k, i); else R[i] = bout(j); }
+  if (!bois) return;
+  for (let i = 0; i < I.length; i += 3) if (G[I[i] * 3] === 7) for (const k of [I[i + 1], I[i + 2]]) if (G[k * 3] === 7) R[bout(k)] = bout(I[i]);
+  for (let i = 0; i < n; i++) if (G[i * 3] === 7) { const r = bout(i); if (!planches.has(r)) planches.set(r, 1 + planches.size * 97 % 255); G[i * 3 + 2] = planches.get(r); }
+}
 /** Hasard répétable : la même scène donne toujours les mêmes images. */
 function des(graine) { let a = graine | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 /** Bruit lisse à une dimension, entre -1 et 1. */

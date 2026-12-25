@@ -31,6 +31,7 @@ class Piece:
         s.s = np.broadcast_to(np.asarray(souple, float), (n,)).copy(); s.uv = np.full((n, 2), -1.) if uv is None else uv; s.k = np.broadcast_to(np.asarray(couche, float), (n,)).copy()
         s.n = None                                       # normales d'un maillage plus fin, quand la pièce en vient
     def tris(s): return sum(len(q) - 2 for q in s.f)
+    def copie(s): r = Piece(s.nom, s.v.copy(), [list(q) for q in s.f], s.W.copy(), s.c, s.m, s.s, s.uv.copy(), s.k); r.n = None if s.n is None else s.n.copy(); return r
 
 class Corps:
     def __init__(s, base, stature, details=None, **m):

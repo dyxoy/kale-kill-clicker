@@ -6,7 +6,7 @@ const bruit2 = (() => { const t = new Float32Array(65536), h = des(1948); for (l
 const relief = (x, y, o = 4) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * bruit2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s; };
 
 /** Matière de décor : pierre, bois, brique, feuillage, neige posée sur ce qui regarde le ciel. Le genre écrit sur chaque point choisit la photo.
-    `roche` : la photo des pierres (un rocher n'est pas un mur). Le bois lit le sens de son fil dans `uv`. */
+    `roche` : la photo des pierres (un rocher n'est pas un mur). Le bois lit le sens de son fil dans `uv` (voir `coderFil`), et sa planche dans `genre.z` (voir `fibres`). */
 function matiereDecor(U, { neige = 1, instance = false, rugosite = .92, roche = 'pierre', tailleRoche = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: rugosite, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true }), leger = Cine.leger; Object.assign(m.userData, { decor: true, roche, neige });
   m.onBeforeCompile = s => {
@@ -33,7 +33,7 @@ if (feuille || feuillu || herbes) {
 } else if (!verre && !lumiere) {
   int mt = int(uRoche.x + .5); float ta = uRoche.y; vec3 P = aM, N = nR;
   if (brique) { mt = M_BRIQUE; ta = 1.2; P = vPm; } else if (enduit || platre) { mt = M_TORCHIS; ta = platre ? 3.4 : 2.; } else if (etoffe || cuirD) { mt = M_BACHE; ta = .6; } else if (metal || peint) { mt = M_TOLE; ta = peint ? 2.2 : 1.1; } else if (blanc) { mt = M_NEIGE; ta = 2.; } else if (ge > 15.5) { mt = ge < 16.5 ? M_ECORCE : ge < 17.5 ? M_MARBRE : ge < 18.5 ? M_TERRE : ge < 19.5 ? M_FALAISE : M_GRAVIER; ta = ge < 16.5 ? .9 : ge < 17.5 ? 1.5 : ge < 18.5 ? 1.5 : ge < 19.5 ? 2.6 : 1.; }
-  if (bois) { mt = M_BOIS; ta = .9; vec2 e = vTete * 2. - 1.; vec3 fil = normalize(vec3(e, max(1. - abs(e.x) - abs(e.y), 0.)) + 1e-5), e1 = normalize(cross(fil, abs(fil.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), e2 = cross(e1, fil); float pl = hache2(floor(vec2(dot(vTeinte.rgb, vec3(151., 211., 97.)), vAlea * 17.))); P = vec3(dot(aM, e1) + pl * 3., dot(aM, fil) + pl * 5., dot(aM, e2)); N = vec3(dot(nR, e1), dot(nR, fil), dot(nR, e2)); M = tirer3(mt, P, N, ta); M.g = e1 * M.g.x + fil * M.g.y + e2 * M.g.z; }
+  if (bois) { mt = M_BOIS; ta = .9; vec2 e = vTete * 2. - 1.; vec3 fil = vec3(e, 1. - abs(e.x) - abs(e.y)); if (fil.z < 0.) fil.xy = (1. - abs(fil.yx)) * vec2(fil.x < 0. ? -1. : 1., fil.y < 0. ? -1. : 1.); fil = normalize(fil + 1e-5); vec3 e1 = normalize(cross(fil, abs(fil.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), e2 = cross(e1, fil); float pl = hache2(vGenre.z > .5 ? vec2(floor(vGenre.z + .5), floor(vAlea * 17.) + 40.) : floor(vec2(dot(vTeinte.rgb, vec3(151., 211., 97.)), vAlea * 17.))); P = vec3(dot(aM, e1) + pl * 3., dot(aM, fil) + pl * 5., dot(aM, e2)); N = vec3(dot(nR, e1), dot(nR, fil), dot(nR, e2)); M = tirer3(mt, P, N, ta); M.g = e1 * M.g.x + fil * M.g.y + e2 * M.g.z; }
   else M = tirer3(mt, P, N, ta);
   float force = platre ? .30 : brique ? .9 : bois ? .55 : marbre ? .06 : metal ? .5 : peint ? .35 : etoffe ? .8 : 1.; M.g *= force;
   if (peint) { float ro = smoothstep(.20, .60, M.c.r - M.c.b) * smoothstep(.42, .70, gros); teint = mix(teint * (.80 + .20 * M.c) * (.88 + .24 * gros), vec3(.13, .050, .022), ro * .7); } else if (metal) { rouille = smoothstep(.10, .45, M.c.r - M.c.b); teint = mix(teint * (.75 + .25 * M.c), vec3(.16, .060, .026) * (.7 + .6 * M.h), rouille * .85); } else teint *= mix(vec3(1.), M.c, brique ? .92 : bois ? .85 : etoffe ? .8 : marbre ? .10 : platre ? .30 : 1.) * (marbre ? 1. : platre ? .92 + .16 * gros : .80 + .40 * gros);
@@ -54,9 +54,6 @@ if (!verre && !lumiere) normal = bosseG(-vViewPosition, normal, M.g, pG);`)
   };
   m.customProgramCacheKey = () => 'decor' + (leger ? 'l' : ''); return m;
 }
-
-/** Le sens du fil du bois, rangé dans deux nombres : voir `matiereDecor`. */
-function coderFil(d) { const n = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z), s = d.z < 0 ? -1 : 1; return [d.x * s / n * .5 + .5, d.y * s / n * .5 + .5]; }
 
 /** Le sol : terre, herbe, galets, roche sur les pentes, neige qui se loge d'abord dans les creux. */
 function matiereSol(U, { neige = 1, terre = '#4a4034', herbe = '#5a5a34', chemin = null, grave = null, litiere = 0 } = {}) {

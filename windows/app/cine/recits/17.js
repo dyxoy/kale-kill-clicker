@@ -1,6 +1,7 @@
 'use strict';
 /* XVII. La porte de Baramulla */
 Cine.scenes[17] = { duree: 65, vrai: 57, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'route', 'minute', 'nuit', 'adieu', 'theme'], async monter(f) {
+  f.doublures = { 4: 9, 5: 3, 6: 4, 10: 5 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), Q = () => new THREE.Quaternion(), mat = (c, r = .8, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide, ...o }), VERT = '#3c7058', BRUN = '#6c5c3a';
   /* ── Domel : deux vallées, deux eaux, un seul fleuve ── */
   const UG = z => z * .70 + 3.4 * Math.sin(z * .075), UD = z => -z * .80 - 3.0 * Math.sin(z * .062), EAU = -1.3, LX = -36, LY = 13, xm = z => 2.6 * Math.sin(Math.max(z, 0) * .055), rai = (x, z, u) => z > 0 ? Math.hypot(x, z) : Math.abs(x - u(z)) * .80, dist = (x, z) => Math.min((z > 0 ? Math.abs(x - xm(z)) : Math.hypot(x, z)) - 2.2, rai(x, z, UG), rai(x, z, UD)), rive = (x, z) => dist(x, z) + 2.6 * (relief(x * .17 + 1, z * .17, 3) - .46);

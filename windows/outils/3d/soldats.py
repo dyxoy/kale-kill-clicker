@@ -34,7 +34,9 @@ if Q.get('casque'): scalper(T, F)
 if Q.get('crocs'): p += crocs(c, F, Q['poil'], L=.8, relever=.6)
 if Q.get('turban'): HN = cuir_chevelu(c, F); p += turban(c, Q['turban'], tours=7, pan=False, sikh=True, hauteur=1.04, dessous=Q.get('dessous', '#7d2a22'), tete_=T) + duvet(T, F, lambda P: np.clip(lisse(-.004, .012, HN(P)) * lisse(.030, .010, (P[..., 2] - F['axe'][2]) / e), 0, 1), lambda P: np.full(P.shape[:-1], .0024 * e), Q['poil'], 3)
 if Q.get('casque'):
-    p.append(cheveux(c, F, Q['poil'], epais=.005, tris=600)); y = F['yeux'] + .022 * e; k = ob.casque(); mt = k.g == METAL; k.c = np.where(mt[:, None], hx('#4e4a30') * (.80 + .45 * bruit(k.v * [1, 1, 1], 26)[:, None]), k.c); k.g = np.where(mt, CUIR, k.g); k.v = k.v * [.98 * e, 1.02 * e, .98 * e] + [0, y, F['axe'][2] - .004]; p.append(k.piece('casque', I['tete']));
+    p.append(cheveux(c, F, Q['poil'], epais=.005, tris=600)); y = F['yeux'] + .022 * e
+    def coiffer(k): mt = k.g == METAL; k.c = np.where(mt[:, None], hx('#4e4a30') * (.80 + .45 * bruit(k.v * [1, 1, 1], 26)[:, None]), k.c); k.g = np.where(mt, CUIR, k.g); k.v = k.v * [.98 * e, 1.02 * e, .98 * e] + [0, y, F['axe'][2] - .004]; return k.piece('casque', I['tete'])
+    p.append(coiffer(ob.casque())); p[-1].loin = coiffer(ob.casque_leger())
     ch = []
     at = arbre(T)
     for t in np.linspace(-1, 1, 19): q = np.array([np.sin(t * 1.57) * .083 * e, F['menton'] + (.156 * abs(t) ** 1.7 - .004) * e, F['axe'][2] + (.058 - .034 * t * t) * e]); o_ = at.find_nearest(V3(q)); m_ = np.array(o_[1]); s_ = (q - np.array(o_[0])) @ m_; ch.append(q + m_ * (max(.0025, min(s_, .006)) - s_) if o_[3] < .03 else q)

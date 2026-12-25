@@ -1,6 +1,7 @@
 'use strict';
 /* V. L'akhara de Lahore */
 Cine.scenes[5] = { duree: 54, vrai: 50, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['fete', 'nuit', 'adieu'], async monter(f) {
+  f.doublures = { 1: 1, 2: 1, 3: 2, 8: 2, 9: 1, 10: 1, 11: 8 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), Z0 = 62, MUR = Z0 - 3.9, sol = (x, z) => { const r = Math.hypot(x, z); return r < 6.2 ? 0 : borne((r - 6.2) * .34, 0, 2.9) * (1 - doux(32, 44, r)); };
   await LIEUX.dehors(f, { heure: 'soir', sol, terre: '#a06a42', herbe: '#a87c48', brume: .009 }); f.ombreR = 9; f.ombreA = () => V3(0, 1, 0);
   /* la fosse : terre rousse, curcuma et huile de moutarde */

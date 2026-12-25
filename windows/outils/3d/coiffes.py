@@ -139,6 +139,7 @@ def casquette(c, couleur, insigne=True, bandeau=None, tete_=None, cuir='#241710'
     if tete_ is not None: rentrer_tete(tete_, cr, lambda t: np.zeros_like(t) + .002 * e, .004)
     return out + ([sans_dessous(cheveux_, cr)] if cheveux_ is not None else [])
 
+EPAULE = .045, .016                     # à moins de tant (m) de la manche, le voile suit exactement ses mouvements
 def voile(c, F, couleur, bord, sur, cheveux_, genre=TISSU, e=1., cote=.56, dos_=.72, plis=.020, graine=1):
     """Un voile rectangulaire posé sur la tête. Il en suit le sommet, tombe d'aplomb des tempes aux épaules, des épaules au milieu des bras et au bas du dos : à chaque direction, l'étoffe suit le plus large de ce qu'elle a rencontré. Debout, bras baissés, puis rendu au patron. Les coins du rectangle pendent, comme en vrai."""
     from scipy.ndimage import gaussian_filter, map_coordinates
@@ -186,7 +187,12 @@ def voile(c, F, couleur, bord, sur, cheveux_, genre=TISSU, e=1., cote=.56, dos_=
     P = X.reshape(-1, 3); W = poids_proches(P, *dess[:2]).reshape(NS, K, -1); W[..., I['tete']] += W[..., I['machoire']]; W[..., I['machoire']] = 0; w = lisse(.17 * e, .11 * e, s)[..., None]; un = np.zeros(W.shape[2]); un[I['tete']] = 1; W = W * (1 - w) + un * w
     for z in 'GD': ch = [I[k + z] for k in ('avantbras', 'torsion', 'main', 'doigts', 'bouts', 'pouce')]; W[..., I['bras' + z]] += W[..., ch].sum(2); W[..., ch] = 0; W[..., I['poitrine']] += .22 * W[..., I['bras' + z]]; W[..., I['bras' + z]] *= .78
     for k in ('cuisseG', 'cuisseD', 'bassin'): W[..., I['ventre']] += W[..., I[k]]; W[..., I[k]] = 0
-    for _ in range(26): p = np.pad(W, ((1, 1), (1, 1), (0, 0)), 'edge'); W = W * .4 + .15 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:])
+    pr = lisse(EPAULE[0] * e, EPAULE[1] * e, np.array([a.find_nearest(V3(q))[3] or 9. for q in P])).reshape(NS, K, 1) * lisse(s0 * .75, s0 * 1.02, s)[..., None]; Wb = poids_proches(P, *dess[:2]).reshape(NS, K, -1)      # posé sur l'épaule, il monte avec elle quand le bras se lève : la manche ne le perce pas
+    for z in 'GD': ch = [I[k + z] for k in ('avantbras', 'torsion', 'main', 'doigts', 'bouts', 'pouce')]; Wb[..., I['bras' + z]] += Wb[..., ch].sum(2); Wb[..., ch] = 0
+    for n_ in range(26):
+        p = np.pad(W, ((1, 1), (1, 1), (0, 0)), 'edge'); W = W * .4 + .15 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:])
+        if n_ < 4: p = np.pad(pr, ((1, 1), (1, 1), (0, 0)), 'edge'); pr = pr * .4 + .15 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:])
+    W = W * (1 - pr) + Wb * pr
     W = W.reshape(len(P), -1); W /= W.sum(1, keepdims=True); an = psi(s); fl = np.concatenate([arc((s0 - h) / np.maximum(s[:, :B], 1e-6)), an[:, B:B + M] + q * (2 * np.pi - 2 * an[:, B:B + M]), 2 * np.pi - arc((s0 - h[::-1]) / np.maximum(s[:, -B:], 1e-6))], 1); du = np.minimum(S - s, np.abs(s0 - s * np.cos(fl))).ravel(); cc = np.where(((du < .031 * e) | ((du > .042 * e) & (du < .054 * e)))[:, None], hx(bord), hx(couleur))
     V = c.pose(P, W, -1, True); _, i0, ou = np.unique(np.round(P / 4e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True); ou = ou.ravel(); f = []
     for z in F_:                                             # au sommet et sur la raie, les colonnes se rejoignent : on soude

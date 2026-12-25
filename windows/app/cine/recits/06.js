@@ -1,6 +1,7 @@
 'use strict';
 /* VI. Le pouce sur le papier */
 Cine.scenes[6] = { duree: 47, vrai: 41, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['fete', 'route', 'attente', 'nuit'], async monter(f) {
+  f.doublures = { 1: 4, 2: 2, 3: 1, 4: 2, 6: 1 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), MT = V3(7.2, 0, 0), vides = [[MT.x + 2.6, .2, 4.0], [MT.x + 3.0, 4.6, 4.2], [-.8, 2.8, 2.3], [1.6, 2.6, 2.2]], libre_ = (x, z) => vides.every(([a, b, r]) => Math.hypot(x - a, z - b) > r);
   await LIEUX.dehors(f, { heure: 'soir', soleil: [-.55, .42, -.72], terre: '#6a5a40', herbe: '#6e6a42', brume: [0xd8b480, .0075] }); const tente = () => { LIEUX.heure(f, 'soir', { soleil: [-.55, .42, -.72], brume: [0xd8b480, .0075] }); f.eclairer({ amb: 1.5, haut: 0xd8b088, bas: 0x7a5a40, face: 1.2 }); f.ombreR = 10; }; tente();
   /* ── la tente ── */

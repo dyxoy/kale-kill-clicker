@@ -19,7 +19,7 @@ Object.assign(Film.prototype, {
   /** Un homme neuf se rue sur A, gourdin levé : son coup tombe à l'instant tc. `cap` : d'où il vient. */
   ruer(S, A, tc, cap, { r = 1.55, avance = 1.6, clip = 'charge', vitesse = 1.25, coup = 'tete', cible = null, cri = true, garde = 'haute', tcoup = .40, appui = .25 } = {}) {
     this.a(tc - avance, () => { this.relever(S); S.gourdin?.neuf(); const x = A.pos.x + Math.sin(cap) * r, z = A.pos.z + Math.cos(cap) * r; this.venir(S, clip, { x, z, a: cap + Math.PI, T: avance, vitesse, debut: this.h1() * .3 }); S.lourd = 1.3; if (S.gourdin) { S.E = new Escrime(S, S.gourdin.o, { cote: S.gourdin.cote, garde }); S.E.cap = cap + Math.PI; } S.regarder(A); if (cri) { this.son('cri', { ou: S, vol: .7, vary: .18 }); S.machoire = .5; } });
-    if (S.gourdin) this.a(tc - tcoup, () => { S.E?.frapper(coup, { tc: tcoup, cible: cible || (() => A.tetePos()), apres: 'basse', appui }); this.son('siffle', { ou: S, vol: .5, haut: .85 }); }); return this;
+    if (S.gourdin) this.a(tc - tcoup, () => { S.E?.frapper(coup, { tc: tcoup, cible: cible || (() => A.tetePos()), apres: 'basse', appui }); this.son('siffle', { ou: S, vol: .5, haut: .85 }); }); this.ecarter(A, S, cap, tc - .35, tc + .9, .74); return this;
   },
   /** Il décolle : le corps part, la torche et le gourdin aussi. */
   voler(S, { v = [0, 3, 0], en = null, tour = [-2, 0, 0], force = 1, lent = .3, duree = .45, son = 'coup', eclat = 1 } = {}) {

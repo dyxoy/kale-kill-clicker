@@ -1,6 +1,7 @@
 'use strict';
 /* X. Le thé de Harnam */
 Cine.scenes[10] = { duree: 46, vrai: 37, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['fete', 'nuit', 'adieu'], async monter(f) {
+  f.doublures = { 3: 2, 5: 2, 6: 1, 7: 5, 8: 4, 9: 3 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), OR = ['#f0c060', '#e8a040', '#fff4dc', '#a8c878', '#e87848', '#c8d8f0'];
   const SOIR = { soleil: [-.52, .20, -.83], brume: [0xf0c890, .0050], nuages: .45 }; await LIEUX.dehors(f, { heure: 'soir', sol: () => 0, terre: '#b08c54', herbe: '#a88a44', chemin: [1, 0, 0, 1.5], montagne: null, ...SOIR }); f.sol = () => 0; f.ombreR = 11; f.ombreA = () => V3(0, 0, -6);
   /* ── le blé, l'aire, le village ── */

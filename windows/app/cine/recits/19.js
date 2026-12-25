@@ -1,6 +1,7 @@
 'use strict';
 /* XIX. Une compagnie à lui seul */
 Cine.scenes[19] = { duree: 108, vrai: 96, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['fete', 'attente', 'route', 'charge', 'adieu', 'theme'], async monter(f) {
+  f.doublures = { 1: 4, 2: 4, 3: 4, 7: 3, 8: 1 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), Q = () => new THREE.Quaternion(), mat = (c, r = .8, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide, ...o }), cacher = (o, ...L) => L.flat(9).forEach(m => { if (m) (m.montrer ? m.montrer(o) : m.visible = o); });
   /* ── le Jhelum en crue ── */
   const EAU = -2.4, houle = { value: .42 }, bord = (x, z) => Math.abs(z) + 2.6 * (relief(x * .13 + (z > 0 ? 3 : 11), z * .09, 3) - .46) * (1 - .85 * Math.exp(-x * x / 34)), solC = (x, z) => { const m = Math.abs(z), v = Math.max(m - 20, 0), haut = .22 * (relief(x * .3, z * .3, 2) - .5) + Math.min(v, 6) * .18 + v * .60 * (.5 + .9 * relief(x * .045 + 2, z * .045 + (z > 0 ? 4 : 17), 3)) + (relief(x * .12, z * .12 + 5, 3) - .5) * 1.8 * doux(15, 24, m); return mele(-5.6, haut, doux(9.6, 11.8, bord(x, z))); };

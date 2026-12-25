@@ -101,6 +101,10 @@ def casque():
     """Casque anglais, « l'assiette ». Origine : au centre de la tête."""
     return unir(tour([(.150, .020), (.152, .024), (.115, .036), (.104, .052), (.100, .080), (.085, .108), (.055, .126), (.022, .134), (0, .135)], 28, couleur=OLIVE, genre=METAL).mesure(1, 1, 1.12), tour([(0, .130), (.05, .121), (.08, .104), (.095, .078), (.099, .052), (.110, .034), (.148, .019)], 24, couleur='#2b2a22', genre=CUIR).mesure(1, 1, 1.12)).salit(.3, 22)
 
+def casque_leger():
+    """Le même casque pour les foules : un dessus net, un dessous, et rien entre les deux."""
+    return unir(tour([(.151, .021), (.115, .036), (.103, .058), (.092, .096), (.056, .126), (0, .135)], 14, couleur=OLIVE, genre=METAL).mesure(1, 1, 1.12), tour([(.090, .062), (.110, .032), (.150, .019)], 14, couleur='#2b2a22', genre=CUIR).mesure(1, 1, 1.12)).salit(.3, 22)
+
 @objet
 def corde():
     """Un rouleau de corde de puits."""

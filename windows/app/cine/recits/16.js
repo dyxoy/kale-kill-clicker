@@ -1,6 +1,7 @@
 'use strict';
 /* XVI. L'appel de Poonch */
 Cine.scenes[16] = { duree: 64, vrai: 62, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['adieu', 'route', 'attente', 'aube'], async monter(f) {
+  f.doublures = { 3: 5, 4: 2, 5: 2, 6: 2, 7: 4, 8: 4 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), Q = () => new THREE.Quaternion(), EAU = -1.0, LIT = -2.05, LX = 34, LY = 12, mat = (c, r = .8, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, side: THREE.DoubleSide, ...o });
   /* ── une vallée : la rivière coule vers +z, une vire court à flanc de pente ── */
   const xc = z => 2.4 * Math.sin(z * .048), sol = (x, z) => { const d = Math.abs(x - xc(z)), v = Math.max(d - 13, 0), lit = LIT + .30 * (relief(x * .35, z * .35, 2) - .5), m = .02 + .5 * (relief(x * .13 + 3, z * .13, 3) - .45) * doux(8, 15, d) + Math.min(v, 5) * .12 + v * .58 * (.70 + .60 * relief(x * .035 + 2, z * .035 + 9, 3)) + (relief(x * .10, z * .10 + 5, 2) - .5) * 2.4 * doux(14, 25, d), c = doux(6.8, 4.3, Math.abs(x - LX)) * doux(-10, -2, z) * doux(50, 42, z); return mele(mele(lit, m, doux(4.3, 6.3, d)), LY + .20 * (relief(x * .3, z * .3, 2) - .5), c); };

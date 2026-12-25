@@ -1,6 +1,7 @@
 'use strict';
 /* IX. La médaille rendue */
 Cine.scenes[9] = { duree: 47, vrai: 48, sons: ['commun', 'guerre', 'monde', 'kale'], disques: ['attente', 'adieu'], async monter(f) {
+  f.doublures = { 1: 2, 2: 5, 3: 5 };
   const P = Math.PI, h = f.h1, V = o => ({ source: 'village', neige: 0, ...o }), N = o => ({ source: 'machines', neige: 0, ...o }), MER = -1.5, pave = '#6e6a62';
   await LIEUX.dehors(f, { heure: 'aube', sol: (x, z) => z > -6.6 ? -.7 : -7, terre: '#4c4a46', herbe: '#4c4a46', montagne: null, soleil: [.42, .30, -.86], brume: [0xa9b2ba, .0075], nuages: .85 }); f.sol = () => 0; const gris = () => { LIEUX.heure(f, 'aube', { soleil: [.42, .30, -.86], brume: [0xa9b2ba, .0075], nuages: .85, ciel: { haut: 0x5c6c7e, milieu: 0x9aa6b2, bas: 0xd8cfc2 }, etal: { sat: .74, contraste: .34 } }); f.eclairer({ cleC: 0xffe6cc, cleI: 2.2, haut: 0xa8b4c4, bas: 0x5a5650, amb: 1.25 }); f.ombreR = 9; f.ombreA = () => V3(0, 0, 1.5); }; gris();
   const mer = f.eau({ y: MER, l: 420, p: 260, x: 0, z: -137, c: '#2a363c', courant: [.35, .2], vague: .8, clarte: .55 }); f.batir([[0, -.5, 14, 170, 1.0, 41, 9, '#6a665e'], [0, -.8, -6.9, 170, 2.0, .9, 9, '#5a5650'], [0, .10, -6.7, 170, .22, .7, 9, '#7a766c']]); void mer;
