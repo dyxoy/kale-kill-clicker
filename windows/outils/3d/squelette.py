@@ -11,7 +11,7 @@ _axe = [
   ('poitrine', 'dos', 'spine01____head', ['spine01', 'breast.L', 'breast.R']),
   ('cou', 'poitrine', 'neck01____head', ['neck01', 'neck02', 'neck03']),
   ('tete', 'cou', 'head____head', ['head']),
-  ('machoire', 'tete', 'jaw____head', ['jaw', 'oris05', 'oris06', 'oris06.L', 'oris06.R', 'oris07.L', 'oris07.R', 'special04', 'tongue00', 'tongue01', 'tongue02', 'tongue03', 'tongue04', 'tongue05.L', 'tongue05.R', 'tongue06.L', 'tongue06.R', 'tongue07.L', 'tongue07.R']),
+  ('machoire', 'tete', 'jaw____head', ['jaw', 'oris01', 'oris02', 'oris06.L', 'oris06.R', 'oris07.L', 'oris07.R', 'special04', 'tongue00', 'tongue01', 'tongue02', 'tongue03', 'tongue04', 'tongue05.L', 'tongue05.R', 'tongue06.L', 'tongue06.R', 'tongue07.L', 'tongue07.R']),
 ]
 _cote = [
   ('clavicule', 'poitrine', 'clavicle.{c}____head', ['clavicle.{c}', 'shoulder01.{c}']),

@@ -2,7 +2,7 @@
 from persos import *
 from formes import tube, tour, bloc, unir
 
-RIPSTOP, SOIE, SERGE, BRODERIE, GOMME, ZIP, MECHE, CIL, TRICOT, SANGLE = 16, 17, 18, 19, 20, 21, 22, 23, 24, 25
+RIPSTOP, SOIE, SERGE, BRODERIE, GOMME, ZIP, MECHE, CIL, TRICOT, SANGLE, HUMIDE = 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26
 u_ = lambda v: np.asarray(v, float) / max(np.linalg.norm(v), 1e-12)
 V3 = lambda v: Vector([float(x) for x in v])
 
@@ -153,7 +153,56 @@ def cils(c, couleur='#0d0806', haut_=1.):
 
 def tete_fine(c, col=.030):
     """La tête entière de la base, sans réduction : paupières, lèvres et oreilles gardent leur dessin."""
-    v, e = c.v, c.e; F = cadre_visage(c); F['e'] = e; g = (v[:, 1] > c.p('cou')[1] - col * e) & (np.abs(v[:, 0]) < .13 * e); u, f = ct.sous_maillage(v, np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]), g); p = Piece('tete', v[u], f, c.W[u], 1., PEAU); p.uv = uv_tete(p.v, F); p.k[:] = 1; return p, F
+    v, e = c.v, c.e; F = cadre_visage(c); F['e'] = e; g = (v[:, 1] > c.p('cou')[1] - col * e) & (np.abs(v[:, 0]) < .13 * e); g[anneaux(c.b)[1]] = False; u, f = ct.sous_maillage(v, np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]), g); p = Piece('tete', v[u], f, c.W[u], 1., PEAU); p.uv = uv_tete(p.v, F); p.k[:] = 1; return p, F
+
+# ── la bouche ──
+AXE_LEVRES = (537, 520, 474, 468, 509, 467, 466, 455, 362)      # dans la base, au milieu de la lèvre du haut : de la fente vers le nez
+def anneaux(b):
+    """Des boucles d'arêtes régulières entourent la fente des lèvres. Rend ces boucles (vingt sommets : du milieu du haut au milieu du bas par le côté gauche) et les sommets de la cavité cachée derrière."""
+    if hasattr(b, 'bouche'): return b.bouche
+    F_ = [list(dict.fromkeys(int(k) for k in q)) for q in b.faces['body'][:, :4]]; adj, coins = {}, {}
+    for q in F_:
+        for i, a in enumerate(q): n = q[(i + 1) % len(q)]; adj.setdefault(a, set()).add(n); adj.setdefault(n, set()).add(a); coins.setdefault(a, []).append((q[i - 1], n))
+    def suite(a, m): vus = {q if p == a else p for p, q in coins[m] if a in (p, q)}; return next(x for x in adj[m] if x != a and x not in vus)
+    R = []
+    for a in AXE_LEVRES:
+        L = [a, next(x for x in adj[a] if b.v[x, 0] > 5e-3)]
+        while len(L) < 20: L.append(suite(L[-2], L[-1]))
+        assert abs(b.v[L[-1], 0]) < 1e-4; R.append(L)
+    tour_, a, m = {AXE_LEVRES[0]}, R[0][0], R[0][1]
+    while m not in tour_: tour_.add(m); a, m = m, suite(a, m)
+    creux, file = {554: 1}, [554]                                # derrière la lèvre du haut : de proche en proche, sans jamais repasser la fente
+    for a in file:
+        for x in adj[a]:
+            if x not in tour_ and x not in creux: creux[x] = creux[a] + 1; file.append(x)
+    b.rang = creux; b.bouche = np.array(R), np.array(sorted(creux)); return b.bouche
+
+DENTS_H = ((8.6, 10.2, 0), (6.7, 9.0, 0), (7.6, 10.0, 1), (7.0, 8.4, .3), (6.8, 8.0, .3)); DENTS_B = ((5.4, 9.0, 0), (6.0, 9.2, 0), (6.9, 10.2, .8), (7.1, 8.6, .4), (7.2, 8.2, .3))      # largeur, hauteur (mm), pointe
+def bouche(c, F, ivoire='#e6ddca'):
+    """Ce qu'on voit quand les lèvres s'écartent : la cavité, les gencives, vingt dents, la langue. La couleur dit déjà l'ombre ; elle ne se mesure pas."""
+    e, v, b = F['e'], c.v, c.b; R, cav = anneaux(b); out = []; g = np.zeros(len(v), bool); g[cav] = True; f = [q for q in c.faces if g[q].any()]; u = np.unique(np.concatenate(f)); r = -np.ones(len(v), int); r[u] = np.arange(len(u))
+    k = np.array([b.rang.get(int(i), 0) for i in u]); t = lisse(0, 6, k)[:, None]; p = Piece('gorge', v[u], [[int(r[i]) for i in q] for q in f], c.W[u], hx('#8a443c') * (1 - t) + hx('#2a0f0e') * t, HUMIDE); p.ao = np.interp(k, [0, 1, 2, 4, 7], [.80, .55, .32, .12, .03]); out.append(p)
+    H = v[np.unique(b.faces['helper-upper-teeth'][:, :4])]; X, za, zf = np.abs(H[:, 0]).max(), H[:, 2].min(), H[:, 2].max() - .0022 * e; y0 = v[R[0][0], 1]; mm = .001 * e * min(1., X / (.0310 * e))
+    for haut_, D, os_ in ((1, DENTS_H, 'tete'), (0, DENTS_B, 'machoire')):
+        X_, z_, ye = (X, zf, y0 - .0024 * e) if haut_ else (X - .0022 * e, zf - .0026 * e, y0 + .0002 * e); a = np.linspace(0, 1.45, 240); A = np.stack([X_ * np.sin(a), z_ - (zf - za) * (1 - np.cos(a))], 1); s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]
+        def arc(s, d): S = np.abs(s); q = np.array([np.interp(S, s_, A[:, 0]), np.interp(S, s_, A[:, 1])]); w = np.array([np.interp(S + 2e-4, s_, A[:, 0]), np.interp(S + 2e-4, s_, A[:, 1])]) - q; w /= np.linalg.norm(w); sg = 1 if s >= 0 else -1; return np.array([sg * (q[0] - w[1] * d), 0, q[1] + w[0] * d])
+        sens = 1 if haut_ else -1; V, Fa, C, AO = [], [], [], []; iv = hx(ivoire)
+        for cote_ in (1, -1):
+            s0 = .15 * mm
+            for i, (la, ha, po) in enumerate(D):
+                la *= mm; ha *= mm; n0 = len(V); T_ = (-1, -.72, 0, .72, 1); rangs = (0, .30, .62, .90, 1., 1.15)
+                for h in rangs:
+                    for x in T_:
+                        dehors = (.0011 * (1 - abs(x) ** 3) + .0009 * np.sin(np.pi * min(h, 1) * .85) - (.0011 if h > .95 else 0) - (.0042 if h > 1.1 else 0) - (.0006 if h == 0 else 0)) * e; q = arc(cote_ * (s0 + la * (.5 + .5 * x * (.84 + .16 * min(1, h * 1.6)))), dehors)
+                        y = ye + sens * (ha * (1 - min(h, 1)) * (1 - .16 * x * x if h == 0 else 1) + (mm * (.75 * x ** 4 + po * 1.5 * abs(x)) if h > .85 else 0)); V.append(q + [0, y, 0]); f_ = 1 - lisse(.35, 1.02, (s0 + la / 2) / (36 * mm)); C.append(iv * (.62 + .38 * f_) * np.interp(h, [0, .3, .8, 1.], [.80, .97, 1., .92]) * (1 - .30 * abs(x) ** 5) * (hx('#ffffff') * (1 - (h == 0) * .4) + hx('#c98f80') * (h == 0) * .4)); AO.append((.80 * f_ + .04) * np.interp(h, [0, .5, 1, 1.15], [.55, .9, 1, .5]))
+                m = len(T_); q_ = [[n0 + j * m + k, n0 + j * m + k + 1, n0 + (j + 1) * m + k + 1, n0 + (j + 1) * m + k] for j in range(len(rangs) - 1) for k in range(m - 1)]; Fa += q_ if cote_ * sens < 0 else [z[::-1] for z in q_]; s0 += la + .12 * mm
+        n0 = len(V); S = np.linspace(-1, 1, 25) * 36 * mm; bo = np.cumsum([0] + [d[0] for d in D]) * mm        # la gencive suit le collet de chaque dent
+        for h in range(3):
+            for s in S: i = min(len(D) - 1, int(np.searchsorted(bo, abs(s), 'right') - 1)); V.append(arc(s, (.0004, .0021, .0012)[h] * e) + [0, ye + sens * (D[i][1] * mm - (.0012, -.0010, -.0075)[h] * e), 0]); f_ = 1 - lisse(.35, 1.02, abs(s) / (36 * mm)); C.append(hx('#a4615a') * (.6 + .4 * f_)); AO.append((.5 * f_ + .03) * (1, .8, .3)[h])
+        q_ = [[n0 + h * 25 + k, n0 + h * 25 + k + 1, n0 + (h + 1) * 25 + k + 1, n0 + (h + 1) * 25 + k] for h in range(2) for k in range(24)]; Fa += q_ if sens > 0 else [z[::-1] for z in q_]
+        p = Piece('dents', V, Fa, os_, np.array(C), HUMIDE, couche=1.); p.ao = np.array(AO); out.append(p)
+    q = b.faces['helper-tongue'][:, :4]; u = np.unique(q); r[u] = np.arange(len(u)); w = v[u] - [0, .0025 * e, .0010 * e]; t = lisse(w[:, 2].max(), w[:, 2].max() - .040 * e, w[:, 2]); p = Piece('langue', w, [[int(r[i]) for i in dict.fromkeys(x)] for x in q], 'machoire', hx('#a85a55') * (1 - .5 * t[:, None]), HUMIDE, couche=1.); p.ao = .50 * (1 - t) ** 1.5 + .02; out.append(p)
+    return out
 
 LIGNE = lambda z: np.interp(z, [-.10, -.04, .0, .03, .06, .10], [-.075, -.045, .0, .035, .062, .066])
 LIGNE_L = lambda z: np.interp(z, [-.10, -.056, -.047, -.041, -.030, -.006, -.001, .003, .010, .016, .021, .034, .046, .06, .10], [-.075, -.058, -.030, .016, .024, .022, .008, -.012, -.016, -.012, .016, .036, .048, .062, .066])      # l'oreille dégagée, la patte devant

@@ -43,7 +43,7 @@ fabriqués par `outils/3d/` (Blender en Python) et `outils/son/`. `node outils/v
 (il faut Playwright et ffmpeg).
 
 **Les voix.** Dix voix, 156 répliques. Le texte est dans `outils/voix/scenario.txt` ; `monter.py` range les prises dans `app/cine/voix/` et
-leurs durées dans `app/cine/dialogues.js`. Ce sont des voix de synthèse ElevenLabs, créées avec une formule gratuite : usage non commercial,
+leurs durées dans `app/cine/dialogues.js`, puis `levres.py` y ajoute le mouvement des lèvres, son par son. Ce sont des voix de synthèse ElevenLabs, créées avec une formule gratuite : usage non commercial,
 et leur nom doit rester au générique. Les sous-titres se coupent dans « Plus ».
 
 **S'y retrouver.** `app/donnees/` contient les textes (objets, chronique, héritage), `app/js/` le jeu et ses dessins, sans aucune

@@ -145,9 +145,9 @@ Cine.scenes[18] = { duree: 109, vrai: 119, sons: ['commun', 'guerre', 'kale'], d
   f.a(84.0, () => f.son('armer', { ou: S[0], vol: 1.2 }));
   f.a(86.3, () => { E.garde('fourreau', .9); f.porter(A, 'G', () => fourreau.localToWorld(V3(0, .02, .05)), { T: .5, reste: 1.4, poing: .7 }); }); f.a(87.3, () => { E.lacher(); f.lame.maille.visible = false; sabre.removeFromParent(); taille.add(sabre); sabre.position.set(0, 0, 0); sabre.rotation.set(0, 0, Math.PI); A.poing.D = .25; f.son('sabre-rentre', { ou: A, vol: 1.1 }); });
   f.plan(86.2, 88.2, { de: () => A.point('ventre', -.75, .12, 1.25), vers: () => A.point('ventre', -.6, .2, 1.1), cible: () => A.point('ventre', .08, .08, .1), f: 32, flou: .7, netF: .5 });
-  f.plan(88.2, 91.6, { de: () => A.point('tete', -.42, .02, 1.25), vers: () => A.point('tete', -.36, .02, 1.05), cible: () => A.tetePos(), f: 24, flou: .95, netF: .3, main: .4 }); for (const [a, b] of [[88.5, 89.8], [90.5, 94]]) f.chaque(() => { if (f.t > a && f.t < b) A.machoire = .35 + .35 * Math.sin(f.t * 21) * Math.sin(f.t * 7.3); else if (f.t > b && f.t < b + .1) A.machoire = 0; });
+  f.plan(88.2, 91.6, { de: () => A.point('tete', -.42, .02, 1.25), vers: () => A.point('tete', -.36, .02, 1.05), cible: () => A.tetePos(), f: 24, flou: .95, netF: .3, main: .4 });
   f.plan(91.6, 94.4, { de: f.pres(S[0], -.52, 1.62, 1.75), vers: f.pres(S[0], -.44, 1.64, 1.55), cible: () => S[0].tetePos().lerp(S[0].point('mainD'), .22), f: 32, flou: .8, net: () => S[0].tetePos(), netF: .35, face: 1.6 }); f.a(91.6, () => { pist.tremble = 1.4; });
-  f.plan(94.4, 97.0, { de: () => A.point('tete', .34, .0, 1.0), cible: () => A.tetePos(), f: 22, flou: .95, netF: .25, main: .4 }); f.chaque(() => { if (f.t > 94.5 && f.t < 97) A.machoire = .3 + .3 * Math.sin(f.t * 20) * Math.sin(f.t * 6.1); else if (f.t > 97 && f.t < 97.1) A.machoire = 0; });
+  f.plan(94.4, 97.0, { de: () => A.point('tete', .34, .0, 1.0), cible: () => A.tetePos(), f: 22, flou: .95, netF: .25, main: .4 });
   f.plan(97.0, 101.4, { de: S0(2.6, 15.6, 1.35), vers: S0(3.6, 15.7, 1.4), cible: [-1.4, 1.35, 15.8], f: 36, flou: .15, main: .4 }); f.chaque(d => { if (f.t > 99.3) { pist.k = Math.max(0, pist.k - d * 1.1); pist.tremble = Math.max(0, pist.tremble - d); } }); f.a(99.6, () => S[0].regarder([-1.3, .4, 15.5], .8));
 
   /* ── 8. Le rapport ── */

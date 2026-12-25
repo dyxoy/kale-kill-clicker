@@ -24,8 +24,11 @@ def peindre_visage(c, F, peau, style, cote=512):
     col = mix(col, rouge, av * .45 * np.exp(-((ax - .042) / .020) ** 2 - ((dy + .040) / .020) ** 2)); col = mix(col, rouge, av * .55 * np.exp(-(ax / .014) ** 2 - (ny / .014) ** 2)); col = mix(col, rouge, .5 * lisse(.070, .082, ax) * (dy > -.05) * (dy < .03))
     yo = ((ax - ec) / .021) ** 2; col = mix(col, sombre, av * .60 * np.exp(-yo - ((dy + .012) / .010) ** 2)); col = mix(col, sombre, av * .50 * np.exp(-yo * .8 - ((dy - .008) / .008) ** 2)); col = mix(col, hx('#1a0e08'), av * style.get('khol', .75) * np.exp(-((ax - ec) / .0165) ** 4 - ((np.abs(dy) - .0052 + ((ax - ec) / .0165) ** 2 * .0040) / .0016) ** 2))
     # lèvres
-    lx, lh, lb = F['lx'] / e, (F['lh'] - F['bouche'][1]) / e, (F['bouche'][1] - F['lb']) / e; q = np.clip(ax / lx, 0, 1); hh = lh * (1 - q ** 2.2) * (1 - .18 * np.exp(-(ax / .004) ** 2)); bb = lb * (1 - q ** 2.0); lev = lisse(hh + .0012, hh - .0008, by) * lisse(-bb - .0012, -bb + .0008, by) * (ax < lx * 1.02) * av
-    col = mix(col, hx(style.get('levres', '#7a4236')), lev * .75)
+    R = anneaux(c.b)[0]; i_ = np.arange(20); rg = np.where(i_ < 12, 7.3 - 6.0 * lisse(4, 11.5, i_), 1.3 + 5.4 * lisse(12, 18, i_)); k_ = np.floor(rg).astype(int); w_ = (rg - k_)[:, None]; bord = c.v[R[k_, i_]] * (1 - w_) + c.v[R[np.minimum(k_ + 1, len(R) - 1), i_]] * w_      # leur bord suit les boucles du modèle, jusqu'au coin
+    pix = lambda q: [tuple(z * N) for z in uv_tete(q, F)]; miroir = lambda q: q[-2:0:-1] * [-1, 1, 1]; im = Image.new('L', (N, N), 0); ImageDraw.Draw(im).polygon(pix(np.concatenate([bord, miroir(bord)])), fill=255); lev = np.asarray(im.filter(ImageFilter.GaussianBlur(N / 1024 * 1.7))) / 255. * av
+    fente = c.v[R[0]]; ys = np.interp(ax * e, fente[:13, 0], fente[:13, 1]); dessus = lisse(-.0004, .0006, (y - ys) / e); rides = bruit(np.stack([x * 1., y * .16, z * .2], -1), 900); lc = hx(style.get('levres', '#7a4236'))
+    col = mix(col, lc * [.92, .88, .88], lev * dessus * .80); col = mix(col, lc * [1.03, .96, .95], lev * (1 - dessus) * .84); col *= (1 - lev * (.16 * (rides - .5) + .02))[..., None]
+    im = Image.new('L', (N, N), 0); ImageDraw.Draw(im).line(pix(np.concatenate([fente[:13], fente[:13][::-1] * [-1, 1, 1]])[np.r_[13:26, 0:13]]), fill=255, width=max(1, round(N / 1024 * 1.6))); col *= (1 - .42 * av * np.asarray(im.filter(ImageFilter.GaussianBlur(N / 1024 * .9))) / 255.)[..., None]
     if style.get('age', 0) > 0:
         a = style['age']; ri = np.zeros((N, N))
         for k in range(4): ri += np.exp(-((dy - .052 - .0085 * k - .003 * np.cos(ax * 60 + k)) / .0011) ** 2) * lisse(.052, .03, ax)
@@ -55,7 +58,7 @@ def peindre_visage(c, F, peau, style, cote=512):
 
 def ombres(pieces, ech=48, dist=.22, sol=False):
     """Occlusion ambiante par sommet, calculée par Cycles sur l'ensemble du personnage (barbe exclue)."""
-    dur = [p for p in pieces if p.nom != 'barbe']; v = np.concatenate([p.v for p in dur]); f, d = [], 0
+    dedans = {'gorge', 'dents', 'langue'}; dur = [p for p in pieces if p.nom != 'barbe' and p.nom not in dedans]; v = np.concatenate([p.v for p in dur]); f, d = [], 0
     for p in dur: f += [[i + d for i in q] for q in p.f]; d += len(p.v)
     vider(); o = ct.objet('tout', v, f); me = o.data; a = me.color_attributes.new('ao', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = a
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; w = bpy.data.worlds.new('m'); sc.world = w; w.light_settings.distance = dist
@@ -63,7 +66,8 @@ def ombres(pieces, ech=48, dist=.22, sol=False):
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); r = np.zeros(len(v) * 4); me.color_attributes['ao'].data.foreach_get('color', r); r = r.reshape(-1, 4)[:, 0]
     k = 0; t = cKDTree(v)
     for p in pieces:
-        if p.nom != 'barbe': p.ao = r[k:k + len(p.v)]; k += len(p.v)
+        if p.nom in dedans: p.ao = (np.asarray(p.ao) - .15) / .85      # la bouche connaît déjà son ombre
+        elif p.nom != 'barbe': p.ao = r[k:k + len(p.v)]; k += len(p.v)
         else: p.ao = np.clip(r[t.query(p.v)[1]] * (.45 + .55 * p.k), 0, 1)
 
 def assembler(pieces):
@@ -110,7 +114,7 @@ def empaqueter(nom, r, P, dossier, extra=None, image=None, qualite=88):
 
 def lointain(nom, pieces, c, dossier, image, cible=2600):
     """La même personne pour les foules : peu de triangles, un petit visage."""
-    FINS = {'boucle', 'oeil', 'jugulaire', 'galon', 'bouton', 'lunettes', 'insigne', 'cocarde', 'crocs', 'cils', 'ourlet', 'couture', 'lacet', 'curseur', 'zip', 'brode', 'passepoil', 'filet', 'liseré', 'pankou', 'ruban', 'medaille', 'cordon', 'aiguillette', 'poignet', 'epaulette', 'pattes', 'bague', 'patte', 'poche', 'sangle', 'languette', 'cote', 'roule', 'maille'}
+    FINS = {'boucle', 'oeil', 'jugulaire', 'galon', 'bouton', 'lunettes', 'insigne', 'cocarde', 'crocs', 'cils', 'ourlet', 'couture', 'lacet', 'curseur', 'zip', 'brode', 'passepoil', 'filet', 'liseré', 'pankou', 'ruban', 'medaille', 'cordon', 'aiguillette', 'poignet', 'epaulette', 'pattes', 'bague', 'patte', 'poche', 'sangle', 'languette', 'cote', 'roule', 'maille', 'gorge', 'dents', 'langue'}
     L = [p for p in pieces if p.nom not in FINS and not (p.nom == 'barbe' and p.k.max() > .5)]; tot = sum(p.tris() for p in L); out = []
     for p in L:
         q = simplifier(p, max(24, int(p.tris() * cible / tot * (.8 if p.nom == 'tete' else .35 if p.nom in ('meches', 'main', 'gant', 'pied') else 1.5 if p.nom in ('haut', 'pantalon', 'voile') else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q)

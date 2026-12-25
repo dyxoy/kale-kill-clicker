@@ -57,7 +57,7 @@ for s, z in (('G', 1), ('D', -1)):
     h_, k = c.p('cuisse' + s), c.p('tibia' + s); d = u_(k - h_); N = u_([z, 0, .12]); C = h_ + d * .285 * e + N * .09; p += poche(jog, aj, C, N, -d, .135 * e, .165 * e, '#30343b', SERGE, rabat=.30, ep=.006, bombe=.012, bout=(.0065 * e, GRIS), soufflet=True)
     ch = c.p('pied' + s); r, f = anneau(arbre(Piece('x', *ct.sous_maillage(c.v, c.tights, np.sign(c.v[:, 0]) == z)[::-1][:0], 0, 1, 0)) if False else aj, ch + np.array([0, .100, 0]) * e, haut_y, av, .050 * e, .0025 * e, n=36, rang=6, ecart=.002, portee=.085 * e, dedans=True); p.append(Piece('cote', r, f, poids_proches(r, jog), hx('#22252a'), TRICOT))
     p.append(bande(jog, aj, [k + np.array([z * .02, y, .2]) * e for y in np.linspace(.085, -.085, 7)], .100 * e, .0030, '#2a2d33', RIPSTOP, 'genou', vers=av))
-dit('détails'); T, F = tete_fine(c); H = cuir_chevelu(c, F); p.append(T)
+dit('détails'); T, F = tete_fine(c); H = cuir_chevelu(c, F); p.append(T); p += bouche(c, F)
 cote = lambda P: np.clip((np.abs(P[..., 0]) / e - .050) / .016, 0, 1); haut_t = lambda P: lisse(.050, .078, (P[..., 1] - F['yeux']) / e)      # rasé sur les côtés, long dessus
 p += duvet(T, F, lambda P: np.clip(lisse(-.002, .030, H(P)) * (1 - .6 * haut_t(P)), 0, 1) * (P[..., 1] > F['yeux'] - .055 * e), lambda P: (.0016 + .0036 * lisse(.0, .055, H(P))) * e, '#120b08', 4)
 haut_t, coupe = coupe_arham(F, e)

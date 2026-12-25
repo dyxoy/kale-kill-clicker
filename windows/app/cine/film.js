@@ -74,8 +74,8 @@ class Film {
   voix(t, id, o) { return this.a(t, () => this.parler(id, o)); }
   /** Si quelqu'un parle encore, la réplique attend son tour. La voix et son texte suivent la vraie horloge : un ralenti ne les étire pas. `part: [a, b]` : n'en dire qu'un morceau, de la seconde a à la seconde b, coupé dans un silence ; `dis` : le texte de ce morceau. */
   parler(id, { A = null, vol = 1, silence = .30, salle = A ? .10 : 0, fort = 1, suite = null, part = null, dis = null } = {}) {
-    const D = Cine.dialogues[id]; if (!D) { (this.casses ||= []).push('réplique absente : ' + id); return this; } const quand = Math.max(this.tr + .02, this.parleFin + silence), [qui, toute, tout, souffle] = D, [de, a = toute] = part || [0], duree = a - de, texte = dis || tout, env = part && souffle ? souffle.slice(Math.round(de * 15)) : souffle; this.parleFin = quand + duree;
-    this.paroles.push({ id, qui, texte, env, A, fort, suite, t0: quand, t1: quand + duree, muet: !Cine.voixPretes.has(id) }); this.mix?.dire?.(id, { quand, vol, salle, ...(part ? { de, duree } : {}) }); return this;
+    const D = Cine.dialogues[id]; if (!D) { (this.casses ||= []).push('réplique absente : ' + id); return this; } const quand = Math.max(this.tr + .02, this.parleFin + silence), [qui, toute, tout, ouvre, forme = ''] = D, [de, a = toute] = part || [0], duree = a - de, texte = dis || tout, env = ouvre.slice(Math.round(de * 20)), ronde = forme.slice(Math.round(de * 20)); this.parleFin = quand + duree;
+    this.paroles.push({ id, qui, texte, env, ronde, A, fort, suite, t0: quand, t1: quand + duree, muet: !Cine.voixPretes.has(id) }); this.mix?.dire?.(id, { quand, vol, salle, ...(part ? { de, duree } : {}) }); return this;
   }
   /** Le nom de quelqu'un, à l'écran, la première fois qu'on le voit. */
   presenter(t, nom, sous = '', o = {}) { return this.a(t, () => this.ihm.carte?.(nom, sous, o)); }
@@ -192,10 +192,10 @@ class Film {
     this.blanc *= Math.exp(-dt * 13); this.choc = (this.choc || 0) * Math.exp(-dt * 8); u.uExpo.value = (this.expo ?? 1) * (1 + this.blanc * 3); u.uChoc.value = this.choc; u.uAberration.value = .006 + .09 * this.choc; u.uVoile.value = this.noir;
   }
   cibleOmbre() { const c = this.camera, v = V3(0, 0, -1).applyQuaternion(c.quaternion); v.y = 0; if (v.lengthSq() < .01) v.set(0, 0, 1); return c.position.clone().addScaledVector(v.normalize(), this.ombreR * .72).setY(this.sol(c.position.x, c.position.z)); }
-  /** Les lèvres suivent la voix enregistrée, quinze ouvertures par seconde. */
+  /** Les lèvres suivent la voix enregistrée, vingt fois par seconde : leur ouverture, et leur forme, ronde sur « ou », étirée sur « i ». */
   _levres() {
-    for (const p of this.paroles) { if (p.suite && this.tr >= p.t1) { const g = p.suite; p.suite = null; this._sur(g, this); } const A = p.A; if (!A) continue; const k = (this.tr - p.t0) * 15; if (k < 0) continue; if (this.tr >= p.t1) { A.machoire = 0; p.A = null; continue; }
-      const i = Math.floor(k), n = j => (parseInt(p.env[j], 36) || 0) / 35, o = p.env ? mele(n(i), n(i + 1), k - i) : .45 * Math.abs(Math.sin(k * .62 + Math.sin(k * .27) * 1.4)) * Math.min(1, (p.t1 - this.tr) * 5); A.machoire = p.fort * (.03 + .62 * o * o + .10 * o); }
+    for (const p of this.paroles) { if (p.suite && this.tr >= p.t1) { const g = p.suite; p.suite = null; this._sur(g, this); } const A = p.A; if (!A) continue; const k = (this.tr - p.t0) * 20; if (k < 0) continue; if (this.tr >= p.t1) { A.machoire = A.mots.value = 0; p.A = null; continue; }
+      const i = Math.floor(k), lu = (s, vide) => { const n = j => j < s.length ? parseInt(s[j], 36) : vide; return mele(n(i), n(i + 1), k - i); }, o = p.env ? lu(p.env, 0) / 35 : .6 * Math.abs(Math.sin(k * .46 + Math.sin(k * .2) * 1.4)) * Math.min(1, (p.t1 - this.tr) * 5), r = p.ronde ? lu(p.ronde, 17.5) / 17.5 - 1 : 0; A.machoire = p.fort * .44 * o; A.mots.value = r * (r > 0 ? .85 : .6); }
     if (this.paroles.length && this.paroles.every(p => this.tr > p.t1 + 1)) this.paroles.length = 0;
   }
   _textes() { let q = null; for (const p of this.paroles) if (this.tr >= p.t0 - .04 && this.tr < p.t1 + .40) q = p; if (!q && !this.cote) for (const x of this.textes) if (this.t >= x.t0 && this.t < x.t1) q = x; if (q !== this.texteActif) { this.texteActif = q; this.ihm.texte?.(q); } }

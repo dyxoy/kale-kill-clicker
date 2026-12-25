@@ -29,7 +29,7 @@ if Q.get('galons'):
                 pts = [o + d * (.135 + .024 * k + .030 * t) * e + la * g * .040 * (1 - t) * e + dehors * .3 for t in (0, 1)]; ch = []
                 for w in np.linspace(0, 1, 5): x = pts[0] * (1 - w) + pts[1] * w; h = a.ray_cast(Vector(x), Vector(-dehors))[0]; ch.append(np.array(h) + dehors * .004 if h is not None else x - dehors * .24)
                 r, f = ruban(np.array(ch), np.array([dehors] * 5), .012 * e, .002, plis=1); p.append(Piece('galon', r, f, poids_proches(r, v), hx('#e8dcb0'), TISSU))
-T, F = tete_fine(c); p.append(T); p += yeux_fins(c); p += cils(c)
+T, F = tete_fine(c); p.append(T); p += bouche(c, F); p += yeux_fins(c); p += cils(c)
 if S['barbe'] or S['moustache']: p += poils(T, F, c, S, Q['poil'], couches=4 if not H else 6)
 if Q.get('crocs'): p += crocs(c, F, Q['poil'], L=.8, relever=.6)
 if Q.get('turban'): p += turban(c, Q['turban'], tours=6, ample=1.0, pan=False, sikh=True, hauteur=1.05, fin=True)

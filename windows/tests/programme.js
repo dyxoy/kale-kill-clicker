@@ -16,5 +16,5 @@ async function lancer() {
   await page.waitForTimeout(900);
   return { app, page, erreurs };
 }
-const photo = (page, nom) => page.screenshot({ path: path.join(captures, nom + '.png') });
+const photo = (page, nom) => page.screenshot({ path: path.join(captures, nom + '.png'), timeout: 180000 });            // sans carte graphique, une image de film peut se faire attendre
 module.exports = { lancer, photo, dossier };
