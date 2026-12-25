@@ -19,10 +19,10 @@ const COUPS = {
 
 class Escrime {
   constructor(acteur, objet, { cote = 'D', deux = false, ecart = .16, garde = 'garde', zc = .62, r = .0145 } = {}) {
-    const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(); this.a = acteur; this.o = objet; this.cote = cote; this.deux = deux; this.ecart = ecart; this.zc = zc; this.k = 1; this.poids = 1;
+    const moi = this, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(); this.a = acteur; this.o = objet; this.cote = cote; this.deux = deux; this.ecart = ecart; this.zc = zc; this.k = 1; this.poids = 1;
     this.r = r; this.main = acteur.tenir(objet, cote, { r, tourne: cote === 'G' ? Math.PI : 0 }); this.l = { p: V().fromArray(GARDES[garde].p), d: V().fromArray(GARDES[garde].d).normalize(), t: GARDES[garde].t, x: 0 }; this.e = V().set(0, -1, 0); this.file = []; this.temps = 0; this.nom = garde;
     this.pm = V(); this.dm = V(); this.g = V(); this.g2 = V(); this.q = Q(); this.q2 = Q(); this.base = Q(); this.o0 = V(); this.pole = V(); this.pole2 = V(); this.tip = V(); this.tip0 = null; this.wa = V(); this.wb = V(); this.appui = 0; this.appuiV = 0; this.vif = 0;
-    acteur.ik[cote] = { cible: () => this.poids > 0 ? this.g : null, q: () => this.q, coude: () => this.pole, get poids() { return acteur.escrime?.poids ?? 1; } }; if (deux) { const c2 = cote === 'D' ? 'G' : 'D'; acteur.poing[c2] = acteur.empoigne(c2, r).poing; acteur.ik[c2] = { cible: () => this.g2, q: () => this.q2, coude: () => this.pole2, get poids() { return acteur.escrime?.poids ?? 1; } }; }
+    acteur.ik[cote] = { cible: () => this.poids > 0 ? this.g : null, q: () => this.q, coude: () => this.pole, get poids() { return acteur.escrime?.poids ?? 1; } }; if (deux) { const c2 = cote === 'D' ? 'G' : 'D'; acteur.poing[c2] = acteur.empoigne(c2, r).poing; acteur.ik[c2] = { get prise() { return moi.ecart; }, cible: () => this.g2, q: () => this.q2, coude: () => this.pole2, get poids() { return acteur.escrime?.poids ?? 1; } }; }
     acteur.escrime = this; acteur.avant.push(this.f = dt => this.maj(dt));
   }
   _etat() { return { p: this.l.p.clone(), d: this.l.d.clone(), t: this.l.t, x: this.l.x }; }
@@ -40,14 +40,20 @@ class Escrime {
   maj(dt) {
     const A = this.a, T = Acteur, L = this.l; if (this.poids <= 0) return; let reste = dt;
     while (this.file.length) {
-      const S = this.file[0], k0 = Math.min(1, (this.temps + reste) / S.T); if (k0 >= 1 && this.file.length) { reste = Math.max(0, this.temps + reste - S.T); this.temps = 0; this.file.shift(); this._place(S, 1); S.fin?.(); if (S.touche && this.auContact) { const f = this.auContact; this.auContact = null; this._repere(); this._poser(dt); A.apres.push(() => f(this)); return; } if (this.file[0]?.coup === undefined && S.coup) this.appuiV *= .6; if (!this.file.length) this.appuiV = 0; continue; }
+      const S = this.file[0], k0 = Math.min(1, (this.temps + reste) / S.T); if (k0 >= 1 && this.file.length) { reste = Math.max(0, this.temps + reste - S.T); this.temps = 0; this.file.shift(); this._place(S, 1); S.fin?.(); if (S.touche && this.auContact) { const f = this.auContact; this.auContact = null; this._repere(dt); this._poser(dt); A.apres.push(() => f(this)); return; } if (this.file[0]?.coup === undefined && S.coup) this.appuiV *= .6; if (!this.file.length) this.appuiV = 0; continue; }
       this.temps += reste; this._place(S, k0); break;
     }
-    this.appui = mele(this.appui, this.appuiV, 1 - Math.exp(-dt * 11)); this._repere(); this._poser(dt);
+    this.appui = mele(this.appui, this.appuiV, 1 - Math.exp(-dt * 11)); this._repere(dt); this._poser(dt);
   }
   _place(S, k) { const L = this.l, e = S.aise === 'coup' ? Math.pow(k, 2.1) : AISANCES[S.aise](k); L.p.lerpVectors(S.a.p, S.b.p, e); this._slerp(S.a.d, S.b.d, S.aise === 'coup' ? Math.pow(k, 2.5) : e, L.d); L.t = mele(S.a.t, S.b.t, S.aise === 'coup' ? Math.pow(k, 1.5) : e); L.x = mele(S.a.x, S.b.x, e); this.seg = S; this.segK = e; }
+  /** Le cap change d'un coup (un autre adversaire) : la garde tourne vers lui, elle n'y saute pas. */
+  _virer(cap, dt) {
+    const R = this.vire ||= { b: cap, vu: cap, e: 0, t: 1, T: 1 }, tour = x => Math.atan2(Math.sin(x), Math.cos(x));
+    if (Acteur.frais) R.t = R.T; else if (dt > 0 && Math.abs(tour(cap - R.b)) > .22) { R.e = tour(R.vu - cap); let r = -this.temps; for (const S of this.file) { r += S.T; if (S.touche) break; } R.T = Math.min(borne(.10 + .10 * Math.abs(R.e), .12, .32), this.file.some(S => S.touche) ? Math.max(.05, r * .8) : 1); R.t = 0; }      // revenue dans l'axe avant de toucher
+    if (dt > 0 || Acteur.frais) R.b = cap; R.t = Math.min(R.T, R.t + dt); return R.vu = R.t < R.T ? cap + R.e * (1 - AISANCES.doux(R.t / R.T)) : cap;
+  }
   /** Le repère du corps : là où il regarde, à hauteur de poitrine. */
-  _repere() { const A = this.a, T = Acteur; A.os[0].getWorldQuaternion(T.Q1); T.V1.set(0, 0, 1).applyQuaternion(T.Q1); let cap = Math.atan2(T.V1.x, T.V1.z); if (this.cap !== undefined) cap = typeof this.cap === 'function' ? this.cap() : this.cap; if (this.capL === undefined) this.capL = cap; this.capL = cap; this.base.setFromAxisAngle(T.HAUT, cap); this.o0.setFromMatrixPosition(A.os[3].matrixWorld); this.o0.y += .06; const e = this.ech = A.P[0].y / .98; return e; }
+  _repere(dt = 0) { const A = this.a, T = Acteur; A.os[0].getWorldQuaternion(T.Q1); T.V1.set(0, 0, 1).applyQuaternion(T.Q1); let cap = Math.atan2(T.V1.x, T.V1.z); if (this.cap !== undefined) cap = typeof this.cap === 'function' ? this.cap() : this.cap; cap = this.capL = this._virer(cap, dt); this.base.setFromAxisAngle(T.HAUT, cap); this.o0.setFromMatrixPosition(A.os[3].matrixWorld); this.o0.y += .06; const e = this.ech = A.P[0].y / .98; return e; }
   _poser(dt) {
     const A = this.a, T = Acteur, L = this.l, e = this.ech, S = this.seg; A.penche.y = mele(A.penche.y, L.t, 1 - Math.exp(-(dt || .016) * 30)); A.penche.x = mele(A.penche.x, L.x, 1 - Math.exp(-(dt || .016) * 24));
     this.dm.copy(L.d).applyQuaternion(this.base); this.pm.copy(L.p).multiplyScalar(e).applyQuaternion(this.base).add(this.o0);

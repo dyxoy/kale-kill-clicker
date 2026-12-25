@@ -120,6 +120,11 @@ class Acteur {
   /** Pose l'acteur : x, z au sol, a l'angle où il regarde (0 : vers +z). */
   /** Déplace l'acteur sans rien changer à son geste. */
   glisser(dx, dz) { const L = this.lieu; for (const c of this.couches) { const n = { ...c.lieu, x: c.lieu.x + dx, z: c.lieu.z + dz }; if (c.lieu === L) this.lieu = n; c.lieu = n; } if (this.lieu === L) this.lieu = { ...L, x: L.x + dx, z: L.z + dz }; this.pos.x += dx; this.pos.z += dz; return this; }
+  /** Mène un marcheur au point voulu (le lit qu'il porte, le radeau qu'il pousse) : sa marche donne le pas, elle n'avance pas une seconde fois. */
+  mener(x, z, a = this.lieu.a) {
+    for (const c of this.couches) { const n = { x, z, a }; if (c.clip.duree && !c.clip.place) { const o = { x: 0, z: 0, a }, d = this._racine({ ...c, t: 0, lieu: o }), e = this._racine({ ...c, t: c.clip.duree, lieu: o }), k = c.t / c.clip.duree; n.x -= (e.x - d.x) * k; n.z -= (e.z - d.z) * k; } c.lieu = n; }
+    this.lieu = { x, z, a }; this.pos.x = x; this.pos.z = z; return this;
+  }
   placer(x, z, a = this.lieu.a) { this.lieu = { x, z, a }; for (const c of this.couches) c.lieu = this.lieu; this.pos.x = x; this.pos.z = z; return this; }
 
   /** Lance un mouvement. Il part de l'endroit et de la direction où se trouve l'acteur, sauf `lieu` donné. */
@@ -169,7 +174,7 @@ class Acteur {
     if (!this.actif) return;
     this.t += dt; const vu = typeof this.regard === 'function' ? this.regard() : this.regard; this.vu = vu ? enV(vu) : null;      // lu avant de bouger : l'objet regardé est peut-être dans la main
     this._paupieres(dt);
-    if (this.mou) { this.mou.maj(dt); this._mains(); this._monde(); for (const f of this.avant) f(dt); return; }
+    if (this.mou) { this.mou.maj(dt); this.gestes = null; this._mains(); this._monde(); for (const f of this.avant) f(dt); return; }
     this._avancerPiste(this.couches, dt); this._avancerPiste(this.haut, dt);
     const T = Acteur, q = T.Q1, axe = T.V1, Y = T.Q2; let premier = true;
     for (const c of this.couches) {
@@ -181,7 +186,7 @@ class Acteur {
     for (const c of this.haut) { const s = this._img(c), p = AISANCES.doux(borne(c.p)) * c.max; for (let i = 1; i < 23; i++) { this._lire(c, i, q, s); this.q[i].slerp(q, p); } }
     /* on respire */
     const b = Math.sin(this.t * this.souffle) * .5 + .5; q.setFromAxisAngle(T.X, -.022 * b); this.q[3].multiply(q); q.setFromAxisAngle(T.X, .016 * b); this.q[4].multiply(q);
-    const W = this.sursaut; if (W.lengthSq() > 1e-6) W.multiplyScalar(Math.exp(-dt * 6));
+    const W = this.heurt ||= new THREE.Vector3(); if (this.sursaut.lengthSq() > 1e-6) this.sursaut.multiplyScalar(Math.exp(-dt * 6)); W.lerp(this.sursaut, Acteur.frais ? 1 : 1 - Math.exp(-dt * 42));      // un choc monte en trois images, il ne téléporte pas la tête
     const Pe = this._buste(dt); if (Pe.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((Pe.x + W.x) * .4, (Pe.y + W.y) * .4, (Pe.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
     if (this.assise) { const S = this.assise, w = AISANCES.doux(borne(S.p ?? 1)), Q = Acteur.Q5; if (w > 0) { for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { Q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') Q.multiply(q.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].slerp(Q, w); } this.pos.y = mele(this.pos.y, S.h ?? .17, w); if (S.droit !== undefined) { Q.setFromAxisAngle(T.HAUT, this.lieu.a); q.setFromAxisAngle(T.X, S.droit); Q.multiply(q); this.q[0].slerp(Q, w); } } }
@@ -194,7 +199,7 @@ class Acteur {
     if (this.sol) this._pieds(); this._plat();
     for (const f of this.avant) f(dt);
     this._genoux(dt);
-    for (const c of 'GD') if (this.ik[c]) this.tendre(c, this.ik[c].cible, this.ik[c].poids ?? 1, this.ik[c].q, this.ik[c].coude);
+    for (const c of 'GD') { const I = this.ik[c] || null; this._bras(c, I, I ? this.tendre(c, I.cible, I.poids ?? 1, I.q, I.coude) || 0 : 0, dt); }
     if (this.apres.length) { const L = this.apres; this.apres = []; for (const f of L) f(); }
     this._etoffe();
   }
@@ -260,6 +265,20 @@ class Acteur {
       if (this.mou) for (const k of [d, d + 1, d + 2]) this.os[k].quaternion.copy(this.q[k]); }
   }
 
+  /** Une main qui reçoit, perd ou change sa consigne n'y saute pas : le bras part de la pose qu'il avait et rejoint la nouvelle. Au début d'un plan (`Acteur.frais`), il n'y a rien à rejoindre. */
+  _bras(c, I, w, dt) {
+    const T = Acteur, L = [NO['bras' + c], NO['avantbras' + c], NO['main' + c]], G = this.gestes ||= {}, neuf = !G[c], S = G[c] ||= { vu: L.map(() => new THREE.Quaternion()), e: L.map(() => new THREE.Quaternion()), m: new THREE.Vector3(), I: null, w: 0, r: 0, t: 1, T: 1, n: 0 };
+    const m = T.V6.setFromMatrixPosition(this.os[L[2]].matrixWorld); this.os[3].worldToLocal(m);      // la main, vue de la poitrine
+    if (neuf || Acteur.frais) S.t = S.T;
+    else if (dt > 0) {
+      const d = m.distanceTo(S.m) * this.ech, r = I?.prise ?? 0, autre = I !== S.I || Math.abs(w - S.w) > .3 || Math.abs(r - S.r) > .12, saut = I && I === S.I && !this.escrime && !this.arme && d > Math.max(.2, 9 * dt);
+      if ((autre || saut) && !S.n && d > .05) { L.forEach((i, j) => S.e[j].copy(S.vu[j]).multiply(T.Q1.copy(this.os[i].quaternion).invert())); S.t = 0; S.T = borne(.14 + d * .26, .16, .38); }
+      S.n = autre || saut ? 2 : Math.max(0, S.n - 1);      // une consigne remplacée à chaque image n'est pas un nouveau geste
+    }
+    if (dt > 0 || Acteur.frais || neuf) { S.I = I; S.w = w; S.r = I?.prise ?? 0; S.m.copy(m); }
+    if (S.t < S.T) { S.t = Math.min(S.T, S.t + dt); const k = 1 - AISANCES.doux(S.t / S.T); if (k > 0) { L.forEach((i, j) => this.os[i].quaternion.premultiply(T.Q1.identity().slerp(S.e[j], k))); this.os[L[0]].updateWorldMatrix(false, true); } }
+    if (dt > 0 || Acteur.frais || neuf) L.forEach((i, j) => S.vu[j].copy(this.os[i].quaternion));
+  }
   /** Hors du combat, un buste ne se penche pas d'une image à l'autre : quand le réglage saute, l'écart se rattrape. Au début d'un plan (`Acteur.frais`), il n'y a rien à rattraper. */
   _buste(dt) {
     const P = this.penche, S = this.buste ||= { v: P.clone(), e: new THREE.Vector3(), r: new THREE.Vector3(), t: 1, T: 1 }, d = S.v.distanceTo(P), reste = () => S.t < S.T ? 1 - AISANCES.doux(S.t / S.T) : 0, H = this.couches[this.couches.length - 1];
@@ -302,13 +321,14 @@ class Acteur {
     T.Q1.setFromUnitVectors(T.V4.copy(C).sub(B).normalize(), T.V5.copy(A).addScaledVector(u, d).sub(B).normalize()); this._tournerMonde(this.os[b], T.Q1);
   }
   tendre(cote, cible, poids = 1, q = null, pole = null) {
-    if (poids <= 0) return; let p = typeof cible === 'function' ? cible() : cible; if (!p) return; if (!p.isVector3) p = enV(p);
+    if (poids <= 0) return 0; let p = typeof cible === 'function' ? cible() : cible; if (!p) return 0; if (!p.isVector3) p = enV(p);
     const E = Acteur, dehors = pole ? null : E.V11.setFromMatrixPosition(this.os[NO['bras' + cote]].matrixWorld).sub(E.V12.setFromMatrixPosition(this.os[NO['bras' + (cote === 'G' ? 'D' : 'G')]].matrixWorld)).normalize();
     this.deuxOs(NO['bras' + cote], NO['avantbras' + cote], NO['main' + cote], p, poids, typeof pole === 'function' ? pole() : pole, dehors);
     const w = typeof q === 'function' ? q() : q;
     if (w) { const o = this.os[NO['main' + cote]], t = o.parent, a = t.parent, T = Acteur; a.getWorldQuaternion(T.Q3); T.Q4.copy(T.Q3).invert().multiply(w);
       /* la torsion du poignet se répartit dans l'avant-bras */
       T.V1.copy(o.position).normalize(); const k = T.V1.x * T.Q4.x + T.V1.y * T.Q4.y + T.V1.z * T.Q4.z, an = 2 * Math.atan2(k, T.Q4.w), tw = Math.abs(an) > Math.PI ? an - Math.sign(an) * 2 * Math.PI : an; T.Q2.setFromAxisAngle(T.V1, tw * .55); t.quaternion.slerp(T.Q2, poids); T.Q4.premultiply(T.Q2.copy(t.quaternion).invert()); o.quaternion.slerp(T.Q4, poids); t.updateWorldMatrix(false, true); }
+    return poids;
   }
   /** Fente : le bassin descend, un pied devant, un pied derrière. */
   _fente() {
