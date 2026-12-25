@@ -25,7 +25,7 @@ const LUMIERE_PERSO = () => THREE.ShaderChunk.lights_physical_pars_fragment
 	reflectedLight.directDiffuse += irrD * diffuseBRDF * (1. - F);
 	if (gMeche > 0.) { vec3 H = normalize(directLight.direction + geometryViewDir); float a = dot(gFil, H), b = saturate(dot(geometryNormal, directLight.direction) * .7 + .3), a2 = a + .16; reflectedLight.directSpecular += directLight.color * b * (pow(max(1. - a * a, 0.), 60.) * vec3(.02) + pow(max(1. - a2 * a2, 0.), 14.) * material.diffuseContribution * .16); }`);
 
-function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null, rire = null, larme = null, mots = null } = {}) {
+function matierePerso(visage, U, { teinte = null, coupe = null, foule = null, oeil = null, rire = null, larme = null, mots = null, porte = !!foule } = {}) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { uVisage: { value: visage }, uTeinte: { value: teinte ? new THREE.Color(teinte) : new THREE.Color(1, 1, 1) }, uCoupe: { value: coupe || new THREE.Vector2(-9, 9) }, uOeil: oeil || { value: new THREE.Vector4(0, 0, -1, 0) }, uPeau: { value: oeil?.peau || new THREE.Vector3(.2, .1, .06) }, uRire: rire || { value: new THREE.Vector4(0, 0, 0, 0) }, uLarme: larme || { value: new THREE.Vector2(0, .031) }, uMots: mots || { value: 0 }, ...(foule ? { uPas: foule } : {}) });
@@ -39,8 +39,15 @@ attribute vec4 teinte; attribute vec3 genre; varying vec4 vTeinte; varying vec3 
 #include <skinning_vertex>
 ${foule ? 'transformed = mix(position, suite, uPas);' : ''}
 vTeinte = teinte; vGenre = genre; vRepos = position; vNr = normal; vTete = uv;
-{ float so = genre.x < .5 ? 0. : genre.y / 255.; so *= so; float ph = position.x * 7. + position.y * 5. + position.z * 6.;
-  transformed += uVent * so * (.55 + .30 * sin(uTemps * 5.1 + ph) + .15 * sin(uTemps * 11.3 - ph * 2.1)); transformed.y += so * length(uVent) * .16 * sin(uTemps * 7.7 + ph * 1.7); }`);
+{ float so = genre.x < .5 ? 0. : genre.y / 255.; so *= so;
+  if (so > 0.) { float ph = position.x * 7. + position.y * 5. + position.z * 6.; vec3 d = ${foule ? 'uVent * mat3(instanceMatrix)' : 'uVent'} * so * (.55 + .30 * sin(uTemps * 5.1 + ph) + .15 * sin(uTemps * 11.3 - ph * 2.1));
+#ifdef USE_SKINNING
+  vec2 r = transformed.xz - (getBoneMatrix(0.) * vec4(0., 1., 0., 1.)).xz;
+#else
+  vec2 r = transformed.xz;
+#endif
+${porte ? '  r /= max(length(r), .04); float a = dot(d.xz, r); d.xz = r * max(a, 0.) * 1.15 + (d.xz - r * a) * mix(.22, .9, smoothstep(1., 1.35, position.y));      // une étoffe portée s\'écarte du corps, jamais dedans : au vent, elle se plaque sur les jambes' : ''}
+  transformed += d; transformed.y += so * length(uVent) * .16 * sin(uTemps * 7.7 + ph * 1.7); } }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vNr; varying vec2 vTete; uniform sampler2D uVisage; uniform vec3 uCiel, uSol, uTeinte; uniform float uNeige; uniform vec2 uCoupe; uniform vec4 uOeil; uniform vec3 uPeau; uniform vec4 uRire; uniform vec2 uLarme;
