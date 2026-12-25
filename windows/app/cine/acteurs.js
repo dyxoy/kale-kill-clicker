@@ -151,6 +151,9 @@ class Acteur {
       this.q[k].premultiply(T.Q4.setFromAxisAngle(T.Z ??= new THREE.Vector3(0, 0, 1), (i ? 1 : -1) * .25 * bas)); tout.premultiply(T.Q4.setFromAxisAngle(T.Z, (i ? 1 : -1) * (.085 - .8 * Acteur.aisance(this.modele)) * bas)); this.q[k + 1].copy(this.q[k]).invert().multiply(tout);
     }
     if (this.oisif > .02) this._detendre();
+    /* les mouvements captés au repos piquent du nez : la nuque se redresse (A.front = 0 garde la tête basse) */
+    const n = H && !this.assise && NUQUE[H.clip.nom] || 0; this.nuque = this.nuque === undefined ? n : this.nuque + (n - this.nuque) * (1 - Math.exp(-dt * 4)); const a = this.nuque * (this.front ?? 1);
+    if (a > .004) { this.q[4].multiply(T.Q4.setFromAxisAngle(T.X, -a * .45)); this.q[5].multiply(T.Q4.setFromAxisAngle(T.X, -a * .55)); }
   }
   /** Un bras qui ne fait rien pend : le coude s'ouvre, la main revient le long de la cuisse. */
   _detendre() {
@@ -264,6 +267,7 @@ class Acteur {
 }
 let axe3;
 /** Les mouvements où l'on se tient droit, et à quel point. */
+const NUQUE = { repos: .40, repos2: .28, attend: .15, raconte: .26, the: .16, froid: .18, signe: .10 };
 const DEBOUT = { repos: 1, repos2: 1, attend: 1, raconte: .85, parle: .85, triste: .85, pleure: .85, the: .85, signe: .8, poignee: .8, froid: .8, boire: .8 };
 Cine.preparerActeurs = () => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();

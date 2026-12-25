@@ -13,7 +13,7 @@ Q = {
 }[qui]
 c = Corps(base, Q['st'], Q['d'], **Q['m']); e = c.e; S = Q['style']; S['poil'] = Q['poil']; H = qui == 'harnam'
 vider(); taille = c.p('ventre')[1] + .015; drap = hx('#7d7048') if not H else hx('#877a50'); TOILE = '#756b45'
-v = haut(c, None, drap, jeu=(.015, .012), bas=c.p('cuisseG')[1] - .09, evase=(.12, .16), images=28, cintre=(taille, .010), tris=8000 if not H else 12000, flexion=.7, raideur=18, matiere=SERGE, col=.030, fentes=False, plis=.6, ample=.030)
+v = haut(c, None, drap, jeu=(.015, .012), bas=c.p('cuisseG')[1] - .09, evase=(.12, .16), images=28, cintre=(taille, .010), tris=8000 if not H else 12000, flexion=.7, raideur=18, matiere=SERGE, col=.030, fentes=False, plis=.6, ample=.030, tombe=(.022, .008))
 v.s *= .30; b = pantalon(c, None, drap * .92, ample=.050, tris=5000 if not H else 7000, serre=.008, images=28, matiere=SERGE, plus=.055, bandes=(np.linalg.norm(c.p('tibiaG') - c.p('piedG')) * .58 / e + .012, .010)); sous(b, v, .008, v.v[:, 1].min() + .02); rentrer(b, v, .009 * e); p = [v, b] + uniforme(c, v, drap, dict(brelage=True, ceinture='#6d6440', laiton='#8d7a45', baudrier=False), taille, [travers(c, v, s, .044, '#7a7048', SANGLE, ep=.0038, taille=taille) for s in (1, -1)])
 col = c.p('cou'); a = arbre(v)
 for x in (-.105, .105): p += poche(v, a, [x * e, taille + .092 * e, .1], u_([x * 2.2, 0, 1]), HAUT_Y, .100 * e, .118 * e, TOILE, SERGE, rabat=.42, ep=.022, bombe=.010, bout=(.0062 * e, '#8d7a45'), raide=1.); p.append(boucle(v, a, [x * .62 * e, taille + .175 * e, .3], u_([x, .1, 1]), HAUT_Y, .044 * e, .024 * e, '#8d7a45', sort=.006, ardillon=False))

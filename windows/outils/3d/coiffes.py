@@ -138,3 +138,60 @@ def casquette(c, couleur, insigne=True, bandeau=None, tete_=None, cuir='#241710'
             K = 20; t = np.arange(K) / K * 2 * np.pi; o = C + N * .0016 * e; R1 = lambda r, z: [o + (cr.X * np.cos(x) * r * .82 + cr.Y * np.sin(x) * r) * e + N * z * e for x in t]; V = [o + N * .0042 * e] + R1(.0045, .0040) + R1(.0062, .0016) + R1(.0090, .0024) + R1(.0112, -.0010); F = [[0, 1 + k, 1 + (k + 1) % K] for k in range(K)] + [[1 + i * K + k, 1 + (i + 1) * K + k, 1 + (i + 1) * K + (k + 1) % K, 1 + i * K + (k + 1) % K] for i in range(3) for k in range(K)]; out.append(Piece('insigne', V, F, 'tete', hx(laiton), METAL))
     if tete_ is not None: rentrer_tete(tete_, cr, lambda t: np.zeros_like(t) + .002 * e, .004)
     return out + ([sans_dessous(cheveux_, cr)] if cheveux_ is not None else [])
+
+def voile(c, F, couleur, bord, sur, cheveux_, genre=TISSU, e=1., cote=.56, dos_=.72, plis=.020, graine=1):
+    """Un voile rectangulaire posé sur la tête. Il en suit le sommet, tombe d'aplomb des tempes aux épaules, des épaules au milieu des bras et au bas du dos : à chaque direction, l'étoffe suit le plus large de ce qu'elle a rencontré. Debout, bras baissés, puis rendu au patron. Les coins du rectangle pendent, comme en vrai."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    pose = lambda x: Piece('x', c.pose(x.v, x.W, 1, True), x.f, x.W, 1, 0); dess = [pose(Piece('x', c.v, c.faces, c.W, 1, 0)), pose(sur), pose(cheveux_)]; a = arbre(*dess); z0 = F['axe'][2]; yc = F['yeux'] + .035 * F['e']; O = np.array([0, yc, z0]); dz = c.j['eye.L____head'][2] + .002 - z0; cl = .0115 * e
+    NA = 96; TH = np.arange(NA) / NA * 2 * np.pi; al = np.linspace(np.pi / 2, 0, 28); pas = .008; NB = 130; ds = .008; NG = int(1.05 / ds); R, Y = np.zeros((NA, NG)), np.zeros((NA, NG)); sg = np.arange(NG) * ds
+    for i, t in enumerate(TH):                               # le profil porté par le corps, direction par direction : longueur d'étoffe depuis le sommet → (rayon, hauteur)
+        d = np.array([np.sin(t), 0, np.cos(t)]); r, y = [], []
+        for x in al: u = d * np.cos(x) + HAUT_Y * np.sin(x); q = a.ray_cast(V3(O + u * .6), V3(-u), .6)[0]; ro = (np.linalg.norm(np.array(q) - O) if q is not None else .09) + cl; r.append(ro * np.cos(x)); y.append(yc + ro * np.sin(x))
+        m = r[-1]
+        for k in range(1, NB): o = O - HAUT_Y * k * pas; q = a.ray_cast(V3(o + d * .6), V3(-d), .6)[0]; m = max(m, (np.array(q) - o) @ d + cl if q is not None else 0); r.append(m); y.append(yc - k * pas)
+        r, y = np.array(r), np.array(y); l = np.r_[0, np.cumsum(np.hypot(np.diff(r), np.diff(y)))]; R[i], Y[i] = np.interp(sg, l, r), np.interp(sg, l, y)
+    W3 = lambda X: np.concatenate([X[-12:], X, X[:12]]); w = lisse(.02, .07, sg)
+    for _ in range(2): R = R * (1 - w) + gaussian_filter(W3(R), (1.7, 2.6), mode='nearest')[12:-12] * w; Y = Y * (1 - w) + gaussian_filter(W3(Y), (1.7, 2.6), mode='nearest')[12:-12] * w
+    lire = lambda X, t, s: map_coordinates(W3(X), [(np.asarray(t) % (2 * np.pi)) / (2 * np.pi) * NA + 12, np.clip(np.asarray(s) / ds, 0, NG - 1.001)], order=1, mode='nearest')
+    s0 = float(np.interp(dz, R[0][:40], sg[:40])); h = np.array([0, .011, .022, .034, .047, .060]) * e; B = len(h); M = 98; K = M + 2 * B; q = (np.arange(M) + 1) / (M + 1); n0, n1 = 7, 30
+    arc = lambda x: np.arccos(np.clip(x, -1, 1)); psi = lambda s: arc((s0 - h[-1]) / np.maximum(s, 1e-6)); S = np.full(M, .6 * e)      # à plat : la longueur d'étoffe de chaque colonne, du sommet à l'ourlet
+    for _ in range(20): p5 = psi(S); an = p5 + q * (2 * np.pi - 2 * p5); S = .5 * S + .5 * ((np.abs(np.sin(an)) / (cote * e)) ** 6 + (np.maximum(-np.cos(an), 0) / (dos_ * e)) ** 6) ** (-1 / 6)
+    Sb = np.hypot(cote * e, s0 - h); S = np.r_[Sb, S, Sb[::-1]]; S = np.minimum(S, 1.0); v_ = (np.arange(1, n1 + 1) / n1) ** 1.15; s = np.concatenate([np.repeat((np.arange(n0 + 1) / n0 * s0)[:, None], K, 1), s0 + (S - h[-1] - s0) * v_[:, None], S - h[::-1][1:, None]]); NS = len(s); al = np.random.RandomState(graine).rand(20) * 2 * np.pi
+    onde = lambda z, s: (dz + (.007 * np.sin(11 * s / e + al[int(z)]) - .006) * e * lisse(.20 * e, .42 * e, s))      # le bord de devant ondule un peu en tombant
+    def bord_a(z, k):                                        # l'angle du bord de devant, à h[k] de ce bord, du côté z
+        t = np.full(NS, 1.1); sk = s[:, k if z > 0 else K - 1 - k]
+        for _ in range(14): t = .5 * t + .5 * arc((onde(z > 0, sk) - h[k]) / np.maximum(lire(R, z * t, sk), 1e-5))
+        return np.where(lire(R, 0 * t, sk) <= dz - h[k] + 1e-4, 0, t)
+    g, dr = np.stack([bord_a(1, k) for k in range(B)], 1), np.stack([bord_a(-1, k) for k in range(B)], 1); mi = g[:, -1:] + q * (2 * np.pi - g[:, -1:] - dr[:, -1:]); ph = np.concatenate([g, mi, 2 * np.pi - dr[:, ::-1]], 1); r, y = lire(R, ph, s), lire(Y, ph, s); X = np.stack([np.sin(ph) * r, y, z0 + np.cos(ph) * r], 2)
+    F_ = [[j * K + k, j * K + k + 1, (j + 1) * K + k + 1, (j + 1) * K + k] for j in range(NS - 1) for k in range(K - 1)]
+    def normale(X):
+        n = np.cross(np.gradient(X, axis=1), np.gradient(X, axis=0)); n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9); n = n * (1 if ((X - O) * n)[:n0].sum() > 0 else -1)      # le dehors, réglé au sommet : sur l'épaule l'étoffe est à plat
+        for _ in range(4): p = np.pad(n, ((1, 1), (1, 1), (0, 0)), 'edge'); n = n * .4 + .15 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:])
+        return n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-9)
+    def lisser2(X, fois, w=1.):
+        for _ in range(fois): p = np.pad(X, ((1, 1), (1, 1), (0, 0)), 'reflect', reflect_type='odd'); X = X + (.25 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) - X) * .5 * w
+        return X
+    t = np.arange(K) / (K - 1); x = s / S; T_ = 2 * np.pi * t; p1 = np.sin(6.5 * T_ + al[2] + .9 * np.sin(1.5 * T_ + al[3]) + .7 * x * np.sin(3 * T_ + al[4])); p2 = np.sin(11 * T_ + al[5] + .8 * np.sin(2 * T_ + al[6]) - .6 * x); p3 = np.sin(17 * T_ + al[7] + 1.1 * np.sin(2 * T_ + al[8])); mo = .72 + .28 * np.sin(3 * T_ + al[9]); pli = mo * (.56 * p1 + .30 * p2 + .14 * p3); pli = pli - .22 * (1 - pli * pli)
+    X = X + normale(X) * (plis * e * lisse(.15 * e, .50 * e, s) * (pli + .42))[..., None]; X = lisser2(X, 3, lisse(s0 * .9, s0 + .05, s)[..., None])
+    for tr in range(6):                                      # rien ne passe à travers, sans marche ; une pointe isolée se couche
+        if tr in (2, 3): L_ = lisser2(X, 2); d = np.linalg.norm(L_ - X, axis=2, keepdims=True); X = np.where((d > .0042 * e) & (s[..., None] > s0 + .03), L_, X)
+        P = X.reshape(-1, 3); N_ = np.zeros_like(P); de = np.zeros(len(P)); nv = normale(X).reshape(-1, 3)
+        for i in range(len(P)):                              # dedans : on sort le long de l'étoffe ; trop près : on s'écarte
+            p, m, _, d = a.ray_cast(V3(P[i] - nv[i] * .002), V3(nv[i]), .06); N_[i] = nv[i]
+            if p is not None and np.array(m) @ nv[i] > 0: de[i] = d + .0070 * e; continue
+            p, m, _, d = a.find_nearest(V3(P[i]))
+            if d < .0085 * e and np.array(m) @ nv[i] > .2: de[i] = .0085 * e - d
+        if de.max() < 3e-4 and tr > 3: break
+        z = de.reshape(NS, K, 1); z = np.maximum(z, lisser2(z, 6)); m = N_.reshape(NS, K, 3); m = lisser2(m, 3); X = X + m / np.maximum(np.linalg.norm(m, axis=2, keepdims=True), 1e-9) * z
+    P = X.reshape(-1, 3); W = poids_proches(P, *dess[:2]).reshape(NS, K, -1); W[..., I['tete']] += W[..., I['machoire']]; W[..., I['machoire']] = 0; w = lisse(.17 * e, .11 * e, s)[..., None]; un = np.zeros(W.shape[2]); un[I['tete']] = 1; W = W * (1 - w) + un * w
+    for z in 'GD': ch = [I[k + z] for k in ('avantbras', 'torsion', 'main', 'doigts', 'bouts', 'pouce')]; W[..., I['bras' + z]] += W[..., ch].sum(2); W[..., ch] = 0; W[..., I['poitrine']] += .22 * W[..., I['bras' + z]]; W[..., I['bras' + z]] *= .78
+    for k in ('cuisseG', 'cuisseD', 'bassin'): W[..., I['ventre']] += W[..., I[k]]; W[..., I[k]] = 0
+    for _ in range(26): p = np.pad(W, ((1, 1), (1, 1), (0, 0)), 'edge'); W = W * .4 + .15 * (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:])
+    W = W.reshape(len(P), -1); W /= W.sum(1, keepdims=True); an = psi(s); fl = np.concatenate([arc((s0 - h) / np.maximum(s[:, :B], 1e-6)), an[:, B:B + M] + q * (2 * np.pi - 2 * an[:, B:B + M]), 2 * np.pi - arc((s0 - h[::-1]) / np.maximum(s[:, -B:], 1e-6))], 1); du = np.minimum(S - s, np.abs(s0 - s * np.cos(fl))).ravel(); cc = np.where(((du < .031 * e) | ((du > .042 * e) & (du < .054 * e)))[:, None], hx(bord), hx(couleur))
+    V = c.pose(P, W, -1, True); _, i0, ou = np.unique(np.round(P / 4e-5).astype(np.int64), axis=0, return_index=True, return_inverse=True); ou = ou.ravel(); f = []
+    for z in F_:                                             # au sommet et sur la raie, les colonnes se rejoignent : on soude
+        z = list(dict.fromkeys(int(ou[i]) for i in z))
+        if len(z) > 2: f.append(z)
+    V, W, cc, so = V[i0], W[i0], cc[i0], (.55 * lisse(.30, 1., x)).ravel()[i0]; n = ct.normales(V, f)
+    if (n * (V - O)).sum(1).mean() < 0: f = [z[::-1] for z in f]
+    print('voile :', len(V), 'sommets,', len(f), 'faces, poussée', (de.max() * 1000).round(1), 'mm, sommet → bord', round(s0, 3)); return Piece('voile', V, f, W, cc, genre, so)

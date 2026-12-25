@@ -137,6 +137,19 @@ def uniforme(c, v, col, Q, taille, sangles=()):
         for z in (1, -1): V, F = plaquer(arbre(*[x for x in out if x.nom == 'col']), np.array([z * .052, cou - .030 * e, c.p('cou')[2] + .070]), u_([z * .75, .35, .8]), u_([z * .55, .75, -.2]), .017 * e, .034 * e, .0018, nx=5, ny=7, ecart=.0012); out.append(Piece('pattes', V, F, poids_proches(V, v), hx(Q['pattes_col']), TISSU))
     return out
 
+def pied_de_col(c, sur, k0, T, Rb, yb, couleur, genre, pas=.0095, rangs=6, sort=.0030, n=128):
+    """Sous le col, une bande couchée sur la peau rejoint le vêtement : aucun jour ne laisse voir le cou."""
+    e = c.e; u, f = ct.sous_maillage(c.v, c.faces, c.W[:, [I['tete'], I['machoire']]].sum(1) < .5); a = arbre(Piece('x', c.v[u], f, 0, 1, 0)); V = np.zeros((n, rangs, 3)); M = np.zeros_like(V); th = np.linspace(-np.pi, np.pi, n, endpoint=False)
+    for i, t in enumerate(th):
+        d = np.array([np.sin(t), 0, -np.cos(t)]); p = k0 + d * np.interp(t, T, Rb) + [0, yb(t) + .014 * e, 0]
+        for k in range(rangs): q, m, _, _ = a.find_nearest(V3(p)); q, m = np.array(q), np.array(m); V[i, k] = q; M[i, k] = m; s = d * .8 - HAUT_Y * .6; s = s - m * (s @ m); p = q + s / max(np.linalg.norm(s), 1e-6) * pas * e
+    for _ in range(3): V = V * .5 + .25 * (np.roll(V, 1, 0) + np.roll(V, -1, 0)); M = M * .5 + .25 * (np.roll(M, 1, 0) + np.roll(M, -1, 0))
+    for i in np.ndindex(n, rangs): q, m, _, _ = a.find_nearest(V3(V[i])); V[i] = np.array(q) + np.array(m) * sort * e      # lissée, elle repasse au-dessus de la peau
+    F = [[i * rangs + k, i * rangs + k + 1, (i + 1) % n * rangs + k + 1, (i + 1) % n * rangs + k] for i in range(n) for k in range(rangs - 1)]; V, M = V.reshape(-1, 3), M.reshape(-1, 3)
+    if (ct.normales(V, F) * M).sum(1).mean() < 0: F = [q[::-1] for q in F]
+    w = np.tile(np.linspace(.5, 1, rangs), n)[:, None]; W = poids_proches(V, sur) * w + poids_proches(V, Piece('x', c.v, c.faces, c.W, 1, 0)) * (1 - w); W[:, I['cou']] += W[:, I['tete']] + W[:, I['machoire']]; W[:, I['tete']] = W[:, I['machoire']] = 0
+    return Piece('piedcol', V, F, W, np.asarray(couleur), genre, uv=np.stack([np.repeat(th * .07, rangs), np.tile(np.arange(rangs) * pas, n)], 1))
+
 def col_mao(c, v, couleur, fil, h=(.047, .040), y0=(.016, -.034), ouvre=3.03, n=88):
     """Un col droit de soie : il part de la base du cou, plus bas devant que derrière, suit le cou, s'arrondit aux deux pointes ; un liseré court sur son bord. Le corps de la veste rentre dessous."""
     e = c.e; k0 = c.p('cou') + np.array([0, -.004, .005]) * e; nu = arbre(Piece('x', c.v, c.faces, 0, 1, 0)); TH = np.linspace(-ouvre, ouvre, n); av = lambda th: .5 - .5 * np.cos(th)
@@ -158,10 +171,10 @@ def col_mao(c, v, couleur, fil, h=(.047, .040), y0=(.016, -.034), ouvre=3.03, n=
     if (ct.normales(V, F)[6::m] @ HAUT_Y).mean() < 0: F = [q[::-1] for q in F]
     W = (poids_proches(V, v) * .5 + poids_proches(V, Piece('x', c.v, c.faces, c.W, 1, 0)) * .5).reshape(n, m, -1); W[..., I['cou']] += W[..., I['tete']] + W[..., I['machoire']]; W[..., I['tete']] = W[..., I['machoire']] = 0
     for _ in range(40): W[1:-1] = .5 * W[1:-1] + .25 * (W[:-2] + W[2:])
-    W = W * .3 + W.mean(1, keepdims=True) * .7; uv = np.stack([np.repeat(np.linspace(0, .16, n), m), np.tile(np.linspace(0, .05, m), n)], 1); return Piece('col', V, F, W.reshape(n * m, -1), C, SOIE, uv=uv)
+    W = W * .3 + W.mean(1, keepdims=True) * .7; uv = np.stack([np.repeat(np.linspace(0, .16, n), m), np.tile(np.linspace(0, .05, m), n)], 1); return [Piece('col', V, F, W.reshape(n * m, -1), C, SOIE, uv=uv), pied_de_col(c, v, k0, T, Rb, yb, couleur, SOIE)]
 def manteau_soie(c, v, col, Q, taille):
     """La veste de Kale : col droit, passepoil rouge sombre, brandebourgs noués."""
-    e = c.e; cou = c.p('cou')[1]; a = arbre(v); fil = Q.get('fil', '#6e1420'); out = []; bo = ourlets(v, .016, .0030, couleur=fil, garder=lambda m, q: m[1] < cou - .10 * e); out += [bo] if bo else []; out.append(col_mao(c, v, col * 1.1, fil)); a = arbre(v); bas = v.v[:, 1].min()
+    e = c.e; cou = c.p('cou')[1]; a = arbre(v); fil = Q.get('fil', '#6e1420'); out = []; bo = ourlets(v, .016, .0030, couleur=fil, garder=lambda m, q: m[1] < cou - .10 * e); out += [bo] if bo else []; out += col_mao(c, v, col * 1.1, fil); a = arbre(v); bas = v.v[:, 1].min()
     out.append(bande(v, a, [[.004 * e, y, .3] for y in np.linspace(cou - .046 * e, bas + .034 * e, 26)], .010 * e, .0026 * e, fil, SOIE, 'liseré', vers=AV, lisse_=4))
     for y in np.linspace(cou - .066 * e, taille - .06 * e, 5):    # nœuds « pankou »
         for z in (1, -1): out.append(bande(v, a, [[(.004 + z * x) * e, y + dy * e, .3] for x, dy in ((.006, 0), (.018, .0), (.030, .0045), (.041, .0), (.030, -.0045), (.020, -.0008))], .0052 * e, .0036 * e, fil, SOIE, 'pankou', vers=AV, pas=.004, K=4))

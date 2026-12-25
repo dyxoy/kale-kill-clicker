@@ -55,6 +55,7 @@ def poche(sur, arb, C, N, U, l, h, couleur, genre, rabat=.36, ep=.0035, pointe=.
     if soufflet: v, f = plaquer(sac, C - U * h * .06, N, U, l * .16, h * .86, ep * .9, nx=4, ecart=.0012); out.append(Piece('poche', v, f, poids_proches(v, sur), col * .90, genre))
     if rabat:
         hr = h * rabat; pt = (lambda s, t: (0, -pointe * (1 - abs(s)) * (t < 0) * -t)) if pointe else None; C2 = C + U * (h / 2 - hr / 2 + .004); v, f = rabat_de(arb, sac, C, l, h, C2, N, U, l * 1.07, hr, pt); sac = arbre(Piece('x', v, f, 0, 1, 0)); out.append(Piece('poche', v, f, poids_proches(v, sur), col * teinte_rabat, genre))
+        for x in out[:-1]: enlever_dessous(x, out[-1], bord=.0065, loin=.014)      # le sac s'arrête sous le rabat : rien ne perce
         if bout: out += boutons(sur, sac, [C2 - U * (hr * .22 + pointe * .5)], bout[0], bout[1], bout[2] if len(bout) > 2 else METAL, N, sort=.0012)
     return out
 

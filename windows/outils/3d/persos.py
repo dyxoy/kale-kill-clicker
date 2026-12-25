@@ -160,7 +160,7 @@ def pans_de(f, rang, n, r0):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     g = np.array([q for q in f if min(rang[i] for i in q) > r0]); a = np.concatenate([g[:, k] for k in range(g.shape[1])]); b = np.concatenate([g[:, (k + 1) % g.shape[1]] for k in range(g.shape[1])]); _, qui = connected_components(coo_matrix((np.ones(len(a)), (a, b)), (n, n)), directed=False); return [np.nonzero(qui == k)[0] for k in np.unique(qui[np.unique(g)])]
 
-def jupe_tombee(c, v, f, W, patron, rang, ample=.045, plis=.012, graine=1):
+def jupe_tombee(c, v, f, W, patron, rang, ample=.045, plis=.012, graine=1, prise=.26):
     """La jupe d'une tunique : elle tombe d'aplomb du plus large des hanches, s'évase un peu, et fait des plis verticaux de plus en plus creux vers l'ourlet. Debout, puis rendue au patron."""
     from scipy.spatial import ConvexHull; from scipy.ndimage import gaussian_filter
     e = c.e; f = [[int(i) for i in q] for q in f]; n = len(v); P = c.pose(v, W, 1, True); A, N, bo = voisins(f, n); a = corps_debout(c); o = c.p('bassin'); h = np.random.RandomState(graine).rand(12) * 2 * np.pi; J = rang > 1e-3; y = patron[:, 1]; ph = np.arctan2(patron[:, 0], patron[:, 2] - o[2]); NA, NY = 180, 48; TH = np.arange(NA) / NA * 2 * np.pi; YS = np.linspace(y[J].max() + .02 * e, y[J].min() - .02 * e, NY); D = np.stack([np.sin(TH), np.cos(TH)], 1); R = np.zeros((NY, NA)); dy = YS[0] - YS[1]
@@ -173,12 +173,18 @@ def jupe_tombee(c, v, f, W, patron, rang, ample=.045, plis=.012, graine=1):
     Rv = Rv + (ample * rang ** 1.4 + plis * rang ** 1.1 * (pli + .35)) * e; yv = y + (.004 * np.sin(3 * ph + h[8]) - .005 * pli) * e * rang ** 2; ph2 = ph.copy(); pans = pans_de(f, rang, n, .30)
     if len(pans) > 1:                                    # les fentes s'entrouvrent : chaque pan recule un peu de son bord
         for q in pans: mi = np.arctan2(np.sin(ph[q]).mean(), np.cos(ph[q]).mean()); t = np.angle(np.exp(1j * (ph[q] - mi))); L = np.abs(t).max(); ph2[q] -= np.sign(t) * .030 * lisse(.30, 1., rang[q]) * np.exp(-((L - np.abs(t)) / .30) ** 2)
-    T_ = np.stack([o[0] + np.sin(ph2) * Rv, yv, o[2] + np.cos(ph2) * Rv], 1); w = lisse(.0, .26, rang)[:, None]; P = P * (1 - w) + T_ * w; P = lisser_etoffe(P, A, N, lisse(.0, .05, rang) * lisse(.60, .34, rang), 16)
+    T_ = np.stack([o[0] + np.sin(ph2) * Rv, yv, o[2] + np.cos(ph2) * Rv], 1); w = lisse(.0, prise, rang)[:, None]; P = P * (1 - w) + T_ * w; P = lisser_etoffe(P, A, N, lisse(.0, .05, rang) * lisse(.60, .34, rang), 16)
     for tr in range(2):
         de = np.zeros(n); M = np.zeros_like(P)
         for i in np.nonzero((rang > .02) & (rang < .36))[0]: p, m, _, d = a.find_nearest(Vector(P[i])); m = np.array(m); r_ = (P[i] - o) * [1, 0, 1]; k_ = r_ @ m / max(np.linalg.norm(r_), 1e-6); M[i] = m; de[i] = max(0., .0095 * e - (P[i] - np.array(p)) @ m) * lisse(.36, .26, rang[i]) * lisse(.35, .75, k_) if d < .06 else 0.
         P = P + lisser_etoffe(M * np.maximum(de, lisser_etoffe(de[:, None], A, N, np.ones(n), 6)[:, 0])[:, None], A, N, np.ones(n), 2)
     print('jupe tombée :', int(J.sum()), 'sommets,', len(pans), 'pans, poussée', (de.max() * 1000).round(1), 'mm'); return c.pose(P, W, -1, True)
+
+def ourlet_court(c, v, f, W, patron, tombe):
+    """Une chemise ou une vareuse qui s'arrête aux hanches : sous la taille, elle tombe comme une jupe courte, et son ourlet est d'aplomb."""
+    e = c.e; o = c.p('bassin'); an = np.arctan2(patron[:, 0] - o[0], patron[:, 2] - o[2]); B = min((np.array(q) for q in ct.bords(f) if len(q) > 24), key=lambda q: patron[q, 1].mean()); k = B[np.argsort(an[B])]; yh = np.interp(an, an[k], patron[k, 1], period=2 * np.pi); b = np.median(patron[k, 1]); y0 = b + .24 * e
+    br = W[:, [I[x + s] for x in ('bras', 'avantbras', 'torsion', 'main') for s in 'GD']].sum(1); rang = np.clip((y0 - patron[:, 1]) / np.maximum(y0 - yh, .04), 0, 1) * (br < .15); rang[B] = 1; p2 = patron.copy(); p2[:, 1] = np.where(rang > 0, y0 - rang * (y0 - b), patron[:, 1])
+    return jupe_tombee(c, v, f, W, p2, rang, *tombe, graine=7, prise=.80)
 
 def haut(c, corps, couleur, jeu=(.014, .016), bas=None, evase=(.30, .55), col=.035, poignet=-.015, fentes=True, images=40, cintre=None, matiere=TISSU, tris=9000, masse=.3, flexion=.12, dessous=0., plis=1.0, ample=.045, niveau=2, devant=None, dos=None, serre_col=.010, manches=None, ondes=11, raideur=14, echancre=0., lissage=44, tombe=None):
     """Tunique, manteau, chemise : du col au bas `bas` (hauteur en mètres), manches longues. cintre=(hauteur, serrage).
@@ -236,9 +242,11 @@ def haut(c, corps, couleur, jeu=(.014, .016), bas=None, evase=(.30, .55), col=.0
     elif jupe_: kv = jupe_nette(c, kv, kf, kW, np.sqrt(np.clip(x['souple'], 0, 1)), np.arctan2(x['tour_s'] * 2 - 1, x['tour_c'] * 2 - 1), fois=lissage)
     if jupe_ and devant is None: A_, N_, _ = voisins([[int(i) for i in q] for q in kf], len(kv)); br_ = kW[:, [I[x + s] for x in ('bras', 'avantbras') for s in 'GD']].sum(1); kv = c.pose(lisser_etoffe(c.pose(kv, kW, 1, True), A_, N_, lisse(.25, .05, br_) * lisse(c.p('poitrine')[1] + .02 * e, c.p('poitrine')[1] - .06 * e, patron[:, 1]) * lisse(.10, .0, np.sqrt(np.clip(x['souple'], 0, 1))), 26 if cintre else 12), kW, -1, True)      # à la taille, les plis pincés se détendent
     if dos is None: kv = ct.adoucir_maille(kv, kf, np.exp(-(kv[:, 0] / (.016 * e)) ** 2) * (kv[:, 2] < c.p('dos')[2]) * lisse(cou[1] + .02 * e, cou[1] - .05 * e, kv[:, 1]), 16)      # la gouttière du dos ne pince pas l'étoffe
-    if bas is not None and devant is None and dos is None and not jupe_:
+    court_ = tombe is not None and not jupe_ and devant is None and dos is None
+    if court_: kv = ourlet_court(c, kv, kf, kW, patron, tombe)
+    if bas is not None and devant is None and dos is None and not jupe_ and not court_:
         kv = aplomb(kv, kf, c.p('bassin'), e); ou = bas_de(kv, kf, c.p('bassin'))[1]; o = c.p('bassin'); kv = ct.adoucir_maille(kv, kf, lisse(.045 * e, .004 * e, kv[:, 1] - ou(np.arctan2(kv[:, 0] - o[0], kv[:, 2] - o[2]))) * (.5 if evase[0] > .2 else 1.), 26); kv = aplomb(kv, kf, o, e)
-    p = Piece('haut', kv, kf, kW, couleur, matiere, x['souple'] * (.86 if jupe_ else 1.)); p = simplifier(p, tris, True); p.dense = (kv, kf, kW); return p
+    p = Piece('haut', kv, kf, kW, couleur, matiere, x['souple'] * (.78 if jupe_ else 1.)); p = simplifier(p, tris, True); p.dense = (kv, kf, kW); return p
 
 def pantalon(c, corps, couleur, ample=.030, serre=.004, bas=None, images=34, tris=4200, matiere=TISSU, plus=.045, niveau=2, genou=.36, haut_=.10, bandes=None):
     """Du haut des hanches à la cheville ; ample aux cuisses, serré en bas (shalwar) ou droit. plus : étoffe en trop, qui fait les plis ; bandes=(hauteur, épaisseur) : le bas est tenu contre la jambe."""
@@ -259,6 +267,19 @@ def sous(dedans, dessus, marge=.007, jusque=None, plus=.045, sur_=.28):
         p, n = np.array(p), np.array(n); s = (v[i] - p) @ n
         if s > -m: v[i] = p - n * m
     return dedans
+
+def encolure(v, f, n, m, *dessous, marge=.009, rangs=7, garde=5):
+    """Le haut d'une couverture jetée sur les épaules : les derniers rangs (n directions, m rangs) suivent une courbe souple, sans dents, partout au-dessus de ce qu'ils couvrent."""
+    a = arbre(*dessous); R = np.array(v, float).reshape(n, m, 3); w = lisse(m - rangs - 1, m - 2.5, np.arange(m))[None, :, None]
+    def net(X): s = np.fft.rfft(X, axis=0); s[garde:] = 0; return np.fft.irfft(s, n, axis=0)
+    for _ in range(5):
+        R = R * (1 - w) + net(R) * w; d = np.zeros((n, m)); N = np.zeros_like(R)
+        for i in range(n):
+            for k in range(m - rangs - 1, m): p, q, _, _ = a.find_nearest(Vector(R[i, k])); q = np.array(q); N[i, k] = q; d[i, k] = max(0, marge - (R[i, k] - np.array(p)) @ q)
+        h = np.max([np.roll(d, s, 0) for s in range(-7, 8)], 0)
+        for _ in range(10): h = h * .5 + .25 * (np.roll(h, 1, 0) + np.roll(h, -1, 0))
+        N = net(N); R = R + N / np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-6) * h[..., None] * (d.max() > 1e-4)
+    return R.reshape(-1, 3)
 
 def couvrir(v, f, W, marge, *dessous):
     """Pose une étoffe par-dessus d'autres pour de bon : elle s'écarte de ce qu'elle recouvre, et ce qu'elle recouvre se rentre et prend ses poids, pour bouger avec elle."""
@@ -482,14 +503,14 @@ def tete(c, peau, style, tris=6500, col=.030):
 def poils(p, F, c, style, couleur, couches=5):
     """Barbe : la peau du visage recopiée en couches de plus en plus écartées, percées par le shader."""
     x, y, z = p.v.T; b, m = barbe_densite(x, y, F, style); av = z > F['axe'][2] - .015 * F['e']; b = b * av * sous_menton(x, y, z, F); m = m * av; d = np.maximum(b, m); n = ct.normales(p.v, p.f); e = F['e']; out = []
-    garde = d > .02; f = [q for q in p.f if garde[q].any()]
+    garde = d > .02; f = [t for q in p.f for t in ([list(q)] if len(q) < 4 else [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) if garde[t].any()]
     if not f: return out
     u = np.unique(np.concatenate(f)); r = -np.ones(len(p.v), int); r[u] = np.arange(len(u)); f = [[int(r[i]) for i in q] for q in f]
     bas = lisse(F['bouche'][1], F['menton'], y[u]); L = (style.get('long', .010) * b[u] * (1 + style.get('menton', 1.) * bas) + style.get('mlong', .008) * m[u]) * e
     touffu = 1 + 1.1 * lisse(.012, .030, style.get('long', .010) * (1 + style.get('menton', 1.))); couches = round(couches * (1 + .5 * (touffu - 1)))      # une longue barbe est pleine jusqu'aux pointes
     for k in range(1, couches + 1):
         t = k / couches; q = p.v[u] + (n[u] * [1, .5, 1] + [0, -.75 * t, .12]) * (L * t)[:, None]
-        out.append(Piece('barbe', q, f, p.W[u], hx(couleur) * (.55 + .75 * t), POIL, 0, couche=np.where(d[u] > .02, np.clip(t ** touffu * (1.25 - .55 * d[u] - .28 * (touffu - 1)), .02, .98), .99)))
+        out.append(Piece('barbe', q, f, p.W[u], hx(couleur) * (.55 + .75 * t), POIL, 0, couche=np.where(d[u] > .02, np.clip(t ** touffu * (1.25 - .55 * d[u] - .28 * (touffu - 1)) + 1 - lisse(.0, .13, d[u]), .02, .98), .99)))
     return out
 
 def crocs(c, F, couleur, L=1.0, relever=1.0, n=54):
