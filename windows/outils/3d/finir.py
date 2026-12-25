@@ -107,9 +107,10 @@ def oublier_dessous(pieces, bord=.009, loin=.036):
     for p in pieces:
         if p.nom not in ('haut', 'pantalon', 'gilet'): continue
         n = ct.normales(p.v, p.f) if p.n is None else p.n; cache = np.zeros(len(p.v), bool)
-        for i in np.nonzero(T.query(p.v)[0] < .05)[0]:
-            h, m, _, d = a.ray_cast(Vector(p.v[i] - n[i] * .004), Vector(n[i]), loin + .004); cache[i] = h is not None and B.query(np.array(h))[0] > bord and B.query(p.v[i])[0] > bord
-        F = [q for q in p.f if not all(cache[i] for i in q)]
+        def couvert(x, m): h = a.ray_cast(Vector(x - m * .004), Vector(m), loin + .004)[0]; return h is not None and B.query(np.array(h))[0] > bord and B.query(x)[0] > bord
+        for i in np.nonzero(T.query(p.v)[0] < .05)[0]: cache[i] = couvert(p.v[i], n[i])
+        def cachee(q): m = n[list(q)].mean(0); m = m / max(np.linalg.norm(m), 1e-9); return all(cache[i] for i in q) and all(couvert(x, m) for x in points_de(p.v, q))      # ses coins ET son milieu
+        F = [q for q in p.f if not cachee(q)]
         if len(F) == len(p.f): continue
         u = np.unique(np.concatenate(F)); ou = np.zeros(len(p.v), int); ou[u] = np.arange(len(u)); print('sous les poches :', p.nom, len(p.f), '→', len(F)); N = len(p.v)
         for k, x in list(vars(p).items()):

@@ -97,17 +97,25 @@ def jambes_sages(c, patron, v, W, f, bas, bandes=None):
     for s in 'GD': a, m = c.p('tibia' + s), c.p('pied' + s); L = np.linalg.norm(m - a); fin = ((a[1] - bas) / ((a[1] - m[1]) / L) - L) / c.e; coucher(c, patron, v, f, a, m, (np.sign(patron[:, 0]) == np.sign(m[0])) & (W[:, [I[x + s] for x in ('cuisse', 'tibia', 'pied')]].sum(1) > .5), fin, *((.160, .078) if not bandes else (bandes[0] + .15, bandes[0] + .035)), colle=bandes, nom='jambe ' + s)
     return v
 
+def points_de(v, q):
+    """Le milieu d'une facette et ceux de ses côtés : trois coins cachés sous deux poches ne la cachent pas."""
+    P = v[list(q)]; return [P.mean(0)] + [(P[k - 1] + P[k]) / 2 for k in range(len(P))]
+
 def enlever_dessous(dedans, *dessus, bord=.045, loin=.08, rentre=0):
     """Ce qu'une étoffe recouvre n'a pas à exister : on l'enlève de `dedans`, sauf près des bords de ce qui couvre, où l'œil peut se glisser. Ce qui n'existe plus ne perce pas."""
     a = arbre(*dessus); B = cKDTree(np.concatenate([x.v[np.unique(np.concatenate(ct.bords(x.f)))] for x in dessus])); cache = np.zeros(len(dedans.v), bool); n = len(dedans.v)
-    for i, q in enumerate(dedans.v):
+    def sous(q):
         p, m, _, d = a.find_nearest(Vector(q))
-        if p is None or d > loin: continue
+        if p is None or d > loin: return None
         p, m = np.array(p), np.array(m); s = (q - p) @ m
-        if s > .012 or (abs(s) < .7 * d and d > .003): continue      # il dépasse pour de bon, ou bien ce n'est pas dessous
-        cache[i] = B.query(p)[0] > bord
-        if rentre and s > -rentre: dedans.v[i] = p - m * rentre
-    F = [q for q in dedans.f if not all(cache[i] for i in q)]; u = np.unique(np.concatenate(F)); ou = np.zeros(n, int); ou[u] = np.arange(len(u)); print('caché :', dedans.nom, len(dedans.f), '→', len(F))
+        return None if s > .012 or (abs(s) < .7 * d and d > .003) else (p, m, s)      # il dépasse pour de bon, ou bien ce n'est pas dessous
+    couvert = lambda q: (lambda h: h is not None and B.query(h[0])[0] > bord)(sous(q)); vieux = dedans.v.copy()
+    for i, q in enumerate(vieux):
+        h = sous(q)
+        if h is None: continue
+        cache[i] = B.query(h[0])[0] > bord
+        if rentre and h[2] > -rentre: dedans.v[i] = h[0] - h[1] * rentre
+    F = [q for q in dedans.f if not all(cache[i] for i in q) or not all(couvert(x) for x in points_de(vieux, q))]; u = np.unique(np.concatenate(F)); ou = np.zeros(n, int); ou[u] = np.arange(len(u)); print('caché :', dedans.nom, len(dedans.f), '→', len(F))
     for k, x in list(vars(dedans).items()):
         if isinstance(x, np.ndarray) and len(x) == n: setattr(dedans, k, x[u])
     dedans.f = [[int(ou[i]) for i in q] for q in F]; return dedans
@@ -168,9 +176,10 @@ def jupe_tombee(c, v, f, W, patron, rang, ample=.045, plis=.012, graine=1, prise
         L = np.array([np.nan if q is None else .55 - q for q in (a.ray_cast(Vector((s_ * .55, yy, o[2] + k_ * .55)), Vector((-s_, 0, -k_)), .53)[3] for s_, k_ in D)]); g = np.isfinite(L); H = ConvexHull(D[g] * L[g, None]).equations; m = D @ H[:, :2].T; hu = np.where(m > 1e-6, -H[:, 2] / np.maximum(m, 1e-6), 9).min(1) + (.012 + .010 * j / NY) * e
         R[j] = hu if j == 0 else np.maximum(hu, R[j - 1] - .10 * dy)
     R = gaussian_filter(np.pad(np.pad(R, ((0, 0), (12, 12)), mode='wrap'), ((6, 6), (0, 0)), mode='edge'), (1.5, 2.5))[6:-6, 12:-12]
+    pans = pans_de(f, rang, n, .30); S_ = lisser_etoffe(np.stack([np.sin(ph), np.cos(ph)], 1), A, N, lisse(.0, .12, rang) * ~(np.asarray(bo, bool) & (rang < .97)), 40); ph = np.where(J, np.arctan2(S_[:, 0], S_[:, 1]), ph)      # les mailles serrées au creux des fesses se répartissent autour
     i = (ph % (2 * np.pi)) / (2 * np.pi) * NA; i0 = np.floor(i).astype(int) % NA; i1 = (i0 + 1) % NA; u = i - np.floor(i); k = np.clip((YS[0] - y) / dy, 0, NY - 1.001); k0 = k.astype(int); w = k - k0; Rv = (R[k0, i0] * (1 - u) + R[k0, i1] * u) * (1 - w) + (R[k0 + 1, i0] * (1 - u) + R[k0 + 1, i1] * u) * w
     p1 = np.sin(9 * ph + h[0] + .9 * np.sin(2 * ph + h[1]) + .5 * rang * np.sin(5 * ph + h[2])); p2 = np.sin(15 * ph + h[3] + .8 * np.sin(3 * ph + h[4]) - .4 * rang); p3 = np.sin(23 * ph + h[5] + 1.2 * np.sin(2 * ph + h[6])); mo = .70 + .30 * np.sin(4 * ph + h[7]); pli = mo * (.56 * p1 + .30 * p2 + .14 * p3); pli = pli - .22 * (1 - pli * pli)
-    Rv = Rv + (ample * rang ** 1.4 + plis * rang ** 1.1 * (pli + .35)) * e; yv = y + (.004 * np.sin(3 * ph + h[8]) - .005 * pli) * e * rang ** 2; ph2 = ph.copy(); pans = pans_de(f, rang, n, .30)
+    Rv = Rv + (ample * rang ** 1.4 + plis * rang ** 1.1 * (pli + .35)) * e; yv = y + (.004 * np.sin(3 * ph + h[8]) - .005 * pli) * e * rang ** 2; ph2 = ph.copy()
     if len(pans) > 1:                                    # les fentes s'entrouvrent : chaque pan recule un peu de son bord
         for q in pans: mi = np.arctan2(np.sin(ph[q]).mean(), np.cos(ph[q]).mean()); t = np.angle(np.exp(1j * (ph[q] - mi))); L = np.abs(t).max(); ph2[q] -= np.sign(t) * .030 * lisse(.30, 1., rang[q]) * np.exp(-((L - np.abs(t)) / .30) ** 2)
     T_ = np.stack([o[0] + np.sin(ph2) * Rv, yv, o[2] + np.cos(ph2) * Rv], 1); w = lisse(.0, prise, rang)[:, None]; P = P * (1 - w) + T_ * w; P = lisser_etoffe(P, A, N, lisse(.0, .05, rang) * lisse(.60, .34, rang), 16)
