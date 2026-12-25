@@ -12,7 +12,7 @@ def poser_sur(arb, o, N, portee=.14):
     if h is None: h, n, _, _ = arb.find_nearest(V3(o))
     n = np.array(n); return np.array(h), n if n @ N > 0 else -n
 
-def plaquer(arb, C, N, U, l, h, ep, nx=9, ny=9, forme=None, ecart=.0006, bombe=0., creux=0.):
+def plaquer(arb, C, N, U, l, h, ep, nx=9, ny=9, forme=None, ecart=.0006, bombe=0., creux=0., raide=0.):
     """Un morceau d'étoffe cousu sur une autre : il en suit les plis, bords ronds, tranche fermée. forme(s, t) → décalages (x, y)."""
     N = u_(N); U = u_(U - N * (U @ N)); R_ = np.cross(U, N); V = []; S = [-1] + list(np.linspace(-1, 1, nx)) + [1]; T = [-1] + list(np.linspace(-1, 1, ny)) + [1]
     for j, t in enumerate(T):
@@ -21,7 +21,11 @@ def plaquer(arb, C, N, U, l, h, ep, nx=9, ny=9, forme=None, ecart=.0006, bombe=0
             if forme: dx, dy = forme(s, t); x += dx; y += dy
             p, n = poser_sur(arb, C + R_ * x + U * y, N); n = u_(n + N * .6); d = min((1 - abs(s)) * l / 2, (1 - abs(t)) * h / 2); bord = i in (0, nx + 1) or j in (0, ny + 1)
             V.append(p + n * (-.0015 if bord else ecart + ep * (.45 + .55 * lisse(0, max(.004, ep), d)) + bombe * (1 - s * s) * (1 - t * t) - creux * lisse(.0035, .0055, d) * lisse(.0085, .0060, d)))
-    A = nx + 2; F = [[j * A + i, j * A + i + 1, (j + 1) * A + i + 1, (j + 1) * A + i] for j in range(ny + 1) for i in range(nx + 1)]; return np.array(V), F
+    A = nx + 2; F = [[j * A + i, j * A + i + 1, (j + 1) * A + i + 1, (j + 1) * A + i] for j in range(ny + 1) for i in range(nx + 1)]; V = np.array(V)
+    if raide:                                            # une toile forte ne suit pas chaque pli : une surface tendue, posée par-dessus
+        x, y, z = (V - C) @ R_ / (l / 2), (V - C) @ U / (h / 2), (V - C) @ N; b = np.array([i in (0, nx + 1) or j in (0, ny + 1) for j in range(ny + 2) for i in range(nx + 2)]); M = np.stack([x * 0 + 1, x, y, x * x, x * y, y * y], 1); P_ = z - (ep * .9 + bombe * np.clip(1 - x * x, 0, 1) * np.clip(1 - y * y, 0, 1)); k = np.linalg.lstsq(M[~b], P_[~b], rcond=None)[0]; s_ = M @ k; s_ = s_ + np.percentile((P_ - s_)[~b], 88 if raide < 1 else 100); V = V + N * ((s_ - P_) * raide * ~b)[:, None]
+        g = np.array([[s * l / 2 + (forme(s, t)[0] if forme else 0), t * h / 2 + (forme(s, t)[1] if forme else 0)] for t in T for s in S]); V = V + (np.outer(g[:, 0], R_) + np.outer(g[:, 1], U) + C - V - N * ((C - V) @ N)[:, None]) * min(1., raide * 1.6)      # et garde sa grille : elle ne se replie pas
+    return V, F
 
 def bouton(P, N, r, couleur, genre=METAL, w=None, trous=True, K=14):
     N = u_(N); a = u_(np.cross(N, [0, 1., .02])); b = np.cross(N, a); pr = [(.0, .10), (.50, .10), (.62, .22), (.80, .30), (.95, .22), (1., .0), (.96, -.25)] if trous else [(0, .42), (.45, .38), (.75, .24), (.95, .06), (1., -.1), (.95, -.25)]
@@ -34,13 +38,24 @@ def boutons(sur, arb, pts, r, couleur, genre=METAL, N=(0, 0, 1.), sort=.004, tro
     for q in pts: p, n = poser_sur(arb, np.asarray(q, float), np.asarray(N, float)); out.append(bouton(p + n * sort, u_(n + np.asarray(N) * .8), r, couleur, genre, poids_proches(p[None], sur), trous))
     return out
 
-def poche(sur, arb, C, N, U, l, h, couleur, genre, rabat=.36, ep=.0035, pointe=.0, bombe=.004, bout=None, soufflet=False, teinte_rabat=1.06):
+def rabat_de(arb, sac, Cs, ls, hs, C, N, U, l, h, forme=None, ep=.0024, nx=11, ny=7):
+    """Le rabat d'une poche : il suit le sac, redescend sur ses côtés, et se coud à l'étoffe par le haut."""
+    R_ = np.cross(U, N); V = []; S = [-1] + list(np.linspace(-1, 1, nx)) + [1]; T = [-1] + list(np.linspace(-1, 1, ny)) + [1]
+    for j, t in enumerate(T):
+        for i, s in enumerate(S):
+            x, y = s * l / 2, t * h / 2
+            if forme: dx, dy = forme(s, t); x += dx; y += dy
+            o = C + R_ * x + U * y; q = o - Cs; z = (poser_sur(sac, Cs + R_ * np.clip(q @ R_, -.47 * ls, .47 * ls) + U * min(q @ U, .45 * hs), N)[0] - Cs) @ N; z2 = (poser_sur(arb, o, N)[0] - Cs) @ N; k = max(lisse(.90, 1., abs(s)) * .8, lisse(.55, 1., t)); z = max(z * (1 - k) + z2 * k, z2); d = min((1 - abs(s)) * l / 2, (1 - abs(t)) * h / 2)
+            V.append(o - N * (q @ N) + N * (z + (-.0012 if i in (0, nx + 1) or j in (0, ny + 1) else .0030 + ep * (.45 + .55 * lisse(0, .004, d)) - .0009 * lisse(.0035, .0055, d) * lisse(.0085, .0060, d))))
+    A = nx + 2; return np.array(V), [[j * A + i, j * A + i + 1, (j + 1) * A + i + 1, (j + 1) * A + i] for j in range(ny + 1) for i in range(nx + 1)]
+
+def poche(sur, arb, C, N, U, l, h, couleur, genre, rabat=.36, ep=.0035, pointe=.0, bombe=.004, bout=None, soufflet=False, teinte_rabat=1.06, raide=.55):
     """Une vraie poche : le sac, le rabat, le bouton."""
-    C, N, U = (np.asarray(x, float) for x in (C, N, U)); N = u_(N); U = u_(U - N * (U @ N)); v, f = plaquer(arb, C, N, U, l, h, ep, bombe=bombe, creux=.0012); col = hx(couleur) if isinstance(couleur, str) else np.asarray(couleur); out = [Piece('poche', v, f, poids_proches(v, sur), col * .97, genre)]
-    if soufflet: v, f = plaquer(arb, C - U * h * .06, N, U, l * .16, h * .86, ep * .9, nx=4, ecart=ep + bombe * .7); out.append(Piece('poche', v, f, poids_proches(v, sur), col * .90, genre))
+    C, N, U = (np.asarray(x, float) for x in (C, N, U)); N = u_(N); U = u_(U - N * (U @ N)); v, f = plaquer(arb, C, N, U, l, h, ep, bombe=bombe, creux=.0012, raide=raide); sac = arbre(Piece('x', v, f, 0, 1, 0)); col = hx(couleur) if isinstance(couleur, str) else np.asarray(couleur); out = [Piece('poche', v, f, poids_proches(v, sur), col * .97, genre)]; out[0].plein = (v.copy(), f)
+    if soufflet: v, f = plaquer(sac, C - U * h * .06, N, U, l * .16, h * .86, ep * .9, nx=4, ecart=.0012); out.append(Piece('poche', v, f, poids_proches(v, sur), col * .90, genre))
     if rabat:
-        hr = h * rabat; pt = (lambda s, t: (0, -pointe * (1 - abs(s)) * (t < 0) * -t)) if pointe else None; C2 = C + U * (h / 2 - hr / 2 + .004); v, f = plaquer(arb, C2, N, U, l * 1.07, hr, .0024, ny=7, ecart=ep + bombe * .75 + .001, forme=pt, creux=.0009); out.append(Piece('poche', v, f, poids_proches(v, sur), col * teinte_rabat, genre))
-        if bout: out += boutons(sur, arb, [C2 - U * (hr * .22 + pointe * .5)], bout[0], bout[1], bout[2] if len(bout) > 2 else METAL, N, sort=ep + bombe * .8 + .0036)
+        hr = h * rabat; pt = (lambda s, t: (0, -pointe * (1 - abs(s)) * (t < 0) * -t)) if pointe else None; C2 = C + U * (h / 2 - hr / 2 + .004); v, f = rabat_de(arb, sac, C, l, h, C2, N, U, l * 1.07, hr, pt); sac = arbre(Piece('x', v, f, 0, 1, 0)); out.append(Piece('poche', v, f, poids_proches(v, sur), col * teinte_rabat, genre))
+        if bout: out += boutons(sur, sac, [C2 - U * (hr * .22 + pointe * .5)], bout[0], bout[1], bout[2] if len(bout) > 2 else METAL, N, sort=.0012)
     return out
 
 def adoucir(P, n=2, k=.5):
@@ -313,7 +328,7 @@ def gants(c, couleur='#15161a', genre=CUIR, ep=.0020, accent=None, peau=()):
         for q in peau:
             if q is not None and q.nom == 'main' and np.sign(q.v[:, 0].mean()) == np.sign(m[0]): garder_de(q, g[ici.query(q.v)[1]] < .016 * e)
         w = w + ct.normales(w, f) * (ep * e * (1 + .9 * x['jo']))[:, None]; (w, W, jo), f = couper(w, f, W, g, x['jo']); w = ct.lisser_bords(w, f, 2); q = Piece('gant', w, f, W, hx(couleur) * (.85 + .3 * bruit(w, 40)[:, None]) * (1 - .22 * jo), genre); r = ourlets(q, .0048, .0017); out += [q] + ([r] if r else [])
-        r, f = anneau(arbre(q, nu), m - d * .030 * e, d, np.array([0, 0, 1.]), .026 * e, .0022 * e, n=26, ecart=.0008 * e, rang=4, portee=.075 * e); out.append(Piece('poignet', r, f, poids_proches(r, nu), hx(accent or couleur) * (1 if accent else 1.35), SANGLE))
+        r, f = anneau(arbre(q, nu), m - d * .030 * e, d, np.array([0, 0, 1.]), .026 * e, .0022 * e, n=26, ecart=.0008 * e, rang=4, portee=.075 * e); out.append(Piece('poignet', r, f, poids_proches(r, nu), hx(accent or couleur) * (1 if accent else 1.35 if hx(couleur).mean() < .5 else .90), SANGLE))
     return out
 
 def capuche(c, sur, couleur, genre, doublure=None, e_=None, taille_=1., ouvre=2.45):

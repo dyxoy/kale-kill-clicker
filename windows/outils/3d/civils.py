@@ -4,6 +4,7 @@ import sys, time, contextlib
 from habits import *
 from scipy.spatial import cKDTree
 from formes import Forme, plaque
+from coiffes import *
 from visages import *
 t0 = time.time(); dossier, qui = sys.argv[1], sys.argv[2]; base = mh.Base()
 NEZ = 'nose/nose-hump-incr'; homme = lambda **k: dict(dict(genre=1, age=.5, muscle=.5, poids=.5, taille=.5, proportions=.6, race=(.10, .28, .62)), **k)
@@ -47,9 +48,9 @@ def gilet(sur, couleur, bas, decolle=.0):
     """Un gilet ouvert, taillé net dans l'étoffe fine de la tunique et un peu décollé : encolure sous le col, emmanchures, devants aux coins arrondis."""
     v, f, W = sur.dense; bras = W[:, [I[x + s] for x in ('bras', 'avantbras', 'torsion', 'main') for s in 'GD']].sum(1); x, y, z = np.abs(v[:, 0]) / e, v[:, 1], v[:, 2]; cou, po = c.p('cou'), c.p('poitrine')
     r = .055; q = np.clip((bas / e + r - y / e) / r, 0, 1); ou = np.interp(y / e, [(po[1] - .02 * e) / e, cou[1] / e - .060, cou[1] / e - .020, cou[1] / e + .02], [.028, .036, .062, .090]) + r * (1 - np.sqrt(np.clip(1 - q * q, 0, 1)))      # demi-ouverture : en V vers le cou, arrondie en bas
-    dev = z > cou[2]; g = np.minimum.reduce([(.42 - bras) * .10, (y - bas) / e, (cou[1] - y) / e + .003, np.where(dev, x - ou, .05)]); (w, Wg), f = couper(v, f, W, g * e)
+    dev = z > cou[2]; g = np.minimum.reduce([(np.interp(y / e, [po[1] / e - .02, po[1] / e + .11], [.20, .42]) - bras) * .10, (y - bas) / e, (cou[1] - y) / e + .003, np.where(dev, x - ou, .05)]); (w, Wg), f = couper(v, f, W, g * e)
     w = ct.lisser_bords(w, f, 8); bo = np.unique(np.concatenate(ct.bords(f))); b = np.zeros(len(w), bool); b[bo] = True; d_ = cKDTree(w[bo]).query(w)[0]; w = ct.adoucir_maille(w, f, np.exp(-(d_ / (.022 * e)) ** 2) * (~b), 10); n = ct.normales(w, f); n = ct.adoucir_maille(n, f, np.ones(len(n)), 6); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
-    w = w + n * (.012 + decolle + .003 * np.exp(-(d_ / (.03 * e)) ** 2))[:, None] * e; return simplifier(Piece('gilet', w, f, Wg, hx(couleur) * (.85 + .3 * bruit(w, 40)[:, None]), LAINE), 5200, True)
+    em = bo[Wg[bo][:, [I[x + s] for x in ('bras', 'avantbras') for s in 'GD']].sum(1) > .10]; ds_ = cKDTree(w[em]).query(w)[0] if len(em) else np.full(len(w), 9.); w = w + n * ((.012 + decolle + .003 * np.exp(-(d_ / (.03 * e)) ** 2)) * (1 - .62 * np.exp(-(ds_ / (.026 * e)) ** 2)))[:, None] * e; return simplifier(Piece('gilet', w, f, Wg, hx(couleur) * (.85 + .3 * bruit(w, 40)[:, None]), LAINE), 5200, True)
 
 def dupatta(couleur, bord, sur, nattes):
     """Le voile : une étoffe posée sur la tête, qui tombe sur les épaules (simulation)."""
@@ -95,32 +96,35 @@ if tenue == 'torse':                                     # à l'akhara : le corp
     chair = lambda P: hx(Q['peau']) * (.90 + .16 * bruit(P, 9)[:, None]); bout = c.W[:, [I['orteilsG'], I['orteilsD']]].sum(1)[:, None]; teint = chair(v) * (1 - pres[:, None]) + hx(Q['peau']) * .962 * pres[:, None]; teint = teint + (hx(Q['peau']) * [1.10, .86, .80] - teint) * bout * .8      # au poignet, la couleur où commence la main peinte
     B0 = Piece('torse', v[u], f, c.W[u], teint[u], PEAU); B0.n = ct.normales(v, fc)[u]; p.append(B0); y1 = hanche + .085 * e
     if Q.get('jogging'):
-        jog = pantalon(c, None, hx(Q['habit']) * 1.25, ample=.034, serre=.007, bas=cheville + .075 * e, images=32, tris=8000, matiere=TISSU, plus=.06, genou=.5); p.append(jog); o = c.p('bassin'); r, f = anneau(arbre(jog, B0), np.array([0, y1 - .022 * e, o[2]]), np.array([0, 1., .06]), AV, .078 * e, .004 * e, n=72, rang=9, ecart=.009); p.append(Piece('cote', r, f, poids_proches(r, jog), hx('#17181b'), TRICOT)); aj = arbre(jog)
+        jog = pantalon(c, None, hx(Q['habit']) * 1.25, ample=.034, serre=.007, bas=cheville + .075 * e, images=32, tris=8000, matiere=TISSU, plus=.06, genou=.5); p.append(jog); o = c.p('bassin'); r, f = anneau(arbre(jog, B0), np.array([0, y1 - .022 * e, o[2]]), np.array([0, 1., .06]), AV, .078 * e, .004 * e, n=96, rang=9, ecart=.0062, tendu=.005, creux=.0062); p.append(Piece('cote', r, f, poids_proches(r, jog), hx('#17181b'), TRICOT)); enlever_dessous(B0, Piece('x', r, f, 0, 1, 0), jog, bord=.012, loin=.06); cein = arbre(jog, p[-1]); aj = arbre(jog)
         for z in (1, -1):
             p.append(cotes(jog, cheville + .100 * e, .05, '#17181b', z)); h_, k = c.p('cuisseG' if z > 0 else 'cuisseD'), c.p('tibiaG' if z > 0 else 'tibiaD'); p.append(bande(jog, aj, [[(h_[0] + (k[0] - h_[0]) * t + z * .16 * e), y1 - .05 * e + (cheville + .13 * e - y1 + .05 * e) * t, c.p('tibiaG')[2] * t] for t in np.linspace(0, 1, 40)], .020 * e, .0016, '#0fa35c', TISSU, 'liseré', vers=np.array([z, 0, .05])))
-            cor = tube([(z * .016 * e, y1 - .01 * e, .0), (z * .020 * e, y1 - .06 * e, .004), (z * .026 * e, y1 - .13 * e, .002)], .0022 * e, 6, couleur='#e9e7df', genre=TRICOT); h = poser_sur(arbre(p[-3] if False else jog), np.array([z * .02 * e, y1 - .05 * e, .3]), AV)[0]; cor.v[:, 2] += h[2] + .008; p.append(cor.piece('cordon', I['bassin']))
+            cor = tube([(z * (.016 + .010 * t + .004 * np.sin(t * 3)) * e, y1 + (.004 - .135 * t) * e, .0) for t in np.linspace(0, 1, 13)], .0024 * e, 6, couleur='#e9e7df', genre=TRICOT); h = np.array([poser_sur(cein, np.array([q[0], q[1], .3]), AV)[0][2] for q in cor.v[::6]]); cor.v[:, 2] += np.repeat(np.maximum(h, adoucir(np.maximum(h, np.concatenate([h[:1], h[:-1]]))[:, None], 2)[:, 0]), 6)[:len(cor.v)] + .0030; p.append(cor.piece('cordon', I['bassin']))
         p += membres(c, Q['peau'], mains=True, pieds=True, tm=5000, tp=1300, **MAINS); p += gants(c, '#e6e1d2', TISSU, ep=.0030, peau=p); nu = Piece('x', c.v, c.faces, c.W, 1, 0); an = arbre(nu)
         for s in 'GD':
             k, m = c.p('avantbras' + s), c.p('main' + s); d = u_(m - k)
             for i in range(6): r, f = anneau(an, m - d * (.028 + .019 * i) * e, u_(d + np.array([0, .12 * (-1) ** i, .10])), AV, .030 * e, (.0030 + .0006 * (i % 2)) * e, n=26, rang=4, ecart=.0006, portee=.09 * e); p.append(Piece('bandage', r, f, poids_proches(r, nu), hx('#e6e1d2') * (.92 + .06 * (i % 2)), TISSU))
     else:
         u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < hanche + .108 * e) & (v[:, 1] > hanche - .13 * e) & (np.abs(v[:, 0]) < .30 * e)); w = v[u]; w = w + ct.normales(w, f) * .010 * e; W_ = c.W[u]; w, f, W_, _ = ct.subdiviser(w, f, W_, {}, 1); sh = Piece('langot', w, f, W_, hx(Q['habit']) * (.85 + .3 * bruit(w, 30)[:, None]), TISSU); p += [sh, ourlets(sh, .010, .003)]
-        for i in range(3): r, f = anneau(arbre(B0), np.array([0, y1 + (i - 1) * .014 * e, c.p('bassin')[2]]), np.array([.05 * (i - 1), 1., .10]), AV, .030 * e, .010 * e, n=64, rang=6); p.append(Piece('ceinture', r, f, poids_proches(r, B0), hx(Q['habit']) * (.78 + .08 * i), TISSU))
+        ce_ = []
+        for i in range(4): r, f = anneau(arbre(B0, sh, *ce_), np.array([0, y1 + (i - 1.5) * .017 * e, c.p('bassin')[2]]), np.array([.045 * (-1) ** i, 1., .09]), AV, .034 * e, .0062 * e, n=96, rang=9, ecart=.0008, tendu=.006, creux=.0085 * e); q = Piece('ceinture', r, f, poids_proches(r, B0), hx(Q['habit']) * (.80 + .07 * (i % 2)) * (.92 + .14 * bruit(r, 40)[:, None]), TISSU); ce_.append(q)
+        p += ce_; enlever_dessous(sh, *ce_, bord=.010, loin=.05)
         p += membres(c, Q['peau'], mains=True, tm=3000, **MAINS)
     v0 = B0
 else:
     off = tenue == 'officier'; sher = tenue == 'sherwani'; mar = tenue == 'marin'; soie = tenue == 'soie'; capu = tenue == 'capuche'; tac = tenue == 'tactique'; col = hx(Q['habit']); court = off or mar or soie or capu or tac; cuisse = c.p('cuisseG')[1]
     bas = cuisse - (.09 if off else .115 if soie else .02) * (1 if not petit else .7) if court else genou - (.0 if sher else Q.get('bas', -.02)); et_ = {'officier': SERGE, 'sherwani': SERGE, 'soie': SOIE, 'marin': SERGE, 'capuche': TISSU, 'tactique': TISSU}.get(tenue, TISSU)
-    v0 = haut(c, None, col, jeu=Q.get('jeu') or ((.014, .011) if off or soie else (.020, .018) if capu else (.007, .007) if tac else (.013, .014)), bas=bas, evase=(.12, .16) if off or soie else (.05, .07) if mar or capu or tac else (.16, .24) if sher else (.40, .60) if femme else (.30, .52), images=30, cintre=(taille, .010) if off or sher or femme or soie else None, tris=11000 if not petit else 8000, flexion=.9 if off or sher else .5 if soie or capu else .10, raideur=20 if off or sher or soie else 13, matiere=et_, col=.030, fentes=not court and not sher, plis=.6 if off or sher or soie else 1., ample=.022 if off or sher or soie else .055 if capu else .030 if tac else .045, manches=.34 if tac else None, devant=taille - .06 * e if soie else None)
+    v0 = haut(c, None, col, jeu=Q.get('jeu') or ((.014, .011) if off or soie else (.020, .018) if capu else (.007, .007) if tac else (.013, .014)), bas=bas, evase=(.12, .16) if off or soie else (.06, .09) if mar or capu or tac else (.16, .24) if sher else (.40, .60) if femme else (.30, .52), images=30, cintre=(taille, .010) if off or sher or femme or soie else None, tris=11000 if not petit else 8000, flexion=.9 if off or sher else .5 if soie or capu or mar else .10, raideur=20 if off or sher or soie else 16 if mar else 13, matiere=et_, col=.030, fentes=not court and not sher, plis=.6 if off or sher or soie else 1., ample=.022 if off or sher or soie else .055 if capu else .030 if tac else .045, manches=.34 if tac else None, devant=taille - .06 * e if soie else None, tombe=(.030, .010) if sher else (.062, .025) if femme else None)
     if off or soie: v0.s *= .3
     cp = hx(Q['bas_c']) if 'bas_c' in Q else col * .92; droit = sher or mar or soie or off
     b = pantalon(c, None, cp, ample=.030 if mar else .022 if sher or soie else .034 if off else .030 if capu or tac else .048, tris=6500 if court else 5000, serre=.007 if not (capu or tac) else .008, images=28, matiere=SERGE if off or mar or tac else SOIE if soie else TISSU, plus=.03 if droit else .055, bas=cheville + .075 * e if capu or tac or off else None); sous(b, v0, .008 if not tac else .011, v0.v[:, 1].min() + (.02 if not tac else -.012))
     if court: rentrer(b, v0, .009 * e)
-    if not court: u, f = ct.sous_maillage(b.v, b.f, b.v[:, 1] < v0.v[:, 1].min() + .28 * e); N_ = b.n; b = Piece(b.nom, b.v[u], f, b.W[u], b.c[u], b.m[u], b.s[u], b.uv[u], b.k[u]); b.n = None if N_ is None else N_[u]      # sous la tunique, rien ne dépasse
+    if not court: hb_ = v0.v[:, 1].min(); u, f = ct.sous_maillage(b.v, b.f, (b.v[:, 1] < hb_ + .28 * e) & ((np.abs(b.v[:, 0]) > .088 * e) | (b.v[:, 1] < hb_ + .05 * e))); N_ = b.n; b = Piece(b.nom, b.v[u], f, b.W[u], b.c[u], b.m[u], b.s[u], b.uv[u], b.k[u]); b.n = None if N_ is None else N_[u]      # sous la tunique, rien ne dépasse
+    if not court: enlever_dessous(b, v0, bord=.030, loin=.12, rentre=.0075 * e)      # la tunique est déjà tombée à sa place : c'est le pantalon qui se rentre
     p = [v0, b]; a = arbre(v0); cou = c.p('cou')[1]; po = c.p('poitrine')
     if tenue == 'kameez': p += tunique(c, v0, col, Q, femme)
     if 'gilet' in Q: p += gilet_fini(c, gilet(v0, Q['gilet'], taille - .11 * e), Q['gilet'])
-    if sher: bo = ourlets(v0, .016, .003); p += [bo, col_profil(c, v0, MONTANT, MONTANT, h=(.046, .040), ouvre=3.0, couleur=col * 1.12, genre=SERGE)] + patte_devant(c, v0, cou - .024 * e, cuisse - .16 * e, .040, col * 1.12, SERGE, 9, (.0072, '#cdb06a', METAL)) + poignets(c, v0, .050, col * 1.12, SERGE, bouton_=(.005, '#cdb06a', METAL)) + poche(v0, a, [.088 * e, po[1] + .008 * e, .1], u_([.3, 0, 1]), u_([-.08, 1, 0]), .085 * e, .018 * e, col * 1.3, SERGE, rabat=0, ep=.002, bombe=.001)
+    if sher: cl_ = col_profil(c, v0, MONTANT, MONTANT, h=(.046, .040), ouvre=3.0, couleur=col * 1.12, genre=SERGE, rentre=.006); a = arbre(v0); bo = ourlets(v0, .016, .003, garder=lambda m, q: m[1] < cou - .07 * e); p += [bo, cl_] + patte_devant(c, v0, cou - .024 * e, cuisse - .16 * e, .040, col * 1.12, SERGE, 9, (.0072, '#cdb06a', METAL)) + poignets(c, v0, .050, col * 1.12, SERGE, bouton_=(.005, '#cdb06a', METAL)) + poche(v0, a, [.088 * e, po[1] + .008 * e, .1], u_([.3, 0, 1]), u_([-.08, 1, 0]), .085 * e, .018 * e, col * 1.3, SERGE, rabat=0, ep=.002, bombe=.001)
     if soie: p += manteau_soie(c, v0, col, Q, taille) + [bague(c, 'D')]
     if off:
         p += uniforme(c, v0, col, Q, taille)
@@ -132,9 +136,12 @@ else:
         bo = ourlets(v0, .014, .003); p += [bo] + poignets(c, v0, .050, Q['col'], SERGE); u, f = ct.sous_maillage(v0.dense[0] if hasattr(v0, 'dense') else v0.v, [np.array(q) for q in (v0.dense[1] if hasattr(v0, 'dense') else v0.f)], None) if False else (None, None)
         for z in (1, -1):
             for k in range(3): p.append(bande(v0, a, [[z * x * e, cou + y * e, q] for x, y, q in ((.012 + .010 * k, -.150 + .012 * k, .3), (.050 + .008 * k, -.060, .28), (.080 + .008 * k, .015, .2))], .0045 * e, .0014 * e, '#f2f2ee', SERGE, 'galon', vers=lambda q: u_([q[0], .5, .9])))
-        p.append(col_profil(c, v0, OFFICIER, OFFICIER_DEV, h=(.060, .060), ouvre=2.9, couleur=Q['col'], genre=SERGE)); p += patte_devant(c, v0, cou - .14 * e, bas + .03, .030, col, SERGE, 4, (.006, '#d8dadd', METAL))
+        if qui == 'marin':
+            Cd = np.array([0, cou - .078 * e, -.05]); Nd = np.array([0, .30, -1.]); V, F_ = plaquer(a, Cd, Nd, HAUT_Y, .310 * e, .285 * e, .0026, nx=23, ny=21, raide=.7); q = Piece('colcarre', V, F_, poids_proches(V, v0), hx(Q['col']), SERGE); ac = arbre(q); p.append(q); U_ = u_(HAUT_Y - u_(Nd) * (HAUT_Y @ u_(Nd))); R3 = np.cross(U_, u_(Nd))
+            for k in range(3): g = (.011 + .0085 * k) * e; w_, h_ = .155 * e - g, .1425 * e; p.append(bande(q, ac, [Cd + R3 * x + U_ * y for x, y in ((-w_, h_ * .92), (-w_, 0), (-w_, -h_ + g), (0, -h_ + g), (w_, -h_ + g), (w_, 0), (w_, h_ * .92))], .0036 * e, .0010, '#f2f2ee', SERGE, 'galon', vers=u_(Nd), pas=.010, lisse_=1, K=3))
+        p.append(col_profil(c, v0, OFFICIER, OFFICIER_DEV, h=(.060, .060) if qui != 'marin' else (.030, .034), ouvre=2.9, couleur=Q['col'], genre=SERGE, rentre=0. if qui != 'marin' else .006)); p += patte_devant(c, v0, cou - .14 * e, bas + .03, .030, col, SERGE, 4, (.006, '#d8dadd', METAL))
     if capu:                                             # le sweat à capuche d'un enfant né en 1919
-        bo = ourlets(v0, .014, .003); y = v0.v[:, 1].min() + .016 * et; r = rond(c, v0, y, .036 * et / e, '#1c1e22', TRICOT, ep=.003, n=64); r.uv[:] = -1; w_ = poignets(c, v0, .034, '#1c1e22', TRICOT)
+        bo = ourlets(v0, .014, .003, garder=lambda m, q: m[1] > taille); y = v0.v[:, 1].min() + .016 * et; r = bord_cote(c, v0, .040, '#1c1e22', e_=et, sous=b); w_ = poignets(c, v0, .034, '#1c1e22', TRICOT)
         for x in w_: x.uv[:] = -1
         p += [bo, r] + w_ + [capuche(c, v0, '#30333b', TISSU, '#0fa35c', e_=et * .93, taille_=.98)]; V, F_ = plaquer(a, [0, y + .070 * et, .1], AV, HAUT_Y, .185 * et, .095 * et, .003, nx=15, ny=9, forme=lambda s_, t: (-s_ * .026 * et * lisse(-.2, 1, t), 0), bombe=.006); p.append(Piece('poche', V, F_, poids_proches(V, v0), hx('#343841'), TISSU)); p.append(etoile_croissant(a, v0, [0, po[1] - .012 * et, .1], AV, HAUT_Y, .036 * et, '#25d07f'))
         for z in (1, -1): h = poser_sur(a, np.array([z * .026 * et, cou - .040 * et, .2]), AV)[0]; q = tube([h + [0, .016 * et, .010], h + [z * .003, -.02 * et, .008], h + [z * .005, -.070 * et, .007 + .01 * et]], .0021 * et, 6, couleur='#e9e7df', genre=TRICOT); p.append(q.piece('cordon', I['poitrine']))
@@ -174,6 +181,9 @@ with a_la_tete():
     if tenue == 'torse': fondre_cou(T, c, chair(T.v))
     p += bouche(c, F, S.get('dents', '#e6ddca')); p += yeux_fins(c, Q.get('iris', '#3a2212')); p += cils(c)
     if S['barbe'] or S['moustache']: p += poils(T, F, c, S, Q['poil'], couches=6)
+    if S['barbe'] and S.get('long', .010) >= .010: p.append(pointe_de_barbe(T, F, S, Q['poil'], n=520 if qui == 'yusuf' else 440))
+    if tenue != 'torse': enlever_dessous(T, v0, bord=.014 * e, loin=.045)
+    if Q['coiffe'][0] in ('cheveux', 'casquette', 'bonnet', 'pakol', 'karakul', 'dupatta'): scalper(T, F)
     if Q.get('crocs'): p += crocs(c, F, Q['poil'], L=.85, relever=.8)
     K = Q['coiffe']; ligne, ht, rx, rz, cz = crane(); H_ = ht - ligne; print('crâne', round(H_, 4))
     if K[0] == 'cheveux': p.append(cheveux(c, F, K[1], epais=.004, tris=1400)); p.append(meches(c, F, K[1], coupe_courte(F, et, L=.030 if not petit else .034), n=620, larg=.0040))
@@ -183,11 +193,12 @@ with a_la_tete():
     if K[0] == 'degrade':                                # Arham : tempes rases, longs dessus
         ht_, coupe = coupe_arham(F, et, petit); p += duvet(T, F, lambda P: np.clip(lisse(-.002, .030 + .022 * lisse(.0, -.05, (P[..., 2] - F['axe'][2]) / et), H(P)) * (1 - .6 * ht_(P)), 0, 1), lambda P: (.0014 + .0030 * lisse(.0, .055, H(P))) * et, K[1], 4)
         p.append(meches(c, F, K[1], coupe, n=820, larg=.0032, folie=.09)); q = cheveux(c, F, K[1], epais=.006, tris=900); u, f = ct.sous_maillage(q.v, [np.array(x) for x in q.f], ht_(q.v) > .35); p.append(Piece('cheveux', q.v[u], f, q.W[u], q.c[u], q.m[u]))
-    if K[0] == 'turban': p += turban(c, K[1], tours=K[2], ample=1.05, pan=True, crete=bool(Q.get('crete')), hauteur=1.0)
+    sur_ = [x for x in p if x.nom in ('haut', 'gilet', 'chale')]; nuque = lambda k=3: duvet(T, F, lambda P: np.clip(lisse(-.004, .012, H(P)) * lisse(.030, .010, (P[..., 2] - F['axe'][2]) / et), 0, 1), lambda P: np.full(P.shape[:-1], .0024 * et), Q['poil'], k)
+    if K[0] == 'turban': p += turban(c, K[1], tours=K[2], ample=1.05, crete=bool(Q.get('crete')), tete_=T, sur=sur_) + nuque()
     if K[0] == 'dupatta': p.append(cheveux(c, F, Q['poil'], epais=.006, tris=900)); p.append(meches(c, F, Q['poil'], coupe_femme(F, et), n=420, larg=.0044, folie=.05))
-    if K[0] == 'dastar': p += turban(c, K[1], tours=6, ample=1.0, pan=False, sikh=True, hauteur=1.05, fin=True)
+    if K[0] == 'dastar': p += turban(c, K[1], tours=7, pan=False, sikh=True, hauteur=1.04, dessous=Q.get('dessous', '#26324a'), tete_=T) + nuque()
     if K[0] == 'eventail':                               # la relève de Wagah : un turban et sa crête plissée
-        p += turban(c, K[1], tours=5, ample=.95, pan=True, crete=False, hauteur=1.0); vv, ff, cc = [], [], []; n = 30; ra = (.02, .10, .20, .262, .285)
+        p += turban(c, K[1], tours=6, ample=.95, tete_=T, sur=sur_) + nuque(); vv, ff, cc = [], [], []; n = 30; ra = (.02, .10, .20, .262, .285)
         for i in range(n + 1):
             t = (i / n - .5) * 2.7
             for k, q in enumerate(ra): vv.append([np.sin(t) * q * et, ht + (np.cos(t) * q - .045) * et, cz + rz * .55 + (.013 if i % 2 else -.013) * q / .27 * et]); cc.append(hx(K[2]) if k >= 3 else hx(K[1]) * 1.15)
@@ -195,23 +206,17 @@ with a_la_tete():
             for k in range(4): a_ = i * 5 + k; ff.append([a_, a_ + 1, a_ + 6, a_ + 5])
         m = len(vv); vv = np.array(vv); p.append(Piece('eventail', np.concatenate([vv, vv - [0, 0, .003]]), ff + [[i + m for i in q[::-1]] for q in ff], 'tete', np.tile(np.array(cc), (2, 1)), TISSU))
     R = lambda pr, **k: tour([(r, y) for r, y in pr], 30, **k).mesure(rx * 1.05, 1, rz * 1.05).va(0, ligne, cz)
-    if K[0] == 'bonnet': p += [R([(1.05, .012), (1.07, .030), (1.12, .036), (1.27, .056), (1.25, .070), (1.0, max(.078, H_ - .002)), (.55, H_ + .008), (0, H_ + .011)], couleur=K[1], genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bonnet', I['tete']), R([(1.06, .004), (1.085, .008), (1.085, .032), (1.06, .036)], couleur='#1c2a48', genre=TISSU).tourne('x', -9, (0, ligne, cz)).piece('bandeau', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
-    if K[0] == 'pakol': p += [R([(1.10, .012), (1.22, .004), (1.30, .016), (1.24, .034), (1.10, .040), (1.04, .044), (1.05, H_ - .010), (.95, H_ + .004), (.55, H_ + .011), (0, H_ + .012)], couleur=K[1], genre=LAINE).salit(.35, 40).tremble(.002, 30).piece('pakol', I['tete']), cheveux(c, F, Q['poil'], epais=.004, tris=300)]
-    if K[0] == 'karakul': ka = np.array([(1.02, -.004), (1.05, .030), (1.03, .070), (.98, .094), (.88, .103), (.70, .098), (.50, .091), (0, .086)]); tk = np.r_[np.linspace(0, 5, 26), np.linspace(5.2, 7, 7)]; p += [tour(list(zip(np.interp(tk, range(8), ka[:, 0]), np.interp(tk, range(8), ka[:, 1]))), 96, couleur=K[1], genre=LAINE).mesure(rx * 1.05, 1, rz * 1.05).va(0, ligne, cz).salit(1.0, 210).tremble(.0026, 170).tourne('x', -5, (0, ligne, cz)).piece('karakul', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=500)]
-    if K[0] == 'casquette':
-        if len(K) > 2: ligne += K[2] * et
-        p += [R([(1.04, -.012), (1.05, .028), (1.10, .034), (1.42, .066), (1.40, .078), (1.05, .092), (0, .096)], couleur=K[1], genre=TISSU).salit(.2, 40).tourne('x', -6, (0, ligne, cz)).piece('casquette', I['tete']), R([(1.055, -.010), (1.075, -.006), (1.075, .012), (1.055, .016)], couleur='#2c1c12', genre=CUIR).tourne('x', -6, (0, ligne, cz)).piece('bandeau', I['tete']), cheveux(c, F, Q['poil'], epais=.006, tris=1300), tour([(0, -.004), (.012, -.003), (.014, 0), (.009, .005), (0, .006)], 12, 'z', couleur='#e0ad3c', genre=METAL).va(0, ligne + .034, cz + rz * 1.05 * 1.13).tourne('x', -6, (0, ligne, cz)).piece('insigne', I['tete'])]
-        vv = []; ff = []
-        for i in range(15):
-            t = (i / 14 - .5) * 2.0
-            for k in range(4): r = 1.035 + .34 * k / 3 * max(0., np.cos(t * 1.53)) ** .55; vv.append([np.sin(t) * rx * 1.05 * r, ligne + .004 - .020 * k / 3 - .006 * abs(t), cz + np.cos(t) * rz * 1.05 * r])
-        for i in range(14):
-            for k in range(3): ff.append([i * 4 + k, i * 4 + k + 1, (i + 1) * 4 + k + 1, (i + 1) * 4 + k])
-        n = len(vv); vv = np.array(vv); p.append(Piece('visiere', np.concatenate([vv, vv - [0, .003, 0]]), ff + [[i + n for i in q[::-1]] for q in ff], 'tete', hx('#241710'), CUIR))
+    if K[0] in ('bonnet', 'pakol', 'karakul'): cr = Crane(c, 7 if K[0] != 'karakul' else 5, .046 if K[0] == 'bonnet' else .042); sous_ = lambda ep, n: sans_dessous(cheveux(c, F, Q['poil'], epais=ep, tris=n), cr)
+    if K[0] == 'bonnet': p += [coiffe(cr, [(.99, .010), (1.02, .028), (1.09, .034), (1.23, .050), (1.24, .060), (1.18, .069), (.95, .079), (.55, .084), (0, .086)], K[1], TISSU, 'bonnet', tremble=(.0018, 34))[0], coiffe(cr, [(.985, -.003), (1.012, .0), (1.016, .015), (1.016, .030), (1.0, .034)], '#1c2a48', TISSU, 'bandeau')[0], sous_(.005, 2600)]
+    if K[0] == 'pakol': p += [coiffe(cr, [(.99, -.004), (1.10, -.006), (1.17, .001), (1.19, .011), (1.17, .021), (1.11, .027), (1.15, .032), (1.13, .040), (1.05, .044), (1.02, .050), (1.0, .070), (.93, .079), (.72, .084), (.40, .086), (0, .0865)], K[1], LAINE, 'pakol', salit=(.35, 40), tremble=(.0022, 34))[0], sous_(.004, 2600)]
+    if K[0] == 'karakul': ka = np.array([(1.0, -.004), (1.03, .030), (1.01, .070), (.96, .096), (.86, .105), (.68, .100), (.45, .092), (0, .088)]); tk = np.r_[np.linspace(0, 5, 26), np.linspace(5.2, 7, 7)]; p += [coiffe(cr, list(zip(np.interp(tk, range(8), ka[:, 0]), np.interp(tk, range(8), ka[:, 1]))), K[1], LAINE, 'karakul', n=96, marge=.012, garde=.0085, salit=(1.0, 210), tremble=(.0024, 170))[0], sous_(.004, 2600)]
+    if K[0] in ('bonnet', 'pakol', 'karakul'): rentrer_tete(T, cr, lambda t: np.zeros_like(t) + .002 * et, .003)
+    if K[0] == 'casquette': p += casquette(c, K[1], bandeau=Q.get('bandeau'), tete_=T, laiton=Q.get('laiton', '#e0ad3c'), bas=.040 + (K[2] if len(K) > 2 else 0), etoile=qui == 'general', cheveux_=cheveux(c, F, Q['poil'], epais=.005, tris=2800))
     if qui.startswith('tariq'): o_ = np.array(c.j['eye.L____head']) - c.p('tete'); print('verres : x', round(o_[0], 4), 'y', round(o_[1] - .002, 4), 'z', round(o_[2] + .017 * et, 4), 'taille', round(et, 3), 'charniere', round(F['axe'][2] - .01 - c.p('tete')[2], 4))
     if Q.get('lunettes'):
+        cl = Crane(c, 0, .0); branche = lambda s: [(lambda r: np.array([s * r * np.sin(t), J['eye.L____head'][1] + y_ * et, cl.o[2] + r * np.cos(t)]))(cl.r(s * t, y_ * et) + .0022 * et) for t, y_ in ((1.40, .0060), (1.52, .0072), (1.62, .0075), (1.76, .0050), (1.84, -.0040), (1.88, -.0150))]
         J = c.j; z = J['eye.L____head'][2] + .0235 * et; o = lambda x, y, r: tube([(x + r * np.cos(a), y + r * .9 * np.sin(a), z + .16 * r * .9 * np.sin(a) - .10 * abs(r * np.cos(a) * (1 if x * np.cos(a) > 0 else 0))) for a in np.linspace(0, 2 * np.pi, 29)[:-1]], .0011, 6, ferme=True, couleur='#2a2320', genre=METAL); x, y = J['eye.L____head'][0], J['eye.L____head'][1] - .002
-        p.append(unir(o(x, y, .0225 * et), o(-x, y, .0225 * et), tube([(-x + .0225 * et, y + .004, z), (0, y + .009, z + .003), (x - .0225 * et, y + .004, z)], .0014, 6, couleur='#2a2320', genre=METAL), *[tube([(s * (x + .0225 * et), y + .004, z), (s * .073 * et, y + .006, z - .012), (s * .078 * et, y + .004, F['axe'][2] - .01)], .0013, 5, couleur='#2a2320', genre=METAL) for s in (1, -1)]).piece('lunettes', I['tete']))
+        p.append(unir(o(x, y, .0225 * et), o(-x, y, .0225 * et), tube([(-x + .0225 * et, y + .004, z), (0, y + .009, z + .003), (x - .0225 * et, y + .004, z)], .0014, 6, couleur='#2a2320', genre=METAL), *[tube([(s * (x + .0225 * et), y + .004, z), (s * .0725 * et, y + .005, z - .010), *branche(s)], .0013, 5, couleur='#2a2320', genre=METAL) for s in (1, -1)]).piece('lunettes', I['tete']))
     if K[0] == 'dupatta':
         c.e = e; vider(); vo = dupatta(K[1], K[2], v0, next(x for x in p if x.nom == 'cheveux')); p += vo; av_ = arbre(vo[0])
         for x in p:                                      # aucune mèche ne traverse le voile

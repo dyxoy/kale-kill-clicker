@@ -58,6 +58,23 @@ def peindre_visage(c, F, peau, style, cote=512):
     img = img.filter(ImageFilter.GaussianBlur(.6)).resize((cote, cote), Image.LANCZOS); return img.transpose(Image.FLIP_TOP_BOTTOM) if False else img
 
 ETOFFES = {'haut', 'pantalon', 'gilet', 'chale', 'dupatta', 'voile', 'maille', 'tete', 'torse', 'nu', 'main', 'pied', 'langot', 'manche', 'jupe'}
+def ombres_ratees(v, f, r, n, dist):
+    """La cuisson rend parfois un noir complet en un point bien dégagé : une tache au milieu de l'étoffe. On y relance treize rayons ; s'ils passent, le point prend la lumière de ses voisins."""
+    T = BVHTree.FromPolygons([Vector(x) for x in v], f); louche = np.nonzero(r < .20)[0]; V_ = [[] for _ in range(len(v))]; k = 0
+    for q in f:
+        for a, b in zip(q, q[1:] + q[:1]): V_[a].append(b); V_[b].append(a)
+    rate = np.zeros(len(v), bool)
+    for i in louche:
+        m = n[i]; t = np.cross(m, [0, 1., 0] if abs(m[1]) < .8 else [1., 0, 0]); t /= np.linalg.norm(t) + 1e-9; b = np.cross(m, t); o = Vector(v[i] + m * 6e-4); L = [m] + [m * .82 + (t * np.cos(a) + b * np.sin(a)) * .57 for a in np.arange(6) * np.pi / 3] + [m * .5 + (t * np.cos(a) + b * np.sin(a)) * .866 for a in np.arange(6) * np.pi / 3 + .5]
+        rate[i] = sum(T.ray_cast(o, Vector(d), dist)[0] is None for d in L) >= 6
+    r = r.copy(); vu = ~rate
+    for _ in range(12):
+        z = [i for i in np.nonzero(~vu)[0] if any(vu[j] for j in V_[i])]
+        if not z: break
+        x = [np.mean([r[j] for j in V_[i] if vu[j]]) for i in z]; r[z] = x; vu[z] = True
+    if rate.any(): print('ombres ratées :', int(rate.sum()))
+    return r
+
 def decouvrir(dur, v, f, r):
     """Un sommet caché sous une autre pièce (sous une poche, dans un ourlet) est noir, et son noir déborderait sur l'étoffe visible d'à côté. Il prend la lumière de ses voisins que l'on voit. Les petites pièces cousues dessus gardent leur liseré d'ombre."""
     T = BVHTree.FromPolygons([Vector(x) for x in v], f); de = np.repeat(np.arange(len(dur)), [len(p.f) for p in dur]); qui = np.repeat(np.arange(len(dur)), [len(p.v) for p in dur]); n = np.concatenate([ct.normales(p.v, p.f) for p in dur]); cache = np.zeros(len(v), bool)
@@ -81,9 +98,27 @@ def decouvrir(dur, v, f, r):
         vu = nv
     return r
 
-COUSUES = {'galon', 'patte', 'poche', 'zip', 'sangle', 'baudrier', 'ceinture', 'ceinturon', 'poignet', 'liseré', 'brode', 'genou', 'epaulette', 'medaille', 'ruban', 'insigne', 'bandage', 'molletieres', 'cote', 'pattes', 'filet', 'pankou', 'passepoil'}
+COUSUES = {'colcarre', 'galon', 'patte', 'poche', 'zip', 'sangle', 'baudrier', 'ceinture', 'ceinturon', 'poignet', 'liseré', 'brode', 'genou', 'epaulette', 'medaille', 'ruban', 'insigne', 'bandage', 'molletieres', 'cote', 'pattes', 'filet', 'pankou', 'passepoil'}
+def oublier_dessous(pieces, bord=.009, loin=.036):
+    """L'étoffe entièrement cachée par une poche n'existe plus : ses plis ne percent pas la toile."""
+    sacs = [Piece('sac', *p.plein, 0, 1, 0) for p in pieces if hasattr(p, 'plein')]
+    if not sacs: return
+    a = arbre(*sacs); B = cKDTree(np.concatenate([s.v[np.unique(np.concatenate(ct.bords(s.f)))] for s in sacs])); T = cKDTree(np.concatenate([s.v for s in sacs]))
+    for p in pieces:
+        if p.nom not in ('haut', 'pantalon', 'gilet'): continue
+        n = ct.normales(p.v, p.f) if p.n is None else p.n; cache = np.zeros(len(p.v), bool)
+        for i in np.nonzero(T.query(p.v)[0] < .05)[0]:
+            h, m, _, d = a.ray_cast(Vector(p.v[i] - n[i] * .004), Vector(n[i]), loin + .004); cache[i] = h is not None and B.query(np.array(h))[0] > bord and B.query(p.v[i])[0] > bord
+        F = [q for q in p.f if not all(cache[i] for i in q)]
+        if len(F) == len(p.f): continue
+        u = np.unique(np.concatenate(F)); ou = np.zeros(len(p.v), int); ou[u] = np.arange(len(u)); print('sous les poches :', p.nom, len(p.f), '→', len(F)); N = len(p.v)
+        for k, x in list(vars(p).items()):
+            if isinstance(x, np.ndarray) and len(x) == N: setattr(p, k, x[u])
+        p.f = [[int(ou[i]) for i in q] for q in F]
+
 def coucher_sous(pieces, marge=.0016, loin=.011):
     """Sous une bande cousue, une poche, une ceinture, l'étoffe se couche : elle ne traverse rien."""
+    oublier_dessous(pieces)
     cou = [p for p in pieces if p.nom in COUSUES and len(p.f)]
     if not cou: return
     a = arbre(*cou); pts = cKDTree(np.concatenate([p.v for p in cou]))
@@ -108,6 +143,7 @@ def ombres(pieces, ech=48, dist=.22, sol=False, nu=None):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = ech; w = bpy.data.worlds.new('m'); sc.world = w; w.light_settings.distance = dist
     m = bpy.data.materials.new('m'); m.use_nodes = True; me.materials.append(m); bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS'); r = np.zeros(len(v) * 4); me.color_attributes['ao'].data.foreach_get('color', r); r = r.reshape(-1, 4)[:, 0]
+    r = ombres_ratees(v, f, r, np.concatenate([ct.normales(p.v, p.f) for p in dur]), dist)
     if len(dur) > 1: r = decouvrir(dur, v, f, r)
     k = 0; t = cKDTree(v)
     for p in pieces:

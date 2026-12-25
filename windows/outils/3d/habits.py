@@ -3,7 +3,18 @@ from finir import *
 from scipy.ndimage import median_filter
 
 AV, HAUT_Y = np.array([0, 0, 1.]), np.array([0, 1., 0])
-def col_profil(c, sur, dos_, dev, h=(.040, .036), ouvre=2.95, biais=0., couleur='#ffffff', doublure=None, genre=TISSU, y0=(.010, -.014), ecart=.006, n=52, nom='col', bosse_=0.):
+def sous_le_col(v, k0, e, T, Rb, yb, c=None):
+    """Le corps du vêtement rentre sous son col : il vient mourir contre le cou, et rien ne remonte devant."""
+    d = v.v - k0; th = np.arctan2(d[:, 0], -d[:, 2]); r = np.hypot(d[:, 0], d[:, 2]); rb = np.interp(th, T, Rb); y = d[:, 1] - yb(th); w = lisse(-.045 * e, -.002 * e, y) * lisse(rb + .045 * e, rb + .016 * e, r); r1 = r * (1 - w) + (rb + .0020 * e) * w; sur_ = (y > -.002 * e) & (r < rb + (.012 + .022 * lisse(.012 * e, .030 * e, y)) * (1 - .75 * np.sin(th) ** 4) * e); r1 = np.where(sur_, rb - .006 * e, r1); y1 = np.where(sur_, np.minimum(y, .004 * e), y)
+    pente = .002 * e + .30 * np.maximum(r1 - rb, 0); y1 = np.where((r1 < rb + .055 * e) & (y1 > pente) & ~sur_, pente, y1); q = np.stack([k0[0] + np.sin(th) * r1, k0[1] + yb(th) + y1, k0[2] - np.cos(th) * r1], 1); loin = (np.abs(y) > .12 * e) | (r > rb + .12 * e); q[loin] = v.v[loin]
+    if c is not None:                                    # les épaules montent vers le cou : l'étoffe passe toujours par-dessus la peau
+        an = arbre(Piece('x', c.v, c.faces, c.W, 1, 0)); de = np.zeros(len(q)); M_ = np.zeros_like(q); pr = np.nonzero(~loin & (np.abs(y) < .10 * e))[0]
+        for i in pr: p, m, _, d_ = an.find_nearest(Vector(q[i])); m = np.array(m); s_ = (q[i] - np.array(p)) @ m; M_[i] = m; de[i] = max(0, .0045 * e * lisse(rb[i] - .004 * e, rb[i] + .006 * e, r1[i]) + .0010 - s_) if d_ < .04 else 0
+        dl = ct.adoucir_maille(np.stack([de, de * 0, de * 0], 1), v.f, np.ones(len(q)), 3)[:, 0]; q = q + M_ * np.maximum(de, dl)[:, None]
+    if v.n is not None: k = np.clip(np.linalg.norm(q - v.v, axis=1) / .003, 0, 1)[:, None]; n = v.n * (1 - k) + ct.normales(q, v.f) * k; v.n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    v.v = q; return v
+
+def col_profil(c, sur, dos_, dev, h=(.040, .036), ouvre=2.95, biais=0., couleur='#ffffff', doublure=None, genre=TISSU, y0=(.010, -.014), ecart=.006, n=52, nom='col', rentre=0.):
     """Un col autour du cou. Profils : (écart, hauteur relative, 1 si l'on voit la doublure), du bas du dehors au bas du dedans ; `dos_` derrière, `dev` devant."""
     e = c.e; k0 = c.p('cou') + np.array([0, -.004, .005]) * e; nu = arbre(Piece('x', c.v, c.faces, 0, 1, 0)); V, C = [], []; m = len(dos_); ex, do = (hx(q) if isinstance(q, str) else np.asarray(q) for q in (couleur, doublure or couleur))
     R_ = np.full(n, np.nan); TH = -ouvre + biais + np.arange(n) / (n - 1) * 2 * ouvre
@@ -12,6 +23,7 @@ def col_profil(c, sur, dos_, dev, h=(.040, .036), ouvre=2.95, biais=0., couleur=
         if q is not None: R_[i] = np.linalg.norm((np.array(q) - k0) * [1, 0, 1])
     g_ = np.isfinite(R_); R_ = np.interp(np.arange(n), np.arange(n)[g_], R_[g_]) if g_.any() else np.full(n, .060 * e)
     for _ in range(4): R_[1:-1] = .5 * R_[1:-1] + .25 * (R_[:-2] + R_[2:])
+    if rentre: T_ = np.linspace(-np.pi, np.pi, 145); kd = lambda th: lisse(ouvre, ouvre - 1.9, np.abs(th - biais)); sous_le_col(sur, k0, e, T_, np.interp(T_, TH, R_) + ecart * e, lambda th: (y0[0] * kd(th) + y0[1] * (1 - kd(th)) + rentre) * e, c)
     for i, th in enumerate(TH):
         d = np.array([np.sin(th), 0, -np.cos(th)]); k = lisse(ouvre, ouvre - 1.9, abs(th - biais)); r = R_[i] + ecart * e
         for a, b in zip(dos_, dev): x, y = a[0] * k + b[0] * (1 - k), a[1] * k + b[1] * (1 - k); V.append(k0 + d * (r + x * e) + [0, (y * (h[0] * k + h[1] * (1 - k)) + y0[0] * k + y0[1] * (1 - k)) * e, 0]); C.append(do if a[2] else ex)
@@ -26,9 +38,9 @@ MONTANT = [(.0, .0, 0), (.0012, .5, 0), (.0022, .93, 0), (.001, 1.02, 0), (-.001
 
 def unir_(*q): return Piece('x', np.concatenate([x.v for x in q]), [[i + d for i in f] for x, d in zip(q, np.cumsum([0] + [len(x.v) for x in q])) for f in x.f], np.concatenate([x.W for x in q]), 1, 0)
 
-def rond(c, sur, y, h, couleur, genre, ep=.0036, n=96, incline=0., nom='ceinture', rang=6, ecart=.0015, dedans=False, portee=.55, tendu=.026, poids=None):
+def rond(c, sur, y, h, couleur, genre, ep=.0036, n=96, incline=0., nom='ceinture', rang=6, ecart=.0015, dedans=False, portee=.55, tendu=.026, poids=None, creux=0.):
     """Une ceinture : une bande qui fait le tour, avec ses piqûres."""
-    e = c.e; v, f = anneau(arbre(sur), np.array([0, y, c.p('ventre')[2] + .02]), np.array([0, 1, incline]), AV, h * e, ep * e, n=n, rang=rang, ecart=ecart, portee=portee, dedans=dedans, tendu=tendu); uv = np.stack([.01 + np.repeat(np.arange(n) / n * .95 / 2.6, rang), .02 + .96 * np.tile(np.linspace(0, 1, rang), n)], 1); return Piece(nom, v, f, poids_proches(v, poids or sur), hx(couleur) if isinstance(couleur, str) else couleur, genre, uv=uv)
+    e = c.e; v, f = anneau(arbre(sur), np.array([0, y, c.p('ventre')[2] + .02]), np.array([0, 1, incline]), AV, h * e, ep * e, n=n, rang=rang, ecart=ecart, portee=portee, dedans=dedans, tendu=tendu, creux=creux); uv = np.stack([.01 + np.repeat(np.arange(n) / n * .95 / 2.6, rang), .02 + .96 * np.tile(np.linspace(0, 1, rang), n)], 1); return Piece(nom, v, f, poids_proches(v, poids or sur), hx(couleur) if isinstance(couleur, str) else couleur, genre, uv=uv)
 
 def travers(c, sur, cote, l, couleur, genre, ep=.0036, n=80, rang=5, ecart=.002, nom='baudrier', taille=None):
     """La bretelle : de l'épaule à la ceinture (`taille`), sous laquelle elle finit."""
@@ -49,17 +61,17 @@ def patte_devant(c, sur, y1, y0, l, couleur, genre, n_boutons=0, bout=(.0055, '#
 
 def tunique(c, v, col, Q, femme):
     """Les finitions d'un kameez."""
-    e = c.e; cou = c.p('cou')[1]; out = []; bo = ourlets(v, .014, .0026); out += [bo] if bo else []
+    e = c.e; cou = c.p('cou')[1]; out = []; col_ = None if femme else col_profil(c, v, MONTANT, MONTANT, h=(.032, .028), ouvre=3.0, couleur=col * 1.05, genre=TISSU, rentre=.006); bo = ourlets(v, .014, .0026, garder=None if femme else lambda m, q: m[1] < cou - .07 * e); out += [bo] if bo else []
     if femme:                                            # encolure, plastron et poignets brodés
         b = Q.get('brode', Q['coiffe'][2]); a = arbre(v); out.append(bande(v, a, [[x * e, cou + y * e, .28] for x, y in ((-.055, .004), (-.050, -.020), (-.038, -.046), (-.020, -.064), (0, -.070), (.020, -.064), (.038, -.046), (.050, -.020), (.055, .004))], .026 * e, .0022 * e, b, BRODERIE, 'galon', vers=AV)); out.append(bande(v, a, [[0, y, .28] for y in np.linspace(cou - .066 * e, cou - .235 * e, 10)], .036 * e, .0020 * e, b, BRODERIE, 'galon', vers=AV)); out += poignets(c, v, .034, b, BRODERIE, recul=.034)
     else:
-        out.append(col_profil(c, v, MONTANT, MONTANT, h=(.032, .028), ouvre=3.0, couleur=col * 1.05, genre=TISSU)); out += patte_devant(c, v, cou - .020 * e, cou - .215 * e, .034, col * 1.04, TISSU, 4 if 'gilet' not in Q else 2, (.0050, '#e9e2d0', GOMME)); out += poignets(c, v, .040, col * 1.04, TISSU, bouton_=(.0045, '#e9e2d0', GOMME))
+        out.append(col_); out += patte_devant(c, v, cou - .020 * e, cou - .215 * e, .034, col * 1.04, TISSU, 4 if 'gilet' not in Q else 2, (.0050, '#e9e2d0', GOMME)); out += poignets(c, v, .040, col * 1.04, TISSU, bouton_=(.0045, '#e9e2d0', GOMME))
         if 'gilet' not in Q and Q['st'] > 1.5: out += poche(v, arbre(v), [.085 * e, c.p('poitrine')[1] + .0 * e, .1], u_([.25, 0, 1]), HAUT_Y, .095 * e, .105 * e, col, TISSU, rabat=0, ep=.0016, bombe=.0015)
     return out
 
 def gilet_fini(c, g, couleur):
     e = c.e; a = arbre(g); out = [g]; bo = ourlets(g, .012, .0034, couleur=couleur); out += [bo] if bo else []; y = c.p('dos')[1]
-    for z in (1, -1): out.append(bande(g, a, [[z * x * e, y - (.035 - .006 * k) * e, .3] for k, x in enumerate((.060, .080, .100, .118))], .015 * e, .0024 * e, hx(couleur) * .8, LAINE, 'poche', vers=u_([z * .35, 0, 1])))
+    for z in (1, -1): out.append(bande(g, a, [poser_sur(a, np.array([z * x * e, y - (.040 - .004 * k) * e, .3]), AV)[0] for k, x in enumerate((.070, .086, .102, .118, .130))], .016 * e, .0030 * e, hx(couleur) * .82, LAINE, 'poche', vers=u_([z * .62, 0, 1]), pas=.008))
     return out + boutons(g, a, [[.037 * e, yy, .3] for yy in np.linspace(c.p('poitrine')[1] - .02 * e, y - .10 * e, 4)], .0062 * e, '#3a2a1a', GOMME, AV, sort=.0024)
 
 def rubans(c, v, y, x, couleurs, cols=4, l=.030, h=.0095):
@@ -74,19 +86,52 @@ def medaille(c, v, C, ruban_, metal='#d9b04a', r=.016):
     V = [q + n * .003]; [V.append(q + np.array([np.cos(t) * rr, np.sin(t) * rr, 0]) * e + n * z) for i, (rr, z) in enumerate(((r * .42, .0028), (r * .5, .0012), (r, .0010), (r * .98, -.0015))) for t in np.arange(K) / K * 2 * np.pi]; V = np.array(V); o = 1 + 2 * K; et = np.tile([1., .62], K // 2); V[o:o + K] = q + (V[o:o + K] - q) * et[:, None]; V[o + K:o + 2 * K] = q + (V[o + K:o + 2 * K] - q) * et[:, None]
     return out + [Piece('medaille', V, [[0, 1 + k, 1 + (k + 1) % K] for k in range(K)] + [[1 + i * K + k, 1 + (i + 1) * K + k, 1 + (i + 1) * K + (k + 1) % K, 1 + i * K + (k + 1) % K] for i in range(3) for k in range(K)], np.tile(w, (len(V), 1)), hx(metal), METAL)]
 
+def bord_cote(c, v0, h, couleur, ep=.0030, e_=None, n=72, K=7, sous=None):
+    """Le bord-côte d'un sweat : il prolonge l'étoffe et resserre un peu les hanches."""
+    e = e_ or c.e; o = c.p('bassin'); a = arbre(v0); y, ou = bas_de(v0.v, v0.f, o); t = np.arange(n) / n * 2 * np.pi; y1 = np.fft.rfft(ou(t)); y1[4:] = 0; y1 = np.fft.irfft(y1, n); y1 = y1 + max(0, (ou(t) - y1).max()) + .006 * e; R = np.zeros(n)
+    for i in range(n): d = np.array([np.sin(t[i]), 0, np.cos(t[i])]); q = a.ray_cast(V3(np.array([o[0], y1[i], o[2]]) + d * .5), V3(-d), .5)[0]; R[i] = np.nan if q is None else (np.array(q) - o) @ d
+    g = np.isfinite(R); R = np.interp(np.arange(n), np.nonzero(g)[0], R[g], period=n); f = np.fft.rfft(R); f[9:] = 0; R = np.maximum(np.fft.irfft(f, n), R - .004 * e); u = np.linspace(0, 1, K); pr = np.array([.0, .9, 1.05, 1.0, .95, .8, -1.6]); mi = np.zeros((K, n))
+    if sous is not None:
+        b_ = arbre(sous)
+        for k in range(K):
+            for i in range(n): d = np.array([np.sin(t[i]), 0, np.cos(t[i])]); q = b_.ray_cast(V3(np.array([o[0], y1[i] + .004 * e - u[k] * h * e, o[2]]) + d * .5), V3(-d), .5)[0]; mi[k, i] = 0 if q is None else (np.array(q) - o) @ d + .0045 * e
+        for _ in range(3): mi = np.maximum(mi, .5 * mi + .25 * (np.roll(mi, 1, 1) + np.roll(mi, -1, 1)))
+    V = np.stack([np.stack([o[0] + np.sin(t) * r, y1 + .004 * e - z * h * e, o[2] + np.cos(t) * r], 1) for z, r in ((z, np.maximum(R + (.0012 + ep * p) * e - .005 * e * z * z, m_ - .004 * e * (z == 1))) for z, p, m_ in zip(u, pr, mi))], 1).reshape(-1, 3); F = [[i * K + k, i * K + k + 1, (i + 1) % n * K + k + 1, (i + 1) % n * K + k] for i in range(n) for k in range(K - 1)]
+    if (ct.normales(V, F) * (V - o) * [1, 0, 1]).sum() < 0: F = [q[::-1] for q in F]
+    return Piece('cote', V, F, poids_proches(V, v0), hx(couleur), TRICOT)
+
+def paquetage(c, v, toile='#6e6541', laine='#5b5136', cuir='#4a3a22'):
+    """Le havresac et sa couverture roulée : un sac de toile bombé, son rabat, deux sangles à boucle. Il suit d'un bloc le dos qu'il touche."""
+    e = c.e; a = arbre(v); yp = c.p('poitrine')[1] - .035 * e; dos = lambda y: a.ray_cast(V3((.03, y, -.7)), V3((0, 0, 1)))[0][2]; zi = min(dos(yp), dos(yp + .10 * e), dos(yp - .10 * e)) - .004 * e; hw, hh, hd = .134 * e, .146 * e, .052 * e; o = np.array([0, yp, zi - hd]); W = poids_proches(np.array([[0, yp, zi + .01 * e]]), v)[0]; bloc_ = lambda n: np.tile(W, (n, 1)); out = []; A, B = 44, 17; po_ = lambda x, k: np.sign(x) * np.abs(x) ** k
+    ph = np.linspace(-np.pi / 2, np.pi / 2, B); th = np.arange(A) / A * 2 * np.pi; V = np.array([[hw * po_(np.cos(p), .30) * po_(np.cos(t), .34), hh * po_(np.sin(p), .36), hd * po_(np.cos(p), .30) * po_(np.sin(t), .42)] for p in ph for t in th]); ex = V[:, 2] < 0; V[:, 2] -= ex * (.012 * e * (1 - (V[:, 0] / hw) ** 2) * (1 - (V[:, 1] / hh) ** 2) + .010 * e * lisse(.3, -1, V[:, 1] / hh) * (np.abs(V[:, 0]) < hw * .98)); V = V + (bruit(V, 24)[:, None] - .5) * .010 * e * np.sign(V) * [1, .6, 1]
+    F = [[b * A + i, b * A + (i + 1) % A, (b + 1) * A + (i + 1) % A, (b + 1) * A + i] for b in range(B - 1) for i in range(A)]
+    if (ct.normales(V, F) * V).sum() < 0: F = [q[::-1] for q in F]
+    V = V + o; col = hx(toile) * (.86 + .26 * bruit(V, 26)[:, None]); out.append(Piece('musette', V, F, bloc_(len(V)), col, SERGE)); sac = arbre(out[0]); V = []; na, nx = 26, 19
+    for i in range(na):                                  # le rabat : du dos, par-dessus, jusqu'à mi-hauteur
+        al = np.radians(-28 + 118 * i / (na - 1)); d = np.array([0, np.cos(al), -np.sin(al) * .62]); d /= np.linalg.norm(d)
+        for x in np.linspace(-1, 1, nx): h = sac.ray_cast(V3(o + [np.clip(x, -.94, .94) * hw, 0, 0] + d * .5), V3(-d), .6)[0]; h = o + d * hh if h is None else np.array(h); V.append(h + d * .0078 * e + [(x - np.clip(x, -.94, .94)) * hw * 1.5, -.004 * e * lisse(.90, 1, abs(x)), 0])
+    F = [[i * nx + k, i * nx + k + 1, (i + 1) * nx + k + 1, (i + 1) * nx + k] for i in range(na - 1) for k in range(nx - 1)]; V = np.array(V)
+    if (ct.normales(V, F) * (V - o)).sum() < 0: F = [q[::-1] for q in F]
+    r = Piece('musette', V, F, bloc_(len(V)), hx(toile) * 1.05 * (.88 + .22 * bruit(V, 26)[:, None]), SERGE); ens = arbre(out[0], r); out += [r, ourlets(r, .010, .0030)]; plein = out[0]
+    for x in (-.062, .062):
+        s = bande(plein, ens, [[x * e, yp + y * e, zi - .4] for y in np.linspace(.105, -.128, 16)], .022 * e, .0026 * e, '#7a7048', SANGLE, 'sangle', vers=np.array([0, 0, -1.])); s.W = bloc_(len(s.v)); k = boucle(plein, arbre(plein, r, s), [x * e, yp - .046 * e, zi - .3], [0, 0, -1.], HAUT_Y, .032 * e, .024 * e, '#8d7a45', ep=.0022, sort=.003); k.W = bloc_(len(k.v)); out += [s, k]
+    ry = .050 * e; ro = np.array([0, yp + hh + ry * .80, zi - ry - .006 * e]); L = .176 * e; sp = [(0, -1.0), (.20, -1.01), (.24, -.985), (.44, -1.0), (.48, -.975), (.68, -.99), (.72, -.965), (.90, -.975), (1.0, -.95), (1.03, -.80), (1.02, -.52), (.93, -.44), (1.02, -.36), (1.04, 0)]; sp = sp + [(r_, -x) for r_, x in sp[-2::-1]]; m = tour([(r_ * ry, x * L) for r_, x in sp], 30, 'x', couleur=laine, genre=LAINE).salit(.30, 30).tremble(.0030 * e, 26).va(*ro).piece('couverture', 0); m.W = bloc_(len(m.v)); out.append(m)
+    for x in (-.44, .44): t = np.arange(24) / 24 * 2 * np.pi; s = tube([ro + [x * L, np.cos(q) * ry * 1.00, np.sin(q) * ry * 1.00] for q in t], .0042 * e, 6, ferme=True, couleur=cuir, genre=CUIR).piece('sangle', 0); s.W = bloc_(len(s.v)); out.append(s)
+    return out
+
 def uniforme(c, v, col, Q, taille, sangles=()):
     """Vareuse d'officier ou de troupe : col rabattu, patte, quatre poches, pattes d'épaule, ceinturon."""
-    e = c.e; cou = c.p('cou')[1]; po = c.p('poitrine')[1]; a = arbre(v); G_ = Q.get('etoffe', SERGE); out = []; bo = ourlets(v, .016, .0032); out += [bo] if bo else []; laiton = Q.get('laiton', '#c9a24a'); revers = Q.get('revers')
+    e = c.e; cou = c.p('cou')[1]; po = c.p('poitrine')[1]; G_ = Q.get('etoffe', SERGE); out = []; bo = ourlets(v, .016, .0032); out += [bo] if bo else []; a = arbre(v); ae = arbre(v, *sangles); laiton = Q.get('laiton', '#c9a24a'); revers = Q.get('revers')
     out.append(col_profil(c, v, OFFICIER, OFFICIER_DEV, h=(.036, .034), ouvre=2.98, couleur=Q.get('col_c', col * 1.04), genre=G_, n=60)); out += patte_devant(c, v, cou - .028 * e, v.v[:, 1].min() + .02, .040, col * 1.03, G_, 6, (.0082, laiton, METAL), ep=.0030)
     for z in (1, -1):
         out += poche(v, a, [z * .090 * e, po - .002 * e, .1], u_([z * .28, .04, 1]), HAUT_Y, .108 * e, .118 * e, col, G_, rabat=.36, ep=.0030, bombe=.004, pointe=.010 * e, bout=(.0068 * e, laiton), soufflet=True)
         if taille - v.v[:, 1].min() > .20 * e: out += poche(v, a, [z * .118 * e, taille - .125 * e, .1], u_([z * .55, .10, 1]), HAUT_Y, .130 * e, .130 * e, col, G_, rabat=.34, ep=.0040, bombe=.007, bout=(.0068 * e, laiton))
     for s, z in (('G', 1), ('D', -1)):                   # pattes d'épaule
-        o = c.p('bras' + s); C = np.array([o[0] - z * .040 * e, o[1] + .1, o[2] - .004]); V, F = plaquer(a, C, u_([z * .22, 1, 0]), u_([0, 0, -1.]), .118 * e, .046 * e, .0030, nx=13, ny=5, forme=lambda s_, t: ((-z * .010 * e * (1 - abs(t))) * (s_ * z < 0) * abs(s_), 0), ecart=.0012); out.append(Piece('epaulette', V, F, poids_proches(V, v), hx(Q['epaule']) if 'epaule' in Q else col * .86, G_)); K = Q.get('grade', 0)
-        for k in range(K): out += boutons(v, a, [[o[0] - z * (.000 + .024 * k) * e, o[1] + .1, o[2] - .004]], .0078 * e, laiton, METAL, HAUT_Y, sort=.0062)
-        out += boutons(v, a, [[o[0] - z * .088 * e, o[1] + .1, o[2] - .004]], .0055 * e, laiton, METAL, HAUT_Y, sort=.0058)
+        o = c.p('bras' + s); C = np.array([o[0] - z * .040 * e, o[1] + .1, o[2] - .004]); V, F = plaquer(ae, C, u_([z * .22, 1, 0]), u_([0, 0, -1.]), .118 * e, .046 * e, .0030, nx=13, ny=5, raide=.6, forme=lambda s_, t: ((-z * .010 * e * (1 - abs(t))) * (s_ * z < 0) * abs(s_), 0), ecart=.0014); aq = arbre(Piece('x', V, F, 0, 1, 0)); out.append(Piece('epaulette', V, F, poids_proches(V, v), hx(Q['epaule']) if 'epaule' in Q else col * .86, G_)); K = Q.get('grade', 0)
+        for k in range(K): out += boutons(v, aq, [[o[0] - z * (.000 + .024 * k) * e, o[1] + .1, o[2] - .004]], .0078 * e, laiton, METAL, HAUT_Y, sort=.0016)
+        out += boutons(v, aq, [[o[0] - z * .088 * e, o[1] + .1, o[2] - .004]], .0055 * e, laiton, METAL, HAUT_Y, sort=.0014)
     out += poignets(c, v, .055, col * .95, G_, bouton_=(.0055, laiton, METAL)); bc = Q.get('ceinture', '#4a2f1b'); sg = list(sangles)
-    if Q.get('baudrier', True): sg.append(travers(c, v, -1, .026, bc if not Q.get('brelage') else '#6d6440', CUIR if not Q.get('brelage') else SANGLE, taille=taille))
+    if Q.get('baudrier', True): sg.append(travers(c, unir_(v, *[x for x in out if x.nom == 'patte']), -1, .026, bc if not Q.get('brelage') else '#6d6440', CUIR if not Q.get('brelage') else SANGLE, taille=taille))
     ce = rond(c, unir_(v, *sg), taille, .052, bc, CUIR if not Q.get('brelage') else SANGLE, ep=.0042, poids=v); out += sg + [ce, boucle(v, arbre(v, ce), [0, taille, .3], AV, HAUT_Y, .052 * e, .050 * e, laiton, ep=.0040, sort=.0040)]
     if 'pattes_col' in Q:
         for z in (1, -1): V, F = plaquer(arbre(*[x for x in out if x.nom == 'col']), np.array([z * .052, cou - .030 * e, c.p('cou')[2] + .070]), u_([z * .75, .35, .8]), u_([z * .55, .75, -.2]), .017 * e, .034 * e, .0018, nx=5, ny=7, ecart=.0012); out.append(Piece('pattes', V, F, poids_proches(V, v), hx(Q['pattes_col']), TISSU))
@@ -105,7 +150,7 @@ def col_mao(c, v, couleur, fil, h=(.047, .040), y0=(.016, -.034), ouvre=3.03, n=
         for _ in range(8): R[1:-1] = .5 * R[1:-1] + .25 * (R[:-2] + R[2:])
         return R
     T = np.linspace(-np.pi, np.pi, 181); Rb, Rh = rayon(T, yb(T)), rayon(T, yb(T) + .8 * hh(np.clip(T, -ouvre, ouvre))); Rb = np.minimum(Rb, Rh * 1.16 + .004 * e)
-    d = v.v - k0; th = np.arctan2(d[:, 0], -d[:, 2]); r = np.hypot(d[:, 0], d[:, 2]); rb = np.interp(th, T, Rb); y = d[:, 1] - yb(th); w = lisse(-.045 * e, -.002 * e, y) * lisse(rb + .045 * e, rb + .016 * e, r); r1 = r * (1 - w) + (rb + .0020 * e) * w; sur_ = (y > -.002 * e) & (r < rb + (.012 + .022 * lisse(.012 * e, .030 * e, y)) * (1 - .75 * np.sin(th) ** 4) * e); r1 = np.where(sur_, rb - .006 * e, r1); y1 = np.where(sur_, np.minimum(y, .004 * e), y); v.v = np.stack([k0[0] + np.sin(th) * r1, k0[1] + yb(th) + y1, k0[2] - np.cos(th) * r1], 1)
+    sous_le_col(v, k0, e, T, Rb, yb, c)
     PR = [(.0050, -.10, 0), (.0056, .02, 0), (.0054, .45, 0), (.0056, .90, 0), (.0068, .925, 1), (.0074, .965, 1), (.0060, 1.01, 1), (.0036, 1.01, 1), (.0024, .96, 1), (.0022, .45, 1), (.0020, .0, 1)]; V, C = [], []; a, b = np.interp(TH, T, Rb), np.interp(TH, T, Rh)
     for i, t in enumerate(TH):
         for x, u, k in PR: V.append(k0 + np.array([np.sin(t), 0, -np.cos(t)]) * (a[i] + (b[i] - a[i]) * u / .8 + x * e) + [0, yb(t) + u * hh(t), 0]); C.append(hx(fil) if k else np.asarray(couleur))
@@ -136,7 +181,7 @@ def coupe_courte(F, e, raie=-.022, L=.034, avant=.0):
     def f(q, h):
         y, z, x = (q[1] - F['yeux']) / e, (q[2] - F['axe'][2]) / e, q[0] / e
         if h < .003 + .006 * lisse(.03, -.02, y) or y < -.038: return None
-        haut_ = lisse(.040, .080, y); k = lisse(.0, .085, z); d = u_([(1 if x > raie else -1) * (.9 * haut_ + .02) + x * 4 * haut_, -.95 * (1 - haut_), (.35 * k - .45 * (1 - k)) * haut_ - .22 * (1 - haut_)]); return (L * (.34 + .66 * haut_)), d, .02 + .38 * haut_ * k, .22
+        haut_ = lisse(.040, .080, y); k = lisse(.0, .085, z); nq = lisse(-.02, -.06, z) * (1 - haut_); d = u_([(1 if x > raie else -1) * (.9 * haut_ + .02) + x * 4 * haut_, -.95 * (1 - haut_), (.35 * k - .45 * (1 - k)) * haut_ - .22 * (1 - haut_) + .40 * nq]); return L * (.34 + .66 * haut_ - .14 * nq), d, .02 + .38 * haut_ * k - .015 * nq, .22 * (1 - nq)      # sur la nuque : courts, tournés vers la peau
     return f
 def coupe_arriere(F, e, L=.105):
     """Longs, plaqués vers l'arrière ; deux mèches fines échappées sur les tempes."""
