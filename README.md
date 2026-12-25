@@ -42,7 +42,7 @@ caméra, coups, lumière), `mise.js` et `monde.js` (acteurs, foules, lieux), `ka
 fabriqués par `outils/3d/` (Blender en Python) et `outils/son/`. `node outils/video/video.js 30 sortie.mp4` filme un chapitre
 (il faut Playwright et ffmpeg).
 
-**Les voix.** Dix voix, 156 répliques. Le texte est dans `outils/voix/scenario.txt` ; `monter.py` range les prises dans `app/cine/voix/` et
+**Les voix.** Dix voix, 156 répliques. Le nom de Kale se prononce « Kal » ; aucune réplique ne le dit pour l'instant. Le texte est dans `outils/voix/scenario.txt` ; `monter.py` range les prises dans `app/cine/voix/` et
 leurs durées dans `app/cine/dialogues.js`, puis `levres.py` y ajoute le mouvement des lèvres, son par son. Ce sont des voix de synthèse ElevenLabs, créées avec une formule gratuite : usage non commercial,
 et leur nom doit rester au générique. Les sous-titres se coupent dans « Plus ».
 
