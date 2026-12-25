@@ -254,14 +254,54 @@ def duvet(T, F, dens, long, couleur, couches=4):
     for k in range(1, couches + 1): t = k / couches; q = T.v[u] + (n[u] + [0, -.35 * t, -.25 * t]) * (long(T.v[u]) * d[u] * t)[:, None]; out.append(Piece('barbe', q, f, T.W[u], hx(couleur) * (.6 + .6 * t), POIL, 0, couche=np.where(d[u] > .03, np.clip(t * (1.30 - .55 * d[u]), .02, .98), .99)))
     return out
 
-def gants(c, couleur='#15161a', genre=CUIR, ep=.0020, accent=None):
-    """Des mitaines : la main couverte jusqu'à la première phalange, un poignet serré par une patte."""
-    out = []; v, e = c.v, c.e; fc = np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]); n = np.zeros_like(v)
-    for s, L_ in (('G', 'L'), ('D', 'R')):
-        a, m = c.p('avantbras' + s), c.p('main' + s); L = np.linalg.norm(m - a); d = (m - a) / L; W = c.W; J = c.j; ok = ((v - a) @ d > L - .050 * e) & (np.sign(v[:, 0]) == np.sign(m[0])) & (np.abs(v[:, 0]) > .2 * e)
-        for k in range(2, 6): p0, p1 = J[f'finger{k}-1.{L_}____head'], J[f'finger{k}-2.{L_}____head']; f_ = u_(p1 - p0); q = v - p0; l = q @ f_; r = np.linalg.norm(q - l[:, None] * f_, axis=1); ok &= ~((l > .66 * np.linalg.norm(p1 - p0)) & (r < .016 * e))
-        ok &= W[:, I['bouts' + s]] < .5; p0, p1 = J[f'finger1-1.{L_}____head'], J[f'finger1-3.{L_}____head']; f_ = u_(p1 - p0); ok &= ~(((v - p0) @ f_ > .62 * np.linalg.norm(p1 - p0)) & (W[:, I['pouce' + s]] > .4)); u, f = ct.sous_maillage(v, fc, ok); w = v[u] + ct.normales(v[u], f) * ep * e; w = ct.lisser_bords(w, f, 4); p = Piece('gant', w, f, W[u], hx(couleur) * (.85 + .3 * bruit(w, 40)[:, None]), genre); r = ourlets(p, .006, .0022); out += [simplifier(p, 1500, True)] + ([r] if r else [])
-        nu = Piece('x', v, c.faces, W, 1, 0); r, f = anneau(arbre(p, nu), m - d * .030 * e, d, np.array([0, 0, 1.]), .026 * e, .0022 * e, n=26, ecart=.0008 * e, rang=4, portee=.075 * e); out.append(Piece('poignet', r, f, poids_proches(r, nu), hx(accent or couleur) * (1 if accent else 1.35), SANGLE))
+def couper(v, f, W, g, *X):
+    """Garde ce qui a g > 0, tranché net là où g s'annule. X : d'autres valeurs par sommet, tranchées avec."""
+    n0 = len(v); A = [np.array(x, float).reshape(n0, -1) for x in (v, W) + X]; plus = [[] for _ in A]; vus = {}; F = []; g = np.array(g, float); g0 = g.copy()
+    ar = np.array(sorted({(min(a, b), max(a, b)) for q in f for a, b in zip(q, list(q[1:]) + [q[0]]) if a != b})); ar = np.concatenate([ar, ar[:, ::-1]]); i, j = ar.T; de = g0[j] - g0[i]; t = np.where(np.abs(de) > 1e-9, -g0[i] / np.where(np.abs(de) > 1e-9, de, 1), 9.); ok = (t >= 0) & (t < .34); o = np.lexsort((-np.abs(de), i)); o = o[ok[o]]; q, k = np.unique(i[o], return_index=True); o = o[k]
+    for a in A: a[i[o]] = a[i[o]] + (a[j[o]] - a[i[o]]) * t[o][:, None]      # un sommet tout près de la coupe y glisse : pas de maille minuscule
+    g[i[o]] = 0
+    def mil(i, j):
+        k = (i, j) if i < j else (j, i)
+        if k not in vus:
+            i, j = k; t = g[i] / (g[i] - g[j]); vus[k] = n0 + len(vus)
+            for a, q in zip(A, plus): q.append(a[i] + (a[j] - a[i]) * t)
+        return vus[k]
+    for q in f:
+        q = list(dict.fromkeys(q)); r = q
+        if not any(g[i] > 0 for i in q): continue
+        if any(g[i] < 0 for i in q):
+            r = []
+            for i in range(len(q)):
+                a, b = q[i], q[(i + 1) % len(q)]
+                if g[a] >= 0: r.append(a)
+                if g[a] * g[b] < 0: r.append(mil(a, b))
+        if len(r) > 2: F.append(r)
+    A = [np.concatenate([a, np.array(q)]) if q else a for a, q in zip(A, plus)]; u = np.unique(np.concatenate([np.array(q) for q in F])); m = -np.ones(len(A[0]), int); m[u] = np.arange(len(u))
+    return [a[u] for a in A], [[int(m[i]) for i in q] for q in F]
+
+def garder_de(p, g):
+    """Dans la pièce `p`, sur place, ne garde que les faces dont tous les sommets passent `g`."""
+    u, f = ct.sous_maillage(p.v, [np.array(q) for q in p.f], g); p.f = f
+    for k in ('v', 'W', 'c', 'm', 's', 'uv', 'k', 'n'):
+        if getattr(p, k) is not None: setattr(p, k, getattr(p, k)[u])
+
+def gants(c, couleur='#15161a', genre=CUIR, ep=.0020, accent=None, peau=()):
+    """Des mitaines tranchées net sur les premières phalanges : un ourlet à chaque doigt, un renfort sur chaque jointure, une patte au poignet. `peau` : les pièces où trouver la main ; ce que le gant couvre en est retiré."""
+    from mains import Main, choisir
+    out = []; e = c.e; nu = Piece('x', c.v, c.faces, c.W, 1, 0)
+    for s, k in (('G', 'L'), ('D', 'R')):
+        M = Main(c, s); u, f = choisir(c, s); v = c.v[u]; p = M.plat(u); a, m = c.p('avantbras' + s), c.p('main' + s); L = np.linalg.norm(m - a); d = (m - a) / L; place = -np.ones(len(c.v), int); place[u] = np.arange(len(u)); P = np.zeros((len(u), 6))
+        for n in range(1, 6):
+            for b in (1, 2, 3): i, w = c.b.poids[f'finger{n}-{b}.{k}']; j = place[i]; P[j[j >= 0], n] += w[j >= 0]
+        g = np.full(len(u), .030 * e); jo = np.zeros(len(u)); dos = lisse(.15, -.35, ct.normales(p, f)[:, 2] * M.droit)
+        for n, D in M.doigts.items():
+            t = M.droite(p, n)[0]; l = D['L']; mien = (P.argmax(1) == n) & (P[:, n] > .15); g[mien] = np.minimum(g[mien], ((.62 * l[0] if n > 1 else l[0] + .46 * l[1]) - t)[mien])
+            if n > 1: jo = np.maximum(jo, np.exp(-(((p[:, 0] - D['p'][0]) / (.0095 * e)) ** 2 + ((p[:, 1] - D['p'][1] + .001 * e) / (.0125 * e)) ** 2) ** 2) * dos)
+        g = np.minimum(g, (v - a) @ d - (L - .040 * e)); w, f, W, x = ct.subdiviser(v, f, c.W[u], {'g': np.clip(.5 + g / (.06 * e), 0, 1), 'jo': jo}, 1); g = (x['g'] - .5) * .06 * e; ici = cKDTree(w)
+        for q in peau:
+            if q is not None and q.nom == 'main' and np.sign(q.v[:, 0].mean()) == np.sign(m[0]): garder_de(q, g[ici.query(q.v)[1]] < .016 * e)
+        w = w + ct.normales(w, f) * (ep * e * (1 + .9 * x['jo']))[:, None]; (w, W, jo), f = couper(w, f, W, g, x['jo']); w = ct.lisser_bords(w, f, 2); q = Piece('gant', w, f, W, hx(couleur) * (.85 + .3 * bruit(w, 40)[:, None]) * (1 - .22 * jo), genre); r = ourlets(q, .0048, .0017); out += [q] + ([r] if r else [])
+        r, f = anneau(arbre(q, nu), m - d * .030 * e, d, np.array([0, 0, 1.]), .026 * e, .0022 * e, n=26, ecart=.0008 * e, rang=4, portee=.075 * e); out.append(Piece('poignet', r, f, poids_proches(r, nu), hx(accent or couleur) * (1 if accent else 1.35), SANGLE))
     return out
 
 def capuche(c, sur, couleur, genre, doublure=None, e_=None, taille_=1., ouvre=2.45):

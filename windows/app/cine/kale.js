@@ -4,22 +4,20 @@
 
 /* ── des mains précises ── */
 Object.assign(Acteur.prototype, {
-  /** Le bout de chaque doigt, lu sur la peau du modèle : index, majeur, annulaire, auriculaire, pouce. */
+  /** Le bout de chaque doigt, lu sur la peau du modèle : index, majeur, annulaire, auriculaire, pouce. `v` part de la dernière jointure. */
   bouts(cote) {
     const B = this.modele.bouts ||= {}; if (B[cote]) return B[cote];
-    const { position: P, skinIndex: I, skinWeight: W, genre: G } = this.modele.g.attributes, R = n => this.P[NO[n + cote]], { f, p } = this.repereMain(cote), v = V3(), chef = i => { let b = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, b)) b = j; return I.getComponent(i, b); }, D = [], T = [];
-    for (let i = 0; i < P.count; i++) { if (Math.round(G.getX(i))) continue; const o = chef(i); if (o === NO['bouts' + cote]) { v.fromBufferAttribute(P, i).sub(R('bouts')); D.push({ v: v.clone(), s: v.dot(p), u: v.dot(f) }); } else if (o === NO['pouce' + cote]) { v.fromBufferAttribute(P, i).sub(R('pouce')); T.push({ v: v.clone(), u: v.length() }); } }
-    const bout = (L, os) => { const m = Math.max(...L.map(q => q.u)), Q = L.filter(q => q.u > m - .007), c = V3(); for (const q of Q) c.add(q.v); return { os, v: c.divideScalar(Q.length) }; };
-    D.sort((a, b) => b.s - a.s); const E = D.map((q, i) => [i ? D[i - 1].s - q.s : 0, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(q => q[1]).sort((a, b) => a - b), bornes = [0, ...E, D.length];
-    return B[cote] = [...[0, 1, 2, 3].map(k => bout(D.slice(bornes[k], bornes[k + 1]), 'bouts' + cote)), bout(T, 'pouce' + cote)];
+    const { position: P, skinIndex: I, skinWeight: W, genre: G } = this.modele.g.attributes, J = this.modele.h.prise[cote].doigts.map(p => V3(...p)), main = this.P[NO['main' + cote]], pouce = this.P[NO['pouce' + cote]], L = [[], [], [], [], []], chef = i => { let b = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, b)) b = j; return I.getComponent(i, b); }, u = [0, 1, 2, 3].map(d => J[d * 2 + 1].clone().sub(J[d * 2]).normalize());
+    for (let i = 0; i < P.count; i++) { if (Math.round(G.getX(i))) continue; const o = chef(i), v = V3(); if (osDe(o) === NO['bouts' + cote]) { const d = o < 31 ? 1 : PHALANGES[o - 31].d; v.fromBufferAttribute(P, i).sub(main).sub(J[d * 2 + 1]); L[d].push({ v, u: v.dot(u[d]) }); } else if (o === NO['pouce' + cote]) { v.fromBufferAttribute(P, i).sub(pouce); L[4].push({ v, u: v.length() }); } }
+    return B[cote] = L.map((Q, i) => { const m = Math.max(...Q.map(q => q.u)), R = Q.filter(q => q.u > m - .007), c = V3(); for (const q of R) c.add(q.v); return { v: c.divideScalar(R.length), a: J[i * 2], b: J[i * 2 + 1], axe: i < 4 ? Acteur.axeDoigt(this.modele.h.prise[cote], i) : null }; });
   },
   /** Au repos : où vont les doigts (f), ce que regarde la paume (n), de quel côté est le pouce (p). */
   repereMain(cote) { const n = V3(...this.modele.h.prise[cote].paume).normalize(), f = this.P[NO['bouts' + cote]].clone().sub(this.P[NO['main' + cote]]); f.addScaledVector(n, -f.dot(n)).normalize(); return { f, n, p: cote === 'G' ? V3().crossVectors(n, f) : V3().crossVectors(f, n) }; },
-  bout(cote, i, v = V3()) { const e = this.bouts(cote)[i]; return this.point(e.os, e.v.x, e.v.y, e.v.z, v); },
+  bout(cote, i, v = V3()) { const p = this.phalanges.filter(p => p.c === cote && p.d === i)[1], o = p ? p.o : this.os[NO[(i === 4 ? 'pouce' : 'bouts') + cote]]; return v.copy(this.bouts(cote)[i].v).applyMatrix4(o.matrixWorld); },
   /** Le même, dans le repère de la main, pour le poing qu'elle a. */
   boutLocal(cote, i) {
-    const h = this.modele.h.prise[cote], k = this.poing[cote], e = this.bouts(cote)[i], P = n => this.P[NO[n + cote]], q = new THREE.Quaternion(); if (i === 4) return e.v.clone().applyQuaternion(q.setFromAxisAngle(V3(...h.pouce), k * .75)).add(P('pouce')).sub(P('main'));
-    const a = V3(...h.plie); return e.v.clone().applyQuaternion(q.setFromAxisAngle(a, k * 1.65)).add(P('bouts')).sub(P('doigts')).applyQuaternion(q.setFromAxisAngle(a, k * 1.25)).add(P('doigts')).sub(P('main'));
+    const k = this.poing[cote], { v, a, b, axe } = this.bouts(cote)[i], q = new THREE.Quaternion(), P = n => this.P[NO[n + cote]]; if (i === 4) return v.clone().applyQuaternion(q.setFromAxisAngle(V3(...this.modele.h.prise[cote].pouce), k * .75)).add(P('pouce')).sub(P('main'));
+    return v.clone().applyQuaternion(q.setFromAxisAngle(axe, k * 1.65)).add(b).sub(a).applyQuaternion(q.setFromAxisAngle(axe, k * 1.25)).add(a);
   },
   /** Le coin de la bouche, lu sur la peau ; il suit le sourire. `s` : 1 à sa gauche, -1 à sa droite. */
   commissure(s, v = V3()) {

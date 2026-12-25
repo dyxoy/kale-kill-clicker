@@ -6,6 +6,7 @@ from mathutils import Vector
 import squelette as sq, couture as ct
 from persos import *
 from details import *
+from mains import planche
 
 def peindre_visage(c, F, peau, style, cote=512):
     """Texture du visage, en coordonnées uv_tete. Poils, sourcils et lèvres sont dessinés poil par poil."""
@@ -118,4 +119,4 @@ def lointain(nom, pieces, c, dossier, image, cible=2600):
     L = [p for p in pieces if p.nom not in FINS and not (p.nom == 'barbe' and p.k.max() > .5)]; tot = sum(p.tris() for p in L); out = []
     for p in L:
         q = simplifier(p, max(24, int(p.tris() * cible / tot * (.8 if p.nom == 'tete' else .35 if p.nom in ('meches', 'main', 'gant', 'pied') else 1.5 if p.nom in ('haut', 'pantalon', 'voile') else 1)))); q.ao = p.ao[cKDTree(p.v).query(q.v)[1]]; q.k = np.where(q.m == POIL, 0, q.k); out.append(q)
-    empaqueter(nom + '-loin', assembler(out), c.P, dossier, dict(prise=c.prises()), image=image.resize((128, 128), Image.LANCZOS), qualite=80)
+    empaqueter(nom + '-loin', assembler(out), c.P, dossier, dict(prise=c.prises()), image=image.resize((128, 128 * image.size[1] // image.size[0]), Image.LANCZOS), qualite=80)

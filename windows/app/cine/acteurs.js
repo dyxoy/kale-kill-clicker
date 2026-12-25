@@ -5,6 +5,8 @@ const OS_CINE = ['bassin', 'ventre', 'dos', 'poitrine', 'cou', 'tete', 'machoire
   'cuisseG', 'tibiaG', 'piedG', 'orteilsG', 'cuisseD', 'tibiaD', 'piedD', 'orteilsD'];
 const PARENTS = [-1, 0, 1, 2, 3, 4, 5, 3, 7, 8, 9, 10, 11, 12, 11, 3, 15, 16, 17, 18, 19, 20, 19, 0, 23, 24, 25, 0, 27, 28, 29];
 const NO = Object.fromEntries(OS_CINE.map((n, i) => [n, i]));
+/** L'index, l'annulaire et l'auriculaire plient autour de leurs propres jointures : deux os de plus chacun, à la suite des trente et un. Le majeur garde ceux de la main. */
+const PHALANGES = [...'GD'].flatMap(c => [0, 2, 3].flatMap(d => [{ c, d, de: NO['doigts' + c], bout: false }, { c, d, de: NO['bouts' + c], bout: true }])), osDe = i => i < 31 ? i : PHALANGES[i - 31].de;
 
 /** Les mouvements : pour chaque os animé, un quaternion par image (x, y, z sur 16 bits, w positif). */
 Cine.recevoirClips = async (tete, octets) => {
@@ -25,13 +27,18 @@ class Acteur {
     this.os = OS_CINE.map((n, i) => { const o = new T.Bone(); o.name = n; if (PARENTS[i] < 0) o.position.copy(this.P[0]); else o.position.copy(this.P[i]).sub(this.P[PARENTS[i]]); return o; });
     PARENTS.forEach((p, i) => { if (p >= 0) this.os[p].add(this.os[i]); });
     this.racine = this.os[0]; this.scene = scene; scene.add(this.racine); this.racine.scale.setScalar(ech);
-    this.squelette = new T.Skeleton(this.os, this.P.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
+    const H = modele.h.prise, R = [...this.P]; this.droit = { G: false, D: false };      // droit : l'index reste tendu quand le poing se ferme
+    this.phalanges = !H?.G.doigts ? [] : PHALANGES.map(({ c, d, bout }) => { const o = new T.Bone(), J = H[c].doigts.map(p => new T.Vector3(...p)); o.position.copy(J[d * 2]); if (bout) o.position.subVectors(J[d * 2 + 1], J[d * 2]); R.push(J[d * 2 + bout].add(this.P[NO['main' + c]])); return { o, c, d, k: bout ? 1.65 : 1.25, axe: Acteur.axeDoigt(H[c], d) }; });
+    this.phalanges.forEach((p, i, L) => (i % 2 ? L[i - 1].o : this.os[NO['main' + p.c]]).add(p.o));
+    this.squelette = new T.Skeleton([...this.os, ...this.phalanges.map(p => p.o)], R.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
     const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.larmes = 0; this.larme = { value: new T.Vector2(0, y?.x || .031) }; this.mots = { value: 0 }; this.matiere = matierePerso(modele.visage, U, { teinte, oeil: this.oeil, rire: this.rire, larme: this.larme, mots: this.mots }); this.pieces = {};
     this.habiller(modele); for (const m of ajouts) this.habiller(m);
     this.couches = []; this.haut = []; this.lieu = { x: 0, z: 0, a: 0 }; this.sol = null; this.poing = { G: .25, D: .25 }; this.regard = null; this.regardP = 0;
     this.machoire = 0; this.souffle = Math.random ? 1.7 : 0; this.t = 0; this.ik = {}; this.mou = null; this.actif = true; this.penche = new T.Vector3(); this.sursaut = new T.Vector3(); this.avant = []; this.apres = []; this.appui = { k: 0, av: 'G', ecart: .82, baisse: .17 };
     this.q = this.os.map(() => new T.Quaternion()); this.pos = new T.Vector3();
   }
+  /** L'axe autour duquel un doigt se plie : celui de la main, redressé pour que le doigt reste dans son plan. */
+  static axeDoigt(h, d) { const a = new THREE.Vector3(...h.plie); if (d === 1) return a; const u = new THREE.Vector3(...h.doigts[d * 2 + 1]).sub(new THREE.Vector3(...h.doigts[d * 2])).normalize(); return a.addScaledVector(u, -a.dot(u)).normalize(); }
   /** Où sont les yeux d'un modèle, et la couleur de ses paupières. */
   static yeuxDe(m) {
     if (m.yeux !== undefined) return m.yeux; const { genre: G, position: P, teinte: C } = m.g.attributes, Y = [], c = [0, 0, 0]; let n = 0, ex = 0; if (!m.visage) return m.yeux = null;
@@ -156,6 +163,7 @@ class Acteur {
     const T = Acteur, q = T.Q1; if (!this.modele.h.prise) return;
     for (const c of 'GD') { const f = this.poing[c], a = this.modele.h.prise[c].plie; axe3.set(a[0], a[1], a[2]);
       const d = NO['doigts' + c]; q.setFromAxisAngle(axe3, f * 1.25); this.q[d].copy(q); q.setFromAxisAngle(axe3, f * 1.65); this.q[d + 1].copy(q); const p = this.modele.h.prise[c].pouce; axe3.set(p[0], p[1], p[2]); q.setFromAxisAngle(axe3, f * .75); this.q[d + 2].copy(q);
+      for (const p of this.phalanges) if (p.c === c) p.o.quaternion.setFromAxisAngle(p.axe, p.d === 0 && this.droit[c] ? 0 : f * p.k);
       if (this.mou) for (const k of [d, d + 1, d + 2]) this.os[k].quaternion.copy(this.q[k]); }
   }
 

@@ -38,13 +38,13 @@ if Q.get('casque'):
     ch = []
     for t in np.linspace(-1, 1, 15): an = t * 1.9; ch.append([np.sin(t * 1.57) * .083 * e, F['menton'] + (.115 * abs(t) ** 1.6 - .004) * e, F['axe'][2] + (.052 - .055 * t * t) * e])
     r, f = ruban(np.array(ch), np.array([[np.sin(t * 1.57), -np.cos(t * 1.57) * .8, .2] for t in np.linspace(-1, 1, 15)]), .015 * e, .002, plis=1); p.append(Piece('jugulaire', r, f, 'tete', hx('#4a3a22'), CUIR))
-p += membres(c, Q['peau'], tm=2200 if not H else 3000); p += chaussures(c, 'bottine', '#2c1c12', haut_=.175, lacets='#1a120c')
+p += membres(c, Q['peau'], tm=2200 if not H else 3000, cote=256 if not H else 512, age=S.get('age', 0), veines=.5); p += chaussures(c, 'bottine', '#2c1c12', haut_=.175, lacets='#1a120c')
 for s in 'GD':                                           # bandes molletières
     ge, ch = c.p('tibia' + s), c.p('pied' + s); d = ch - ge; L = np.linalg.norm(d); d /= L; vv, ff = [], []; ar = arbre(b)
     for k in range(7):
         r, f = anneau(ar, ge + d * L * (.42 + .075 * k), -d + np.array([0, 0, .16]), np.array([0, 0, 1.]), .046 * e, .0034, n=28, ecart=.001, rang=4, portee=.10); f = [[i + len(vv) for i in q] for q in f]; vv += list(r); ff += f
     vv = np.array(vv); vv = vv[:]; p.append(Piece('molletieres', vv, ff, poids_proches(vv, b), hx('#857a55') * (.8 + .35 * bruit(vv, 55)[:, None]), TISSU))
-img = peindre_visage(c, F, Q['peau'], S, cote=512 if not H else 1024); ombres(p)
+img = peindre_visage(c, F, Q['peau'], S, cote=512 if not H else 1024); img = planche(img, p, c); ombres(p)
 for x in p: x.ao = .15 + .85 * x.ao
 n = {}
 for x in p: n[x.nom] = n.get(x.nom, 0) + x.tris()

@@ -50,16 +50,23 @@ const Cine = {
   retenir(cle, faire) { return Cine.prets[cle] ||= faire().catch(e => { delete Cine.prets[cle]; throw e; }); },
 
   /** Un modèle prêt à servir : géométrie, squelette de repos, texture du visage. */
-  /** Quelques points du ceinturon s'étaient accrochés aux avant-bras : on les ramène à la taille, sinon le cuir s'étire quand les bras se lèvent. */
+  /** Quelques points du ceinturon s'étaient accrochés aux avant-bras : on les ramène à la taille, sinon la sangle s'étire quand les bras se lèvent. */
   ceinture(g) {
-    const P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, G = g.attributes.genre.array, T = g.index.array, n = P.count, bras = new Set(['avantbrasG', 'avantbrasD', 'torsionG', 'torsionD', 'mainG', 'mainD', 'brasG', 'brasD'].map(x => NO[x])), tronc = new Set(['bassin', 'ventre', 'dos', 'cuisseG', 'cuisseD'].map(x => NO[x])), chef = i => { let b = 0; for (let j = 1; j < 4; j++) if (W.array[i * 4 + j] > W.array[i * 4 + b]) b = j; return I.array[i * 4 + b]; };
-    for (let tour = 0; tour < 6; tour++) { let c = 0; for (let k = 0; k < T.length; k += 3) for (let e = 0; e < 3; e++) { const a = T[k + e], b = T[k + (e + 1) % 3]; for (const [x, y] of [[a, b], [b, a]]) if (G[x * 3] === 2 && G[y * 3] === 2 && bras.has(chef(x)) && tronc.has(chef(y))) { P.setXYZ(x, P.getX(y), P.getY(y), P.getZ(y)); for (const t of [N, I, W]) for (let j = 0; j < t.itemSize; j++) t.array[x * t.itemSize + j] = t.array[y * t.itemSize + j]; c++; } } if (!c) break; } void n;
+    const P = g.attributes.position, N = g.attributes.normal, I = g.attributes.skinIndex, W = g.attributes.skinWeight, G = g.attributes.genre.array, T = g.index.array, n = P.count, bras = new Set(['avantbrasG', 'avantbrasD', 'torsionG', 'torsionD', 'mainG', 'mainD', 'brasG', 'brasD'].map(x => NO[x])), tronc = new Set(['bassin', 'ventre', 'dos', 'cuisseG', 'cuisseD'].map(x => NO[x])), sangle = new Set([2, 3, 25]), chef = i => { let b = 0; for (let j = 1; j < 4; j++) if (W.array[i * 4 + j] > W.array[i * 4 + b]) b = j; return I.array[i * 4 + b]; };
+    for (let tour = 0; tour < 6; tour++) { let c = 0; for (let k = 0; k < T.length; k += 3) for (let e = 0; e < 3; e++) { const a = T[k + e], b = T[k + (e + 1) % 3]; for (const [x, y] of [[a, b], [b, a]]) if (sangle.has(G[x * 3]) && sangle.has(G[y * 3]) && bras.has(chef(x)) && tronc.has(chef(y))) { P.setXYZ(x, P.getX(y), P.getY(y), P.getZ(y)); for (const t of [N, I, W]) for (let j = 0; j < t.itemSize; j++) t.array[x * t.itemSize + j] = t.array[y * t.itemSize + j]; c++; } } if (!c) break; } void n;
   },
   /** Le même personnage, habillé d'autres couleurs. `peindre(r, v, b)` reçoit et rend la couleur du tissu, de 0 à 1. */
   async variante(de, nom, peindre, genres = [1, 6]) {
     Cine.demandes.add(nom); if (Cine.prets[nom]) return Cine.prets[nom]; const m = await Cine.modele(de), g = m.g.clone(), C = g.attributes.teinte.array, G = g.attributes.genre.array, d = v => Math.pow(v / 255 * 1.6, 2.2), e = v => Math.round(Math.min(1, Math.pow(Math.max(0, v), 1 / 2.2) / 1.6) * 255);
     for (let i = 0; i < C.length / 4; i++) if (genres.includes(G[i * 3])) { const c = peindre(d(C[i * 4]), d(C[i * 4 + 1]), d(C[i * 4 + 2])); if (c) for (let k = 0; k < 3; k++) C[i * 4 + k] = e(c[k]); }
     return Cine.prets[nom] = Promise.resolve({ ...m, nom, g });
+  },
+  /** À chaque doigt ses os : les points qui suivaient « les doigts » suivent maintenant le doigt le plus proche. */
+  phalanges(g, h) {
+    const P = g.attributes.position, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, L = {}; for (const c of 'GD') { const m = NO['main' + c], J = h.prise[c].doigts, q = k => [0, 1, 2].map(i => J[k][i] + h.P[m * 3 + i]); L[c] = [0, 1, 2, 3].map(d => { const a = q(d * 2), b = q(d * 2 + 1); return { a, u: b.map((x, i) => (x - a[i]) * 2.7) }; }); }
+    for (let i = 0; i < I.length; i++) { const k = I[i]; if (!W[i] || k > 30) continue; const c = k === NO.doigtsG || k === NO.boutsG ? 'G' : k === NO.doigtsD || k === NO.boutsD ? 'D' : ''; if (!c) continue;
+      const p = [P.getX(i >> 2), P.getY(i >> 2), P.getZ(i >> 2)]; let m = 1, b = 9; L[c].forEach(({ a, u }, d) => { const w = p.map((x, j) => x - a[j]), t = Math.min(1, Math.max(0, (w[0] * u[0] + w[1] * u[1] + w[2] * u[2]) / (u[0] * u[0] + u[1] * u[1] + u[2] * u[2]))), l = Math.hypot(w[0] - u[0] * t, w[1] - u[1] * t, w[2] - u[2] * t); if (l < b) { b = l; m = d; } });
+      if (m !== 1) I[i] = 31 + PHALANGES.findIndex(q => q.c === c && q.d === m && q.de === k); }
   },
   async modele(nom) { Cine.demandes.add(nom); return Cine.retenir(nom, () => Cine._modele(nom)); },
   async _modele(nom) {
@@ -72,7 +79,7 @@ const Cine = {
     const attr = (nom, tab, k, norme) => g.setAttribute(nom, new T.BufferAttribute(tab, k, norme));
     attr('position', v, 3); attr('normal', lire(Int8Array, n * 3), 3, true); attr('teinte', lire(Uint8Array, n * 4), 4, true);
     if (h.P) { attr('skinIndex', lire(Uint8Array, n * 4), 4); attr('skinWeight', lire(Uint8Array, n * 4), 4, true); }
-    attr('genre', lire(Uint8Array, n * 3), 3); attr('uv', lire(Uint16Array, n * 2), 2, true);
+    attr('genre', lire(Uint8Array, n * 3), 3); attr('uv', lire(Uint16Array, n * 2), 2, true); if (h.prise?.G.doigts) Cine.phalanges(g, h);
     g.setIndex(new T.BufferAttribute(lire(n < 65536 ? Uint16Array : Uint32Array, t * 3), 1));
     if (h.P) Cine.ceinture(g);
     g.computeBoundingSphere();

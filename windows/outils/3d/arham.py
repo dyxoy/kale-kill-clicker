@@ -62,8 +62,8 @@ cote = lambda P: np.clip((np.abs(P[..., 0]) / e - .050) / .016, 0, 1); haut_t = 
 p += duvet(T, F, lambda P: np.clip(lisse(-.002, .030, H(P)) * (1 - .6 * haut_t(P)), 0, 1) * (P[..., 1] > F['yeux'] - .055 * e), lambda P: (.0016 + .0036 * lisse(.0, .055, H(P))) * e, '#120b08', 4)
 haut_t, coupe = coupe_arham(F, e)
 p.append(meches(c, F, '#1a100b', coupe, n=900, larg=.0031, folie=.09)); p.append(cheveux(c, F, '#120b08', epais=.006, tris=900)); p[-1].v = p[-1].v - ct.normales(p[-1].v, p[-1].f) * 0; g = haut_t(p[-1].v) > .35; q = p[-1]; u, f = ct.sous_maillage(q.v, [np.array(x) for x in q.f], g); p[-1] = Piece('cheveux', q.v[u], f, q.W[u], q.c[u], q.m[u])
-p += poils(T, F, c, STYLE_ARHAM, '#1c110b', couches=5); p += yeux_fins(c, '#4a2c14'); p += cils(c); p += membres(c, PEAU_ARHAM, tm=3000); p += gants(c, '#17181b', accent=None); dit('tête')
-img = peindre_visage(c, F, PEAU_ARHAM, STYLE_ARHAM, cote=1024); img.save(dossier + '/visage-arham.png'); bo = chaussures(c, 'basket', '#1a1c20', BLANC, haut_=.175, accent=VERT, lacets=BLANC, matiere=CUIR); pi = membres(c, PEAU_ARHAM, mains=False, pieds=True, tp=2600)
+p += poils(T, F, c, STYLE_ARHAM, '#1c110b', couches=5); p += yeux_fins(c, '#4a2c14'); p += cils(c); p += membres(c, PEAU_ARHAM, tm=5600, cote=512, veines=.55); p += gants(c, '#17181b', accent=None, peau=p); dit('tête')
+img = peindre_visage(c, F, PEAU_ARHAM, STYLE_ARHAM, cote=1024); img = planche(img, p, c); img.save(dossier + '/visage-arham.png'); bo = chaussures(c, 'basket', '#1a1c20', BLANC, haut_=.175, accent=VERT, lacets=BLANC, matiere=CUIR); pi = membres(c, PEAU_ARHAM, mains=False, pieds=True, tp=2600)
 # l'écharpe : deux tours et un long pan qui vole
 def echarpe():
     k0 = c.p('cou') + np.array([0, .012, .010]) * e; out = []; X = arbre(manteau, *[x for x in p if x.nom == 'col']); n = 72; K = 15

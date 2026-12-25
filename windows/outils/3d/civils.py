@@ -32,6 +32,7 @@ Q = {
 }; Q['tariq-nu'] = dict(Q['tariq'], lunettes=None); Q['lieutenant'] = dict(Q['tariq'], st=1.70, m=homme(age=.385, muscle=.42, poids=.40), d={'eyes/l-eye-scale-incr': .16, 'eyes/r-eye-scale-incr': .16}, peau='#8c5a3a', poil='#120c08', style=dict(barbe=0, moustache=0, fronce=.0, sourcils=.75, fond=.2), habit='#7a7250', coiffe=('cheveux', '#120c08'), lunettes=None); Q = Q[qui]            # Tariq quand il essuie ses lunettes : elles sont dans machines.js
 c = Corps(base, Q['st'], Q['d'], **Q['m']); e = c.e; S = dict(Q['style'], poil=Q['poil']); femme = Q['m']['genre'] == 0; petit = Q['st'] < 1.5; T0 = c.v[np.unique(base.faces['body'][:, :4])]
 et = (T0[:, 1].max() - c.p('tete')[1]) / .1717 if petit else e; print(qui, 'tête', round((T0[:, 1].max() - c.p('tete')[1]) / e, 4), 'e', round(e, 3), 'et', round(et, 3))
+MAINS = dict(cote=Q.get('cote', 512) // 2, age=S.get('age', 0) if not petit else -.4, veines=0 if petit else .15 if femme else .30 if qui == 'kale' else .5, soin=qui == 'kale' or femme)      # voir mains.py
 @contextlib.contextmanager
 def a_la_tete():                                         # la tête d'un enfant n'a pas l'échelle de son corps
     v = c.e; c.e = et
@@ -79,14 +80,14 @@ if tenue == 'torse':                                     # à l'akhara : le corp
         for z in (1, -1):
             p.append(cotes(jog, cheville + .100 * e, .05, '#17181b', z)); h_, k = c.p('cuisseG' if z > 0 else 'cuisseD'), c.p('tibiaG' if z > 0 else 'tibiaD'); p.append(bande(jog, aj, [[(h_[0] + (k[0] - h_[0]) * t + z * .16 * e), y1 - .05 * e + (cheville + .13 * e - y1 + .05 * e) * t, c.p('tibiaG')[2] * t] for t in np.linspace(0, 1, 40)], .020 * e, .0016, '#0fa35c', TISSU, 'liseré', vers=np.array([z, 0, .05])))
             cor = tube([(z * .016 * e, y1 - .01 * e, .0), (z * .020 * e, y1 - .06 * e, .004), (z * .026 * e, y1 - .13 * e, .002)], .0022 * e, 6, couleur='#e9e7df', genre=TRICOT); h = poser_sur(arbre(p[-3] if False else jog), np.array([z * .02 * e, y1 - .05 * e, .3]), AV)[0]; cor.v[:, 2] += h[2] + .008; p.append(cor.piece('cordon', I['bassin']))
-        p += membres(c, Q['peau'], mains=True, pieds=True, tm=3000, tp=1300); p += gants(c, '#e6e1d2', TISSU, ep=.0030); nu = Piece('x', c.v, c.faces, c.W, 1, 0); an = arbre(nu)
+        p += membres(c, Q['peau'], mains=True, pieds=True, tm=5000, tp=1300, **MAINS); p += gants(c, '#e6e1d2', TISSU, ep=.0030, peau=p); nu = Piece('x', c.v, c.faces, c.W, 1, 0); an = arbre(nu)
         for s in 'GD':
             k, m = c.p('avantbras' + s), c.p('main' + s); d = u_(m - k)
             for i in range(6): r, f = anneau(an, m - d * (.028 + .019 * i) * e, u_(d + np.array([0, .12 * (-1) ** i, .10])), AV, .030 * e, (.0030 + .0006 * (i % 2)) * e, n=26, rang=4, ecart=.0006, portee=.09 * e); p.append(Piece('bandage', r, f, poids_proches(r, nu), hx('#e6e1d2') * (.92 + .06 * (i % 2)), TISSU))
     else:
         u, f = ct.sous_maillage(v, c.tights, (v[:, 1] < hanche + .085 * e) & (v[:, 1] > hanche - .13 * e) & (np.abs(v[:, 0]) < .30 * e)); w = v[u]; w = w + ct.normales(w, f) * .010 * e; W_ = c.W[u]; w, f, W_, _ = ct.subdiviser(w, f, W_, {}, 1); sh = Piece('langot', w, f, W_, hx(Q['habit']) * (.85 + .3 * bruit(w, 30)[:, None]), TISSU); p += [sh, ourlets(sh, .010, .003)]
         for i in range(3): r, f = anneau(arbre(B0), np.array([0, y1 + (i - 1) * .014 * e, c.p('bassin')[2]]), np.array([.05 * (i - 1), 1., .10]), AV, .030 * e, .010 * e, n=64, rang=6); p.append(Piece('ceinture', r, f, poids_proches(r, B0), hx(Q['habit']) * (.78 + .08 * i), TISSU))
-        p += membres(c, Q['peau'], mains=True, pieds=True, tm=3000, tp=1300)
+        p += membres(c, Q['peau'], mains=True, pieds=True, tm=3000, tp=1300, **MAINS)
     v0 = B0
 else:
     off = tenue == 'officier'; sher = tenue == 'sherwani'; mar = tenue == 'marin'; soie = tenue == 'soie'; capu = tenue == 'capuche'; tac = tenue == 'tactique'; col = hx(Q['habit']); court = off or mar or soie or capu or tac; cuisse = c.p('cuisseG')[1]
@@ -129,11 +130,11 @@ else:
             for q in range(3):                           # les trois chevrons du sergent
                 for g in (1, -1): p.append(bande(v0, a, [o + d * (.120 + .018 * q + .020 * (1 - t)) * e + np.cross(d, N) * g * .030 * t * e + N * .06 for t in np.linspace(0, 1, 6)], .0085 * e, .0018, '#25d07f', BRODERIE, 'galon', vers=N, pas=.008))
             k, m = c.p('avantbras' + s), c.p('main' + s); d = u_(m - k); w_ = ourlets
-    if tac: p += gants(c, '#1b1c1f', CUIR); p.append(None); p.pop()
-    p += membres(c, Q['peau'], mains=True, tm=3000 if not petit else 2000) if not tac else []
+    p += membres(c, Q['peau'], mains=True, tm=7000 if qui == 'kale' else 5600 if tac else 3000 if not petit else 2000, **MAINS)
+    if tac: p += gants(c, '#1b1c1f', CUIR, peau=p)
     if tac:                                              # manches relevées : on voit les avant-bras
         fc = np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]); ok = np.zeros(len(c.v), bool)
-        for s in 'GD': k, m = c.p('avantbras' + s), c.p('main' + s); d = u_(m - k); ok |= ((c.v - k) @ d > .02 * e) & (np.sign(c.v[:, 0]) == np.sign(m[0])) & (np.abs(c.v[:, 0]) > .2 * e)
+        for s in 'GD': k, m = c.p('avantbras' + s), c.p('main' + s); d = u_(m - k); ok |= ((c.v - k) @ d > .02 * e) & ((c.v - k) @ d < np.linalg.norm(m - k) - .022 * e) & (np.sign(c.v[:, 0]) == np.sign(m[0])) & (c.W[:, [I[x + s] for x in ('bras', 'avantbras', 'torsion', 'main')]].sum(1) > .5)
         u, f = ct.sous_maillage(c.v, fc, ok); p.append(Piece('main', c.v[u], f, c.W[u], hx(Q['peau']) * .98, PEAU))
     genre_ = 'nu' if Q['pieds'] is None else 'chappal' if tenue == 'kameez' else 'basket' if capu or tac else 'bottine' if off else 'soulier'
     if genre_ == 'nu': p += membres(c, Q['peau'], mains=False, pieds=True, tp=1000)
@@ -200,6 +201,7 @@ with a_la_tete():
                 if (x.v[i] - q) @ n > -.004: x.v[i] = q - n * .005
         c.e = et
     img = peindre_visage(c, F, Q['peau'], S, cote=Q.get('cote', 512))
+img = planche(img, [x for x in p if x is not None], c)
 p = [x for x in p if x is not None]; print('pièces', round(time.time() - t0), 's'); ombres(p)
 for x in p: x.ao = .15 + .85 * x.ao
 n = {}

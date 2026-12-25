@@ -58,7 +58,7 @@ class Corps:
         J, out = s.j, {}; u = lambda v: v / np.linalg.norm(v)
         for c, k in (('G', 'L'), ('D', 'R')):
             t = lambda n, b='head': J[f'finger{n}.{k}____{b}']; main = s.p('main' + c); base = (t('2-1') + t('3-1') + t('4-1') + t('5-1')) / 4; f = u(base - main); axe = u(t('2-1') - t('5-1')); bout = t('3-3', 'tail') - t('3-1'); pa = u(np.cross(axe, f)); pa = pa * np.sign(pa @ (bout - f * (bout @ f)))
-            po = u(t('1-3', 'tail') - t('1-1')); out[c] = dict(p=((base - main) + pa * .026 * s.e + f * .012 * s.e).round(4).tolist(), axe=axe.round(4).tolist(), paume=pa.round(4).tolist(), plie=u(np.cross(f, pa)).round(4).tolist(), pouce=u(np.cross(po, u(pa - axe * .55))).round(4).tolist())
+            po = u(t('1-3', 'tail') - t('1-1')); out[c] = dict(p=((base - main) + pa * .026 * s.e + f * .012 * s.e).round(4).tolist(), axe=axe.round(4).tolist(), paume=pa.round(4).tolist(), plie=u(np.cross(f, pa)).round(4).tolist(), pouce=u(np.cross(po, u(pa - axe * .55))).round(4).tolist(), doigts=[(t(f'{n}-{q}') - main).round(4).tolist() for n in range(2, 6) for q in (1, 2)])      # doigts : les deux jointures de chacun, de l'index à l'auriculaire
         return out
 
 def vider(): bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -401,12 +401,10 @@ def yeux(c, iris='#3a2212', K=14):
         out.append(Piece('oeil', V, F, 'tete', np.array(C), OEIL))
     return out
 
-def membres(c, peau, mains=True, pieds=False, tm=1500, tp=900):
+def membres(c, peau, mains=True, pieds=False, tm=1500, tp=900, **k):
+    """Les mains (peintes : voir mains.py) et les pieds nus."""
     out = []; v, e = c.v, c.e; fc = np.array([q + [q[-1]] * (4 - len(q)) for q in c.faces]); rouge = hx(peau) * [1.10, .86, .80]
-    if mains:
-        for s in 'GD':
-            a, m = c.p('avantbras' + s), c.p('main' + s); L = np.linalg.norm(m - a); d = (m - a) / L; u, f = ct.sous_maillage(v, fc, ((v - a) @ d > L - .045 * e) & (np.sign(v[:, 0]) == np.sign(m[0])) & (np.abs(v[:, 0]) > .2 * e)); W = c.W[u]
-            bout = W[:, [I['doigts' + s], I['bouts' + s], I['pouce' + s]]].sum(1); out.append(simplifier(Piece('main', v[u], f, W, hx(peau) * .97 + (rouge - hx(peau)) * bout[:, None] * .8, PEAU), tm))
+    if mains: import mains as mm; out += mm.mains(c, peau, tm, **k)
     if pieds:
         u, f = ct.sous_maillage(v, fc, v[:, 1] < c.p('piedG')[1] + .11 * e); bout = c.W[u][:, [I['orteilsG'], I['orteilsD']]].sum(1); out.append(simplifier(Piece('pied', v[u], f, c.W[u], hx(peau) * .95 + (rouge - hx(peau)) * bout[:, None], PEAU), tp * 2))
     return out

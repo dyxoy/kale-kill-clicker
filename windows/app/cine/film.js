@@ -49,7 +49,7 @@ class Film {
     if (arme) { const g = new THREE.Group(), e = await this.objet(arme, { seul: true }); g.add(e); g.userData.entier = e; if (baionnette) { const b = g.userData.baionnette = await this.objet('baionnette', { seul: true }); g.add(b); } A.arme = new ArmeLongue(A, g, this.scene, pose); } return A;
   }
   async objet(nom, { x = 0, y = null, z = 0, a = 0, t = 1, seul = false, source = 'objets', neige = 0, decor = false, ombre = true, coupe = null, teinte } = {}) {
-    if (!Cine.brut[nom]) await Cine.script(`modeles/${source}.js`); const m = await Cine.modele(nom), g = new THREE.Mesh(m.g, decor ? matiereDecor(this.U, { neige, ...(/^rocher/.test(nom) ? { roche: 'falaise' } : {}) }) : matierePerso(null, this.U, { coupe, teinte })); if (decor) Textures.noter(m);
+    if (!Cine.brut[nom]) await Cine.script(`modeles/${source}.js`); const m = await Cine.modele(nom), g = new THREE.Mesh(m.g, decor ? matiereDecor(this.U, { neige, ...(/^rocher/.test(nom) ? { roche: 'falaise' } : {}) }) : matierePerso(m.visage || null, this.U, { coupe, teinte })); if (decor) Textures.noter(m);
     g.castShadow = ombre; g.receiveShadow = true; g.frustumCulled = false; if (!seul) { g.position.set(x, y ?? this.sol(x, z), z); g.rotation.y = a; g.scale.setScalar(t); this.scene.add(g); } return g;
   }
   async decor(nom, o = {}) { return this.objet(nom, { source: 'montagne', decor: true, neige: 1, ...o }); }

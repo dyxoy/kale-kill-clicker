@@ -119,9 +119,12 @@ def manteau_soie(c, v, col, Q, taille):
         out += boutons(v, a, [[.004 * e, y, .3]], .0058 * e, fil, SOIE, AV, sort=.0056)
     out += poignets(c, v, .050, col * 1.25, SOIE, recul=.034, ep=.0026); return out
 
-def bague(c, s='G', doigt=3, couleur='#3f9a6c', genre=GOMME):
+def bague(c, s='G', doigt=3, couleur='#3f9a6c', genre=HUMIDE):
     """Un anneau de jade."""
-    L = 'L' if s == 'G' else 'R'; p, q = c.j[f'finger{doigt}-1.{L}____head'], c.j[f'finger{doigt}-2.{L}____head']; d = u_(q - p); C = p + (q - p) * .62; a = u_(np.cross(d, [0, 1., .1])); b = np.cross(d, a); r = .0112 * c.e; f = tube([C + (a * np.cos(t) + b * np.sin(t)) * r for t in np.linspace(0, 2 * np.pi, 19)[:-1]], .0024 * c.e, 8, ferme=True, couleur=couleur, genre=genre); return f.piece('bague', I['doigts' + s])
+    L = 'L' if s == 'G' else 'R'; p, q = c.j[f'finger{doigt}-1.{L}____head'], c.j[f'finger{doigt}-2.{L}____head']; d = u_(q - p); C = p + (q - p) * .62; a = u_(np.cross(d, [0, 1., .1])); b = np.cross(d, a); A = np.linspace(0, 2 * np.pi, 33)[:-1]; peau = arbre(Piece('nu', c.v, c.faces, c.W, 1, 0)); e = c.e
+    for _ in range(3): R = np.array([(lambda h: h[3] if h[0] is not None and h[3] < .024 * e else .009 * e)(peau.ray_cast(V3(C), V3(a * np.cos(t) + b * np.sin(t)))) for t in A]); z = np.sum(R ** 3 * np.exp(1j * A)) / np.sum(R ** 2) * 2 / 3; C = C + a * z.real + b * z.imag      # l'os n'est pas au milieu du doigt : on se recentre
+    F = np.fft.rfft(R); F[3:] = 0; R = np.fft.irfft(F, len(A)) + .0013 * e      # le tour du doigt, sans ses facettes
+    f = tube([C + (a * np.cos(t) + b * np.sin(t)) * r for t, r in zip(A, R)], .0021 * e, 10, ferme=True, couleur=couleur, genre=genre); print('bague', (R * 1000).round(1).min(), (R * 1000).round(1).max()); n = bruit(f.v, 160)[:, None]; f.c = np.clip(f.c * (.72 + .5 * n) + .10 * np.clip(n - .55, 0, 1), 0, 1); f = f.piece('bague', I['doigts' + s]); f.k = np.full(len(f.v), .8); return f
 
 # ── coiffures ──
 def coupe_courte(F, e, raie=-.022, L=.034, avant=.0):
