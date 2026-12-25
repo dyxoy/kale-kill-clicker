@@ -73,7 +73,7 @@ class ArmeLongue {
   }
   prendre() { const A = this.a; this.tenue = true; A.poing.G = A.empoigne('G', ...ArmeLongue.R.G).poing; A.poing.D = A.empoigne('D', ...ArmeLongue.R.D).poing; A.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, coude: () => this._coude('G'), poids: 1 }; A.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, coude: () => this._coude('D'), poids: 1 }; if (!this.f) A.avant.push(this.f = dt => this.maj(dt)); return this; }
   passer(pose, duree = .3) { if (pose !== this.pose) { this.de = this.pose; this.pose = pose; this.k = 0; this.duree = duree; } return this; }
-  viser(c) { this.cible = Array.isArray(c) ? enV(c) : c && c.tetePos ? () => c.point('poitrine', 0, .05, .1) : c; return this; }
+  viser(c) { this.neuve = !!this.cible; this.cible = Array.isArray(c) ? enV(c) : c && c.tetePos ? () => c.point('poitrine', 0, .05, .1) : c; return this; }
   tirer(force = 1) { this.recul = Math.min(1.5, this.recul + force); this.a.sursaut.x = Math.max(-.8, this.a.sursaut.x - .42 * force); }
   get canon() { return new THREE.Vector3(0, .028, .79).applyMatrix4(this.o.matrixWorld); }
   get axe() { return new THREE.Vector3(0, 0, 1).transformDirection(this.o.matrixWorld); }
@@ -84,7 +84,7 @@ class ArmeLongue {
     const cap0 = Math.atan2(T.V3.x, T.V3.z) - 1.2 * A.penche.y; let e = 0; if (but) { e = Math.atan2(but.x - T.V1.x, but.z - T.V1.z) - cap0; e = borne(Math.atan2(Math.sin(e), Math.cos(e)), -1.35, 1.35) * Math.min(1, v * 1.3); }
     this.corr = this.corr === undefined ? e : mele(this.corr, e, 1 - Math.exp(-dt * 12)); A.penche.y = mele(A_.tour || 0, B.tour || 0, k) + this.corr / 1.2; T.Q2.setFromAxisAngle(T.HAUT, cap0 + this.corr); T.Q2.slerp(T.Q1, .35 * (1 - te));
     this.p.set(l('p', 0), l('p', 1), l('p', 2)).applyQuaternion(T.Q2).add(T.V1); this.d.set(l('d', 0), l('d', 1), l('d', 2)).normalize().applyQuaternion(T.Q2);
-    if (but) this.d.lerp(T.V4.copy(but).sub(this.p).normalize(), v).normalize(); this.te = te;
+    if (but) this.d.lerp(T.V4.copy(but).sub(this.p).normalize(), v).normalize(); (this.virage ||= new Virage()).suivre(this.d, dt, 1, 1.5, this.neuve); if (dt > 0) this.neuve = false; this.te = te;      // changer de cible prend un instant ; un corps secoué, lui, emporte son arme
     if (te > .01) this._epauler(te);
     this.recul = Math.max(0, this.recul - dt * 7 * (.35 + this.recul)); const rc = this.recul; this.p.addScaledVector(this.d, -.075 * rc); this.p.y += .018 * rc; this.d.y += .12 * rc; this.d.normalize();
     this.u.copy(T.HAUT).addScaledVector(this.d, -this.d.y); if (this.u.lengthSq() < .02) this.u.set(0, 0, -1).applyQuaternion(T.Q2); this.u.normalize(); T.V5.crossVectors(this.u, this.d).normalize(); this.u.crossVectors(this.d, T.V5);

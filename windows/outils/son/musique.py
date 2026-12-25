@@ -222,7 +222,7 @@ def fils():
     0-16 l'échiquier et le cercle · 9-18 le combat · 18 le silence · 20-22 les fils montent · 23-29 la main."""
     m = 4; p = Piece('fils', 132, 29.5 * m, 0.4); K = "D4/3 ^Eb4/1 ~A4/4 | ^Bb4/3 ~A4/1 ~F4/4"      # le motif de Kale : une corde pincée, un demi-ton qui pèse
     # I. l'échiquier : un bourdon, une corde pincée, un violoncelle qui n'ose pas
-    p.joue('51:49', 'D1+D2/19 ./17', db=-29, eau=.4, exp=[(0, 10), (6, 70), (14, 84), (18.4, 120), (19, 0)]); p.joue('107:0', './3 ' + K, db=-27, solo=True, eau=.75, pan=-.2, v=78, coupe=4200)
+    p.joue('51:49', 'D1+D2/19 ./17', db=-29, eau=.4, exp=[(0, 10), (6, 70), (14, 84), (18.4, 120), (19, 0)]); p.joue('0:107', './3 ' + K, db=-27, solo=True, eau=.75, pan=-.2, v=78, coupe=4200)
     p.joue('43:42', './8 D3/3 ~Eb3/2 ~D3/2 ~C#3/4', db=-28, solo=True, eau=.6, pan=.22, exp=[(8, 10), (11, 84), (13, 60), (18.5, 116), (19, 10)]); p.joue('45:44', 'A5+Bb5/18.9', db=-41, eau=.6, exp=[(0, 0), (9, 40), (18.6, 110), (18.9, 0)], pan=.3)
     # II. le cercle : le cœur, la montre, les cordes qui respirent à peine
     p.joue('45:45', '(D3/.5? ./.5 ./1 D3/.5? ./1.5)*3 (D3/.5 ./.5 D3/.5 ./.5)*2', t=20, db=-25, eau=.3, pan=.1); p.joue('49:44', 'D4+Eb4/8 D4+F4/5 ./.5 C#4+E4+Bb4/2.4', t=20, db=-31, eau=.5, exp=[(0, 10), (8, 70), (13, 100), (13.5, 40), (15.9, 122)]); p.joue('17:53', './10 D4+A4/3 Eb4+Bb4/2.9', t=20, db=-33, eau=.8, exp=[(10, 0), (13, 70), (15.9, 120)])
@@ -236,10 +236,10 @@ def fils():
     p.frappe(CYMB, 'w', t=64 - 5.2, db=-27, eau=.4); p.frappe(CYMB, 'g', t=64, db=-25, eau=.5)
     # IV. le silence, puis les fils : la corde pincée revient, plus haut, et tout ce qui était libre devient tendu
     p.joue('51:49', 'D2/10 ./2 D1+D2/8', t=74, db=-31, eau=.4, exp=[(0, 0), (4, 46), (10, 30), (12, 30), (20, 116)]); p.joue('18:40', './1 A4/2 ~D5/3 ^C5/1 ~A4/3', t=74, db=-27, solo=True, pan=-.12, eau=.6, exp=[(1, 30), (4, 100), (10, 10)])
-    p.joue('107:0', './8.5 D4/1.5 ^Eb4/1 ~A4/2 | D5/.5 Eb5 A5 D6 Eb6 A6/2', t=74, db=-25, solo=True, eau=.85, pan=-.2, coupe=5200); p.joue('45:44', 'D5+Eb5/4 E5+F5/4 F#5+G5/2 G#5+A5/1.5', t=84, db=-30, eau=.55, exp=[(0, 10), (11.4, 124), (11.5, 0)]); p.joue('49:44', 'D3+A3/4 E3+Bb3/4 F#3+C4/3.5', t=84, db=-27, eau=.45, exp=[(0, 10), (11.4, 124), (11.5, 0)]); p.frappe(CYMB, 'w', t=95.5 - 5.2, db=-27, eau=.4)
+    p.joue('0:107', './8.5 D4/1.5 ^Eb4/1 ~A4/2 | D5/.5 Eb5 A5 D6 Eb6 A6/2', t=74, db=-25, solo=True, eau=.85, pan=-.2, coupe=5200); p.joue('45:44', 'D5+Eb5/4 E5+F5/4 F#5+G5/2 G#5+A5/1.5', t=84, db=-30, eau=.55, exp=[(0, 10), (11.4, 124), (11.5, 0)]); p.joue('49:44', 'D3+A3/4 E3+Bb3/4 F#3+C4/3.5', t=84, db=-27, eau=.45, exp=[(0, 10), (11.4, 124), (11.5, 0)]); p.frappe(CYMB, 'w', t=95.5 - 5.2, db=-27, eau=.4)
     # V. la main : tout l'orchestre pour un homme minuscule, et la dernière mesure s'arrête net
     c = ['D3 A3 D4 F4', 'D3 A3 D4 F4', 'Eb3 Bb3 Eb4 G4', 'D3 A3 D4 A4', 'Bb2 F3 D4 Bb4', 'A2 E3 C#4 A4']; t1 = 95.5; p.joue('17:52', accords([' '.join(x.split()[1:]) for x in c]), t=t1, db=-22, eau=.65, exp=[(0, 70), (8, 96), (16, 108), (24, 127)]); p.joue('51:49', ' '.join(f"{x.split()[0]}+{x.split()[0][:-1]}{int(x.split()[0][-1]) - 1}/4" for x in c), t=t1, db=-23, eau=.35, exp=[(0, 90), (24, 127)])
-    p.joue('17:61', 'D3+A3+D4/6! ./2 Eb3+Bb3+Eb4/4! D3+A3+D4/4! Bb2+F3+Bb3/4 A2+E3+A3+C#4/4!', t=t1, db=-21, eau=.45); p.joue('43:42', 'D4/3 ^Eb4/1 ~A4/4 | ^Bb4/3 ~A4/1 ~F4/4 | ~D4/2 ~F4 ~Bb4 | A4/2.5 ~C#5/1.5', t=t1, db=-23, solo=True, pan=.2, eau=.5, v=104, exp=[(0, 90), (24, 127)]); p.joue('107:0', 'D4+D5/3 ^Eb5/1 ~A5/4 | ^Bb5/3 ~A5/1 ~F5/4 | D5/2 F5 Bb5 A5/2 C#6/2', t=t1, db=-25, solo=True, eau=.7, pan=-.2)
+    p.joue('17:61', 'D3+A3+D4/6! ./2 Eb3+Bb3+Eb4/4! D3+A3+D4/4! Bb2+F3+Bb3/4 A2+E3+A3+C#4/4!', t=t1, db=-21, eau=.45); p.joue('43:42', 'D4/3 ^Eb4/1 ~A4/4 | ^Bb4/3 ~A4/1 ~F4/4 | ~D4/2 ~F4 ~Bb4 | A4/2.5 ~C#5/1.5', t=t1, db=-23, solo=True, pan=.2, eau=.5, v=104, exp=[(0, 90), (24, 127)]); p.joue('0:107', 'D4+D5/3 ^Eb5/1 ~A5/4 | ^Bb5/3 ~A5/1 ~F5/4 | D5/2 F5 Bb5 A5/2 C#6/2', t=t1, db=-25, solo=True, eau=.7, pan=-.2)
     p.frappe(GRAND, 'B...............B.......m.......B...........m...B.......B.......B...B...B...B...BbBbBbBbBBBBBBBB', t=t1, db=-17, eau=.4); p.frappe(CYMB, 'g', t=t1, db=-25, eau=.5); p.frappe(CYMB, 'w', t=t1 + 24 - 5.2, db=-25, eau=.35); return p
 
 

@@ -53,6 +53,18 @@ const Etoffe = {
 /** Le coin des lèvres d'un modèle : demi-largeur de la bouche, hauteur par rapport aux yeux. `A.sourire` (0 … 1) s'en sert. */
 const BOUCHES = { kale: [.0235, -.0852], general: [.0250, -.0766], tariq: [.0250, -.0766], arham: [.0255, -.0822], harnam: [.0250, -.0805], yusuf: [.0245, -.0755], zaynab: [.0235, -.0680] };
 
+/** Une direction qui change d'un coup (un regard, une visée) se rattrape en un temps humain ; une direction qui glisse n'est pas retardée.
+    Au début d'un plan (`Acteur.frais`), il n'y a rien à rattraper. */
+class Virage {
+  constructor() { this.n = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.c = new THREE.Vector3(); this.t = this.T = 1; this.L = this.D = 0; this.neuf = true; }
+  reste() { return this.t < this.T ? 1 - AISANCES.doux(this.t / this.T) : 0; }
+  /** `n`, la direction voulue, est corrigée sur place ; on rend la distance à suivre. `ecoute` : un saut, à cet instant, est à rattraper. */
+  suivre(n, dt, D = 1, vite = 1, ecoute = true) {
+    const neuf = this.neuf || Acteur.frais; if (neuf) { this.t = this.T; this.neuf = false; }
+    else if (dt > 0 && ecoute && this.n.angleTo(n) > .03 + dt * 2.5) { const v = Acteur.V12.copy(this.n), k = this.reste(); if (k) v.applyQuaternion(Acteur.QR.identity().slerp(this.q, k)); this.q.setFromUnitVectors(n, v); this.L = this.D + this.L * k - D; this.t = 0; this.T = borne(.24 + n.angleTo(v) * .28, .26, .62) / vite; }
+    if (neuf || dt > 0) { this.n.copy(n); this.D = D; } /* temps suspendu : rien ne s'oublie */ this.t = Math.min(this.T, this.t + dt); const k = this.reste(); if (k) n.applyQuaternion(Acteur.QR.identity().slerp(this.q, k)); return D + this.L * k;
+  }
+}
 class Acteur {
   constructor(modele, scene, U, { ajouts = [], teinte, ech = 1 } = {}) {
     const T = THREE, P = modele.h.P; this.ech = ech;
@@ -125,7 +137,7 @@ class Acteur {
   }
   /** Rend le haut du corps au mouvement principal. */
   lacher(fondu = .25) { for (const c of this.haut) { c.sortie = fondu; } return this; }
-  _racine(c) { const s = this._img(c), r = c.clip.r, k = c.clip.er * this.P[0].y * this.ech, a = c.lieu.a, x = mele(r[s.i * 3], r[s.j * 3], s.f) * k, y = mele(r[s.i * 3 + 1], r[s.j * 3 + 1], s.f) * k, z = mele(r[s.i * 3 + 2], r[s.j * 3 + 2], s.f) * k; return { x: c.lieu.x + x * Math.cos(a) + z * Math.sin(a), y, z: c.lieu.z - x * Math.sin(a) + z * Math.cos(a) }; }
+  _racine(c) { const s = this._img(c), r = c.clip.r, k = c.clip.er * this.P[0].y * this.ech, a = c.lieu.a, x = mele(r[s.i * 3], r[s.j * 3], s.f) * k, y = mele(r[s.i * 3 + 1], r[s.j * 3 + 1], s.f) * k, z = mele(r[s.i * 3 + 2], r[s.j * 3 + 2], s.f) * k, R = c.raccord, [dx, dy, dz] = R ? R.r : [0, 0, 0], w = R ? R.k : 0; return { x: c.lieu.x + x * Math.cos(a) + z * Math.sin(a) + dx * w, y: y + dy * w, z: c.lieu.z - x * Math.sin(a) + z * Math.cos(a) + dz * w }; }
   _cap(c) { const q = Acteur.Q1, v = Acteur.V1.set(0, 0, 1); this._lire(c, 0, q); v.applyQuaternion(q); return c.lieu.a + Math.atan2(v.x, v.z); }
   _img(c) { const x = borne(c.t, 0, c.clip.duree) * c.clip.ips, i = Math.min(Math.floor(x), c.clip.n - 1), j = Math.min(i + 1, c.clip.n - 1); return { i, j, f: x - i }; }
   _lire(c, os, q, s = this._img(c)) {
@@ -133,14 +145,20 @@ class Acteur {
     const t = c.clip.q, N = c.clip.os.length, a = (s.i * N + k) * 3, b = (s.j * N + k) * 3, e = 1 / 32767;
     let x = t[a] * e, y = t[a + 1] * e, z = t[a + 2] * e, w = Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z)), X = t[b] * e, Y = t[b + 1] * e, Z = t[b + 2] * e, W = Math.sqrt(Math.max(0, 1 - X * X - Y * Y - Z * Z));
     if (x * X + y * Y + z * Z + w * W < 0) { X = -X; Y = -Y; Z = -Z; W = -W; }
-    return q.set(mele(x, X, s.f), mele(y, Y, s.f), mele(z, Z, s.f), mele(w, W, s.f)).normalize();
+    q.set(mele(x, X, s.f), mele(y, Y, s.f), mele(z, Z, s.f), mele(w, W, s.f)).normalize(); const R = c.raccord; return R ? q.premultiply(Acteur.QR.identity().slerp(R.q[os], R.k)) : q;
+  }
+  /** Une boucle qui reprend ne saute pas : l'écart entre sa dernière pose et sa première se garde, puis s'efface en douceur. */
+  _raccorder(c, lieu) {
+    const a = { ...c, t: c.fin, lieu }, b = { ...c, t: c.boucle === true ? 0 : c.boucle, raccord: null }, q = []; let e = 0;
+    for (let i = 0; i < 31; i++) { const o = this._lire(a, i, new THREE.Quaternion()).multiply(this._lire(b, i, Acteur.QR).conjugate()); if (o.w < 0) o.set(-o.x, -o.y, -o.z, -o.w); e = Math.max(e, 2 * Math.acos(Math.min(1, o.w))); q.push(o); }
+    const p = this._racine(a), n = this._racine(b), r = [p.x - n.x, p.y - n.y, p.z - n.z]; c.raccord = e > .01 || Math.hypot(...r) > .002 ? { q, r, k: 1, t: 0, T: borne(.35 + e * 2.2, .35, 1) } : null;
   }
 
   _avancerPiste(piste, dt) {
     for (const c of piste) {
-      c.t += dt * c.vitesse;
-      if (c.boucle) { const d = c.fin - (c.boucle === true ? 0 : c.boucle); while (c.t > c.fin) { if (piste === this.couches && !c.clip.place) { const e = this._racine({ ...c, t: c.fin }); c.lieu = { x: e.x, z: e.z, a: c.lieu.a }; if (c === piste[piste.length - 1]) this.lieu = c.lieu; } c.t -= d; } }
-      else if (c.t > c.fin) { c.t = c.fin; if (c.suite) { const f = c.suite; c.suite = null; f(); } }
+      const t0 = c.t, R = c.raccord; c.t += dt * c.vitesse; if (R) { R.t += dt; if (R.t >= R.T) c.raccord = null; else R.k = 1 - AISANCES.doux(R.t / R.T); }
+      if (c.boucle && c.t > c.fin) { const d = c.fin - (c.boucle === true ? 0 : c.boucle), L = c.lieu; while (c.t > c.fin) { if (piste === this.couches && !c.clip.place) { const e = this._racine({ ...c, t: c.fin }); c.lieu = { x: e.x, z: e.z, a: c.lieu.a }; if (c === piste[piste.length - 1]) this.lieu = c.lieu; } c.t -= d; } if (t0 <= c.fin) this._raccorder(c, L); }
+      else if (!c.boucle && c.t > c.fin) { c.t = c.fin; if (c.suite) { const f = c.suite; c.suite = null; f(); } }
       if (c.sortie) { c.p -= dt / c.sortie; } else c.p = c.fondu ? Math.min(1, c.p + dt / c.fondu) : 1;
     }
     const n = piste.length - 1; for (let i = n; i > 0; i--) if (piste[i].p >= 1 && !piste[i].sortie) { piste.splice(0, i); break; }
@@ -164,7 +182,7 @@ class Acteur {
     /* on respire */
     const b = Math.sin(this.t * this.souffle) * .5 + .5; q.setFromAxisAngle(T.X, -.022 * b); this.q[3].multiply(q); q.setFromAxisAngle(T.X, .016 * b); this.q[4].multiply(q);
     const W = this.sursaut; if (W.lengthSq() > 1e-6) W.multiplyScalar(Math.exp(-dt * 6));
-    if (this.penche.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((this.penche.x + W.x) * .4, (this.penche.y + W.y) * .4, (this.penche.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
+    const Pe = this._buste(dt); if (Pe.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((Pe.x + W.x) * .4, (Pe.y + W.y) * .4, (Pe.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
     if (this.assise) { const S = this.assise, w = AISANCES.doux(borne(S.p ?? 1)), Q = Acteur.Q5; if (w > 0) { for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { Q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') Q.multiply(q.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].slerp(Q, w); } this.pos.y = mele(this.pos.y, S.h ?? .17, w); if (S.droit !== undefined) { Q.setFromAxisAngle(T.HAUT, this.lieu.a); q.setFromAxisAngle(T.X, S.droit); Q.multiply(q); this.q[0].slerp(Q, w); } } }
     this._calme(dt); this._mains(); this._epaules(dt);
@@ -172,7 +190,7 @@ class Acteur {
     if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);
     if (this.appui.k > .005) this.racine.position.y -= this.appui.baisse * this.appui.k * this.P[0].y;
     this._monde(); this.terre = this.racine.matrixWorld.elements[13] - this.pos.y + (this.appui.k > .005 ? this.appui.baisse * this.appui.k * this.P[0].y : 0); if (this.appui.k > .005) this._fente(); this._droit(dt);
-    if (this.regard) this._regarder(dt); else this.regardP = Math.max(0, this.regardP - dt * 3);
+    if (this.regard) this._regarder(dt); else if (this.regardP > 0) { this.regardP = Acteur.frais ? 0 : Math.max(0, this.regardP - dt * 3); if (this.regardP && this.mire) this._regarder(dt, this.mire.c); else this.mire = null; }
     if (this.sol) this._pieds(); this._plat();
     for (const f of this.avant) f(dt);
     this._genoux(dt);
@@ -242,14 +260,21 @@ class Acteur {
       if (this.mou) for (const k of [d, d + 1, d + 2]) this.os[k].quaternion.copy(this.q[k]); }
   }
 
+  /** Hors du combat, un buste ne se penche pas d'une image à l'autre : quand le réglage saute, l'écart se rattrape. Au début d'un plan (`Acteur.frais`), il n'y a rien à rattraper. */
+  _buste(dt) {
+    const P = this.penche, S = this.buste ||= { v: P.clone(), e: new THREE.Vector3(), r: new THREE.Vector3(), t: 1, T: 1 }, d = S.v.distanceTo(P), reste = () => S.t < S.T ? 1 - AISANCES.doux(S.t / S.T) : 0, H = this.couches[this.couches.length - 1];
+    if (Acteur.frais) S.t = S.T; else if (dt > 0 && d > .035 && H && CALMES.test(H.clip.nom)) { S.e.multiplyScalar(reste()).add(S.v).sub(P); S.t = 0; S.T = borne(.26 + d, .3, .6); }
+    if (Acteur.frais || dt > 0) S.v.copy(P); S.t = Math.min(S.T, S.t + dt); return S.r.copy(P).addScaledVector(S.e, reste());
+  }
   /** Tourne la tête (et un peu le cou et le buste) vers un point du monde. */
   regarder(p, force = 1) { this.regard = p; this.regardF = force; return this; }
-  _regarder(dt) {
-    const T = Acteur; let c = this.vu; if (!c) return;
-    this.regardP = Math.min(1, this.regardP + dt * 3.2);
+  _regarder(dt, quitte = null) {
+    const T = Acteur; let c = quitte || this.vu; if (!c) return;
+    if (!quitte) this.regardP = Math.min(1, this.regardP + dt * 3.2);
     { /* on ne tourne pas la tête plus loin qu'un cou ne peut : le but est ramené dans le champ, à hauteur d'yeux */
       T.V1.setFromMatrixPosition(this.os[5].matrixWorld); T.V3.set(0, 0, 1).transformDirection(this.os[2].matrixWorld); const dx = c.x - T.V1.x, dz = c.z - T.V1.z, L = Math.hypot(dx, dz), b = Math.atan2(T.V3.x, T.V3.z), e = Math.atan2(Math.sin(Math.atan2(dx, dz) - b), Math.cos(Math.atan2(dx, dz) - b)), i = Math.atan2(c.y - T.V1.y, L);
       if (Math.abs(e) > 1.30 || Math.abs(i) > .85) { const y = b + borne(e, -1.30, 1.30), h = borne(i, -.85, .85), D = Math.max(.4, L); c = T.V10.set(T.V1.x + Math.sin(y) * D, T.V1.y + Math.tan(h) * D, T.V1.z + Math.cos(y) * D); } }
+    if (!quitte) { const n = T.V11.copy(c).sub(T.V1), D = n.length() || 1, M = this.mire ||= new Virage(); c = T.V10.copy(n.divideScalar(D)); c.multiplyScalar(M.suivre(c, dt, D)).add(T.V1); M.c.copy(c); }
     for (const [i, part] of [[3, .18], [4, .45], [5, 1]]) {
       const o = this.os[i], m = o.matrixWorld; T.V1.setFromMatrixPosition(m); T.V2.copy(c).sub(T.V1); if (i !== 5) T.V2.y *= .6; T.V2.normalize();
       T.V3.set(0, 0, 1).transformDirection(m); const a = T.V3.angleTo(T.V2); if (a < 1e-4) continue;
@@ -351,10 +376,12 @@ class Acteur {
 }
 let axe3;
 /** Les mouvements où l'on se tient droit, et à quel point. */
+/** Les gestes où rien ne presse : le buste y suit ses réglages en douceur (Acteur._buste). */
+const CALMES = /^(repos2?|attend|raconte|parle|bebe|triste|pleure|the|boire|signe|poignee|froid|assis|assis-sol|accroupi|penche|dessine|porte|ramasser|soulever|marche-lente|marche-lourde|panique)$/;
 const NUQUE = { repos: .40, repos2: .28, attend: .15, raconte: .26, the: .16, froid: .18, signe: .10 };
 const DEBOUT = { repos: 1, repos2: 1, attend: 1, raconte: .85, parle: .85, triste: .85, pleure: .85, the: .85, signe: .8, poignee: .8, froid: .8, boire: .8 };
 Cine.preparerActeurs = () => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
-  Object.assign(Acteur, { Q1: Q(), Q2: Q(), Q3: Q(), Q4: Q(), Q5: Q(), V8: V(), V9: V(), V10: V(), V11: V(), V12: V(), COUDE: { part: .35, jeu: .07 }, V1: V(), V2: V(), V3: V(), V4: V(), V5: V(), V6: V(), V7: V(), A: V(), B: V(), C: V(), E: new THREE.Euler(), HAUT: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0) });
+  Object.assign(Acteur, { Q1: Q(), Q2: Q(), Q3: Q(), Q4: Q(), Q5: Q(), QR: Q(), V8: V(), V9: V(), V10: V(), V11: V(), V12: V(), COUDE: { part: .35, jeu: .07 }, V1: V(), V2: V(), V3: V(), V4: V(), V5: V(), V6: V(), V7: V(), A: V(), B: V(), C: V(), E: new THREE.Euler(), HAUT: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0) });
   axe3 = V();
 };

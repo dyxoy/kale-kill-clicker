@@ -93,7 +93,8 @@ class Film {
   _isoler(K) { const G = new Set(typeof K.seul === 'function' ? K.seul() : K.seul); K.caches = this.scene.children.filter(o => o.visible && !G.has(o) && (o.isMesh || o.isGroup || o.isPoints || o.isLineSegments)); for (const o of K.caches) o.visible = false; }
   _etat() { const u = this.pellicule.u, k = this.cle, c = x => x.clone(); return { fog: this.scene.fog, cle: [c(k.color), k.intensity, c(this.cleDir)], contre: [c(this.contre.color), this.contre.intensity, c(this.contre.position)], face: [c(this.face.color), this.face.intensity, this.faceI], amb: [c(this.ambiance.color), c(this.ambiance.groundColor), this.ambiance.intensity], ciel: [c(this.U.uCiel.value), c(this.U.uSol.value)], expo: this.expo, u: ['uContraste', 'uSat', 'uLueur', 'uGrain', 'uVignette'].map(n => [n, u[n].value]), ombre: c(u.uOmbre.value), clair: c(u.uClair.value), seuil: this.pellicule.seuil.uniforms.s.value, dome: this.dome?.visible, neige: this.neigeQui?.visible, lampes: this.lampes.map(p => [c(p.color), p.distance, p.userData]), ombreA: this.ombreA, ombreR: this.ombreR, noir: [this.noir, this.noirVers, this.noirD] }; }
   _rendre(e) { const u = this.pellicule.u, k = this.cle; this.scene.fog = e.fog; k.color.copy(e.cle[0]); k.intensity = e.cle[1]; this.cleDir.copy(e.cle[2]); this.contre.color.copy(e.contre[0]); this.contre.intensity = e.contre[1]; this.contre.position.copy(e.contre[2]); this.face.color.copy(e.face[0]); this.face.intensity = e.face[1]; this.faceI = e.face[2]; this.ambiance.color.copy(e.amb[0]); this.ambiance.groundColor.copy(e.amb[1]); this.ambiance.intensity = e.amb[2]; this.U.uCiel.value.copy(e.ciel[0]); this.U.uSol.value.copy(e.ciel[1]); this.expo = e.expo; for (const [n, v] of e.u) u[n].value = v; u.uOmbre.value.copy(e.ombre); u.uClair.value.copy(e.clair); this.pellicule.seuil.uniforms.s.value = e.seuil; if (this.dome) this.dome.visible = e.dome; if (this.neigeQui) this.neigeQui.visible = e.neige; e.lampes.forEach(([c, d, q], i) => { this.lampes[i].color.copy(c); this.lampes[i].distance = d; this.lampes[i].userData = q; }); this.ombreA = e.ombreA; this.ombreR = e.ombreR; [this.noir, this.noirVers, this.noirD] = e.noir; this.planActif = this.planLu = null; }
-  fondu(vers, duree = 1, c = 0x000000) { this.noirVers = vers; this.noirD = duree; this.pellicule.u.uVoileC.value.set(c); return this; }
+  /** Un fondu très court couvre un changement de lieu : le noir tombe tout de suite, sinon le lieu suivant s'aperçoit avant lui. */
+  fondu(vers, duree = 1, c = 0x000000) { this.noirVers = vers; this.noirD = duree; if (vers === 1 && duree <= .1) this.noir = 1; this.pellicule.u.uVoileC.value.set(c); return this; }
   ralenti(v, duree = .6, retour = .5) { this.lent = { v, t: duree, r: retour, R: retour }; return this; }
   /** Le doigt frappe : le temps se suspend jusqu'au toucher, ou `delai` secondes. Le bon moment est au milieu. */
   geste(t, texte, delai = 2.4) { this.gestesN = (this.gestesN || 0) + 1; this.a(t, () => { this.attente = { texte, t: 0, delai: this.fige ? .5 : delai }; this.ihm.geste?.(texte, this.attente.delai); if (!this.fige) { this.son('coeur', { vol: 1 }); if (delai > 1.2) this.son('coeur', { vol: 1, retard: delai / 2 }); } }); return this; }
@@ -153,6 +154,7 @@ class Film {
     if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; }
     /* un aparté qui commence retient la suite : les repères du même instant attendront qu'il soit fini */
     while (!this.cote && this.reperes.length && this.reperes[0].t <= this.t) { const r = this.reperes.shift(); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; } }
+    this._coupe();
     for (const f of [...this.boucles]) if (!this._sur(f, d, this.t)) retirer(this.boucles, f);
     for (const A of this.acteurs) if (!this._sur(() => { A.maj(d); this._vivre(A, d, dt); })) { A.ik = {}; A.avant.length = 0; }
     for (const f of [...this.suites]) if (!this._sur(f, d, this.t)) retirer(this.suites, f);
@@ -162,6 +164,10 @@ class Film {
     if (this.noir !== this.noirVers) { const p = dt / Math.max(.01, this.noirD); this.noir = this.noir < this.noirVers ? Math.min(this.noirVers, this.noir + p) : Math.max(this.noirVers, this.noir - p); }
     if (this.t >= this.duree && !this.cote && this.tr >= this.parleFin + (this.reste ?? .5)) this.finie = true; if (dessiner) this.dessiner();
   }
+  /** Un plan commence : ce qui a changé pendant la coupe n'a pas à se rattraper sous nos yeux (voir Acteur._regarder et Acteur._buste). */
+  _coupe() { const K = this.cote, T = K ? K.t : this.t, L = K ? K.plans : this.plans; let P = L[0]; for (const p of L) if (p.t0 <= T) P = p; if (P !== this.planVu) { const neuf = !this.planVu || !this._suite(P); this.planVu = P; if (neuf) this.trCoupe = this.tr; } Acteur.frais = this.tr - this.trCoupe < .07 || this.noir > .97; }
+  /** Ce plan reprend-il là où la caméra se trouve déjà ? Alors ce n'est pas une coupe. */
+  _suite(P) { const o = enV(P.de, 0, 0), c = enV(P.cible, 0, 0), C = this.camera; if (P.sur) { const s = enV(P.sur, 0, 0); o.add(s); c.add(s); } return o.distanceTo(C.position) < .16 && C.getWorldDirection(V3()).angleTo(c.sub(o).normalize()) < .07; }
   _vivre(A, d, dt) {
     if (!A.actif) return;
     if (A.tremble) { const q = A.tremble; q.t -= dt; if (q.t <= 0) A.tremble = null; else { const k = q.f * Math.sin(this.tr * 160) * Math.min(1, q.t * 6); A.racine.position.addScaledVector(q.d, k); A.racine.updateMatrixWorld(true); } }
@@ -187,7 +193,7 @@ class Film {
     const b = V3(0, 0, 0).set(onde(tt * .55, 1) + .3 * onde(tt * 1.9, 4), onde(tt * .62, 2) + .3 * onde(tt * 2.2, 5), onde(tt * .5, 3)).multiplyScalar(.022 * m); o.add(b).addScaledVector(R, 1).add(V3(onde(x * 24, 11), onde(x * 26, 12), onde(x * 23, 13)).multiplyScalar(s * .11));
     if (!P.libre) o.y = Math.max(o.y, this.sol(o.x, o.z) + .18); const D = c.distanceTo(o); c.add(V3(onde(x * 21, 21), onde(x * 25, 22), onde(x * 22, 23)).multiplyScalar(s * .05 * D)).addScaledVector(b, D * .10);
     C.position.copy(o); C.up.set(0, 1, 0); C.lookAt(c); if (P.pan_ && C.aspect < 1) C.rotateY(-Math.atan(typeof P.pan_ === 'number' ? P.pan_ : mele(P.pan_[0], P.pan_[1], brut)) * borne((.8 - C.aspect) / .33)); C.rotateZ((P.roulis || 0) * (P.roulisVers !== undefined ? 1 : 1) + (P.roulisVers !== undefined ? (P.roulisVers - (P.roulis || 0)) * k : 0) + onde(x * 19, 31) * s * .05 + onde(tt * .4, 6) * .004 * m);
-    const vert = C.aspect < 1 ? P.haut_ ?? 1.55 : 1; C.fov = borne((P.fVers !== undefined ? mele(P.f ?? 35, P.fVers, k) : P.f ?? 35) * vert + this.kf, 6, 110); C.updateProjectionMatrix(); C.updateMatrixWorld(true); if (this.apresCamera) for (const g of this.apresCamera) g();
+    const vert = C.aspect < 1 ? P.haut_ ?? 1.55 : 1; C.fov = borne((P.fVers !== undefined ? mele(P.f ?? 35, P.fVers, k) : P.f ?? 35) * vert + this.kf, 6, 110); C.near = P.pres ?? .08; C.updateProjectionMatrix(); C.updateMatrixWorld(true); if (this.apresCamera) for (const g of this.apresCamera) g();
     const u = this.pellicule.u; u.uFlou.value = this.qualite > 0 ? P.flou ?? .5 : 0; u.uNet.value = P.net ? (typeof P.net === 'number' ? P.net : enV(P.net, k, t).distanceTo(o)) : D; u.uNetF.value = P.netF ?? Math.max(.35, u.uNet.value * .28);
   }
   _lumieres(d, dt) {

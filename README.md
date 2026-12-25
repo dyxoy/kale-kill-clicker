@@ -42,6 +42,11 @@ caméra, coups, lumière), `mise.js` et `monde.js` (acteurs, foules, lieux), `ka
 fabriqués par `outils/3d/` (Blender en Python) et `outils/son/`. `node outils/video/video.js 30 sortie.mp4` filme un chapitre
 (il faut Playwright et ffmpeg).
 
+**La bande-annonce.** 2 min 53, faite uniquement avec les cinématiques, sans une image de jeu. Tout est dans `outils/annonce/` : `montage.js`
+(les plans, les répliques, les cartons, à l'image près), `partition.py` et `mixer.py` (la musique et le mixage), `cartons.js` (les titres),
+`tourner.js` (tourne les plans en 1920 × 804 dans les vrais films du jeu ; effacer une image suffit pour la refaire) et `monter.py`
+(assemble, sous-titre et encode). La vidéo n'est pas dans le dépôt, elle se refabrique.
+
 **Les voix.** Dix voix, 156 répliques. Le nom de Kale se prononce « Kal » ; aucune réplique ne le dit pour l'instant. Le texte est dans `outils/voix/scenario.txt` ; `monter.py` range les prises dans `app/cine/voix/` et
 leurs durées dans `app/cine/dialogues.js`, puis `levres.py` y ajoute le mouvement des lèvres, son par son. Ce sont des voix de synthèse ElevenLabs, créées avec une formule gratuite : usage non commercial,
 et leur nom doit rester au générique. Les sous-titres se coupent dans « Plus ».

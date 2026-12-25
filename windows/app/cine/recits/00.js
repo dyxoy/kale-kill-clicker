@@ -12,7 +12,7 @@ Cine.scenes[0] = { duree: 29.2, vrai: 56, sons: ['commun', 'guerre', 'kale'], di
 
   /* I. Une seule pièce saute par-dessus toutes les autres. */
   f.musique('fils', { vol: .92, fondu: .3 }); f.aparte(.02, 8.92, C.scene({ lum: { r: .42, sur: () => P(0, .80, .03) }, plans: [
-    { t0: 0, t1: 5.2, de: P(-.20, .865, .30), vers: P(-.13, .875, .26), cible: P(-.02, .81, .03), cibleVers: P(.0, .815, .06), f: 30, flou: .9, libre: true, main: .15 },
+    { t0: 0, t1: 5.2, de: P(-.20, .865, .30), vers: P(-.13, .875, .26), cible: P(-.02, .81, .03), cibleVers: P(.0, .815, .06), f: 30, flou: .9, libre: true, main: .15, pres: .02 },
     { t0: 5.2, t1: 9.2, de: P(.13, .99, .37), vers: P(-.075, 1.30, .130), cible: P(-.06, .80, .11), cibleVers: P(-.075, .79, .1245), f: 32, fVers: 24, flou: .5, libre: true, main: .1 }], reperes: [{ t: .5, fn: () => f.fondu(0, 1.2) }, { t: 1.6, fn: () => f.parler('0.a') }],
     entrer() { coup = C.coup({ de: 'e5', vers: 'f7', v: .62, monte: .10, garder: .1 }); K.regarder(P(.0, .78, .05)); }, maj(d, t) { if (coup.a(t - .9, d)) { f.son('echec', { vol: 1.1, vary: 0 }); f.son('echec', { vol: .30, haut: 1.25, retard: .34 }); f.son('echec', { vol: .16, haut: 1.4, retard: .52 }); } } }));
   f.a(.04, () => { f.fondu(0, .001); f.son('sub', { vol: .8 }); f.ambiance_('vent', { vol: .75 }); });
