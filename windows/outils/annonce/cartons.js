@@ -1,0 +1,7 @@
+// Dessine les cartons de la bande-annonce, image par image.     node cartons.js <dossier des images> [id…]      ESSAI=1 : quelques images seulement
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), M = require('./montage.js'); const [D, ...veut] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--allow-file-access-from-files'], env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe', LP_NUM_THREADS: '2' } }), p = await b.newPage({ viewport: { width: M.L, height: M.H } }); p.on('pageerror', e => console.log('ERREUR', e.message)); p.on('console', m => m.type() === 'error' && console.log(m.text()));
+  await p.goto('file://' + path.join(__dirname, 'cartons.html')); await p.evaluate(() => pret()); const ecrire = async (id, t, f) => fs.writeFileSync(f, Buffer.from((await p.evaluate(([i, t]) => carton(i, t), [id, t])).split(',')[1], 'base64'));
+  for (const q of M.plans) if (q.carton && (!veut.length || veut.includes(q.id))) { const n = Math.round(q.d * M.ips); fs.mkdirSync(path.join(D, q.id), { recursive: true }); for (let i = 0; i < n; i++) if (!process.env.ESSAI || i % 9 === 4) await ecrire(q.id, i / M.ips, path.join(D, q.id, String(i).padStart(4, '0') + '.jpg')); console.log(q.id, n); }
+  await ecrire('sous_titre', 0, path.join(D, 'sous-titre.png')); await b.close(); })();
