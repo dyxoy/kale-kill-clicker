@@ -1,7 +1,7 @@
 {
   "name": "arham-clicker",
-  "version": "2.1.0",
-  "description": "Arham Clicker : lever le drapeau, remplir le musée, écouter la légende d'Arham",
+  "version": "3.0.0",
+  "description": "Arham Clicker : lever le drapeau, remplir le musée, suivre la légende d'Arham",
   "author": "Arham Clicker",
   "private": true,
   "main": "main.js",

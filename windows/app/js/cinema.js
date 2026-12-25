@@ -76,25 +76,34 @@ const Cinema = {
     try {
       if (!this.peut) return await this.conter(n, vif, appui, sonner, fil);
       let k = 0; const total = this.PIECES.length + 3, pas = () => fil(.75 * ++k / total);
-      if (!this.pret) { await this._script('cine/noyau.js'); pas(); Cine.dossier = 'cine/'; await Promise.all(this.PIECES.slice(1).map(p => Cine.script(p + '.js').then(pas))); this.pret = true; }
+      await (this._pieces ||= this.installer(pas).catch(e => { this._pieces = null; throw e; })); if (!vif()) return;
+      const qualite = Math.min(innerWidth, innerHeight) < 600 ? .5 : 1; Cine.leger = qualite < 1;
       await Cine.script(`recits/${String(n).padStart(2, '0')}.js`); if (!vif()) return; pas(); const S = Cine.scenes[n]; if (!seuil) await appui; if (!vif()) return;      // l'ouverture se prépare pendant qu'on lit l'avertissement
-      let mix = seuil ? null : sonner(); const charger = () => mix?.charger(S.sons, S.disques, n), bande = seuil ? appui.then(() => { if (vif()) { mix = this.enCours.mix = sonner(); return charger(); } }) : charger();
+      let mix = seuil ? null : sonner(); const charger = () => mix?.charger(S.sons, S.disques, n), bande = seuil ? appui.then(() => { if (vif()) { mix = this.enCours.mix = sonner(); return charger(); } }) : charger(); bande?.catch(() => {});
+      if (this._montage) await Promise.race([this._montage, new Promise(r => setTimeout(r, 2500))]); if (!vif()) return;      // le film d'avant, fermé pendant qu'il se montait, finit de s'arrêter
       const calme = reduit.matches || !o.effets, vieux = $('canvas', d), toile = document.createElement('canvas'); vieux.replaceWith(toile);   // un canevas par film : un contexte perdu ne se rouvre pas
-      const { l, h, ratio } = this.cadrer(), f = this.enCours = new Film(toile, l, h, { ratio, qualite: Math.min(innerWidth, innerHeight) < 600 ? .5 : 1, calme, mix, ihm: this.ihm(d) });
+      const { l, h, ratio } = this.cadrer(), f = this.enCours = new Film(toile, l, h, { ratio, qualite, calme, mix, ihm: this.ihm(d) });
       toile.addEventListener('webglcontextlost', e => { e.preventDefault(); if (vif() && this.ouvert) this.rater('La projection s’est arrêtée', 'La carte graphique a repris sa mémoire. La scène reviendra au prochain lancement.'); });
-      if (seuil && o.son) { Cine.script('sons/commun.js'); for (const l of S.sons) Cine.script(`sons/${l}.js`); for (const m of S.disques) Cine.script(`sons/musique-${m}.js`); }
-      await S.monter(f); pas(); if (!vif()) return f.fermer(); await Textures.preparer(f, vif); if (!vif()) return f.fermer();
+      if (seuil && o.son) for (const c of ['sons/commun.js', ...S.sons.map(l => `sons/${l}.js`), ...S.disques.map(m => `sons/musique-${m}.js`)]) Cine.script(c).catch(() => {});      // on prend de l'avance ; ce qui manque sera redemandé
+      const montage = S.monter(f); this._montage = montage.catch(() => {}); await montage; pas(); if (!vif()) return f.fermer(); await Textures.preparer(f, vif); if (!vif()) return f.fermer();
       f.duree = S.duree; fil(.80); await new Promise(r => setTimeout(r, 30)); await f.rendu.compileAsync?.(f.scene, f.camera); if (!vif()) return f.fermer(); fil(.90); await new Promise(r => setTimeout(r, 30)); f.amorcer(); await bande; await appui; if (!vif()) return f.fermer(); fil(1);
       await new Promise(r => setTimeout(r, 420)); if (!vif()) return f.fermer();
       this.film = f; d.classList.replace('attend', 'joue'); mix?.partir(); this.tourner(f, jeton);
-    } catch (e) { console.warn('Projection impossible :', e); if (vif()) this.rater('La scène ne s’ouvre pas', 'Il manque un morceau de la bobine. Elle reviendra au prochain lancement.'); }
+    } catch (e) { if (!vif()) return; console.warn('Projection impossible :', e); this.rater('La scène ne s’ouvre pas', 'Il manque un morceau de la bobine. Elle reviendra au prochain lancement.'); }
+  },
+  /** Le projecteur : chaque pièce n'est chargée qu'une fois, même si l'on ferme et rouvre pendant ce temps. */
+  async noyau() { if (typeof Cine === 'undefined') await this._script('cine/noyau.js'); Cine.dossier = 'cine/'; },
+  async installer(pas) { await this.noyau(); pas(); await Promise.all(this.PIECES.slice(1).map(p => Cine.script(p + '.js').then(pas))); this.freiner(); this.pret = true; },
+  /** Un film qu'on ferme pendant qu'il se monte s'arrête à l'étape suivante, au lieu de tout charger pour rien. */
+  freiner() {
+    const P = Film.prototype; for (const k of Object.getOwnPropertyNames(P)) { const fn = Object.getOwnPropertyDescriptor(P, k).value; if (fn?.constructor.name !== 'AsyncFunction') continue; P[k] = function (...a) { if (!this.fermee) return fn.apply(this, a); const non = Promise.reject(new Error('film fermé')); non.catch(() => {}); return non; }; }
   },
   /** La scène n'a pas pu se jouer : elle reste due, et le jeu continue. */
   rater(titre, texte) { this.plusTard = true; this.fermer(false, true); annoncer({ ic: '🎞', teinte: 0, titre, texte }); },
 
   /** Un appareil sans 3D : l'affiche de la scène, et toutes ses voix. */
   async conter(n, vif, appui, sonner, fil) {
-    const d = this.boite, ihm = this.ihm(d); if (!this.voix) { await this._script('cine/noyau.js'); Cine.dossier = 'cine/'; await Promise.all(['mix', 'dialogues'].map(p => Cine.script(p + '.js'))); this.voix = true; } fil(.5); await appui; if (!vif()) return;
+    const d = this.boite, ihm = this.ihm(d); if (!this.voix) { await this.noyau(); await Promise.all(['mix', 'dialogues'].map(p => Cine.script(p + '.js'))); this.voix = true; } fil(.5); await appui; if (!vif()) return;
     const mix = sonner(); await mix?.charger([], [], n); mix?.partir(); if (!vif()) return; fil(1); $('.ecran', d).style.cssText = `inset:0;transform:none;background:#000 url(${this.affiche(n - 1)}) center/contain no-repeat`; d.classList.replace('attend', 'joue'); this.enCours = { mix, fermer() { mix?.fermer(.4); } };
     const dormir = s => new Promise(r => setTimeout(r, s * 1000)); await dormir(1); for (const id in Cine.dialogues) if (id.startsWith(n + '.')) { if (!vif()) return; const [qui, duree, texte] = Cine.dialogues[id]; ihm.texte({ qui, texte, muet: !mix }); mix?.dire(id); await dormir(duree + .3); if (!vif()) return; ihm.texte(null); await dormir(.8); } if (vif()) this.fermer(true);
   },
@@ -153,7 +162,7 @@ const Cinema = {
   /** L'écran se referme, le jeu revient. */
   rideau() {
     if (!this.ouvert) return; clearTimeout(this._auto); this.ouvert = false; this.jeton = null; this.boite.className = ''; $('.ecran', this.boite).style.background = ''; this.boite.close(); Son.coupe = false; dernierGeste = performance.now();
-    clearTimeout(this._menage); if (this.pret) this._menage = setTimeout(() => { if (!this.ouvert) Mix.ranger(); }, 40000);
+    clearTimeout(this._menage); if (this.pret) this._menage = setTimeout(() => { if (!this.ouvert) { Mix.ranger(); Cine.oublier(); } }, 40000);
     if (this.cerf !== undefined) { const t = this.cerf; this.cerf = undefined; setTimeout(() => lancerCerf(t), 1500); }
     const L = this._libres || []; this._libres = null; this.rendre?.(true); this.rendre = null; for (const l of L) l();
   }

@@ -1,7 +1,11 @@
 'use strict';
 /* Ce qui vient d'ailleurs, et sous quelle licence. S'affiche dans Plus, À propos, « Générique et licences ». */
 const LICENCES_CINE = `Les cinématiques d'Arham Clicker : ce qui vient d'ailleurs, et sous quelle licence.
-Les personnages, les décors, la mise en scène et les mélodies sont faits pour le jeu (dossiers outils/3d et outils/son du projet).
+Les personnages, les décors, la mise en scène, les dialogues et les mélodies sont faits pour le jeu (dossiers outils/3d, outils/son et outils/voix du projet).
+
+===== ElevenLabs (les voix) =====
+elevenlabs.io
+Voix de synthèse créées avec ElevenLabs, formule gratuite : usage non commercial, avec mention d'ElevenLabs.
 
 ===== three.js r188 (le dessin en trois dimensions) =====
 threejs.org
@@ -30,6 +34,11 @@ THE SOFTWARE.
 ===== MakeHuman (le corps humain de départ) =====
 github.com/makehumancommunity/makehuman
 Maillage de base et formes du visage et du corps, placés dans le domaine public (CC0 1.0).
+
+===== ambientCG, anciennement CC0 Textures (la roche, l'herbe, le sable, les feuilles, le marbre, les tissages, le cuir) =====
+ambientcg.com
+Rock020, Rock023, Rocks07, Ground037, Marble006, Fabric034, Fabric060, Leather028 et deux sols, retravaillés pour le jeu.
+Placés dans le domaine public (CC0 1.0).
 
 ===== CMU Graphics Lab Motion Capture Database (les gestes) =====
 mocap.cs.cmu.edu

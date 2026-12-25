@@ -7,29 +7,47 @@ const Cine = {
   dialogues: {}, paroles: {}, voixPretes: new Set(),
   parole(lot) { for (const id in lot) Cine.paroles[id] = { b64: lot[id], pret: null }; },
 
-  recevoir(nom, tete, octets, image) { Cine.brut[nom] = { tete, octets, image }; },
+  /** Les modèles que le film en cours a demandés, et le fichier d'où vient chacun. */
+  demandes: new Set(), sources: {},
+  recevoir(nom, tete, octets, image) { Cine.brut[nom] = { tete, octets, image }; const c = document.currentScript?.dataset.chemin; if (c) Cine.sources[nom] = c; },
 
+  /** Un fichier. Le réseau a pu hoqueter : un modèle, un son ou une texture qui manque est redemandé deux fois avant de renoncer. */
   script(chemin) {
     return Cine.scripts[chemin] ||= new Promise((oui, non) => {
-      const s = document.createElement('script');
-      s.src = Cine.dossier + chemin; s.async = false; s.onload = oui;
-      s.onerror = () => { delete Cine.scripts[chemin]; s.remove(); non(new Error('fichier absent : ' + chemin)); };
-      document.head.append(s);
+      const poser = reste => {
+        const s = document.createElement('script');
+        s.src = Cine.dossier + chemin; s.dataset.chemin = chemin; s.async = false; s.onload = () => { s.remove(); oui(); };
+        s.onerror = () => { s.remove(); if (reste) return void setTimeout(poser, 700, reste - 1); delete Cine.scripts[chemin]; non(new Error('fichier absent : ' + chemin)); };
+        document.head.append(s);
+      };
+      poser(chemin.includes('/') ? 2 : 0);
     });
   },
 
+  octets(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; },
   async gonfler(b64) {
-    const s = atob(b64), u = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+    return new Response(new Blob([Cine.octets(b64)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
   },
 
   image(b64, type = 'jpeg') {
     return new Promise((oui, non) => { const i = new Image(); i.onload = () => oui(i); i.onerror = non; i.src = `data:image/${type};base64,` + b64; });
   },
 
+  /** Une image qu'on lit une fois, puis qu'on ferme (`close`) : par une balise, le navigateur la garderait dépliée, à douze mégaoctets pièce. */
+  async planche(b64, type) {
+    try { return await createImageBitmap(new Blob([Cine.octets(b64)], { type: 'image/' + type }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { return Cine.image(b64, type); }
+  },
+  /** Oublie les modèles, sauf ceux de la liste. Leurs fichiers se rechargent d'eux-mêmes si un autre film les demande. */
+  oublier(sauf = new Set()) {
+    for (const nom in Cine.prets) if (nom[0] !== '#' && !sauf.has(nom)) delete Cine.prets[nom];
+    for (const nom in Cine.brut) if (nom[0] !== '~' && !sauf.has(nom)) delete Cine.brut[nom];
+    for (const c in Cine.scripts) if (c.startsWith('modeles/')) delete Cine.scripts[c];
+  },
+
   /** Un paquet de mouvements. */
-  async paquet(nom) { return Cine.prets['#' + nom] ||= Cine.script(`modeles/${nom}.js`).then(() => Cine.recevoirClips(...Cine.brut[nom])); },
+  async paquet(nom) { return Cine.retenir('#' + nom, () => Cine.script(`modeles/${nom}.js`).then(() => Cine.recevoirClips(...Cine.brut[nom]))); },
+  /** Ce qui a raté ne reste pas en mémoire : le film suivant réessaiera. */
+  retenir(cle, faire) { return Cine.prets[cle] ||= faire().catch(e => { delete Cine.prets[cle]; throw e; }); },
 
   /** Un modèle prêt à servir : géométrie, squelette de repos, texture du visage. */
   /** Quelques points du ceinturon s'étaient accrochés aux avant-bras : on les ramène à la taille, sinon le cuir s'étire quand les bras se lèvent. */
@@ -39,14 +57,14 @@ const Cine = {
   },
   /** Le même personnage, habillé d'autres couleurs. `peindre(r, v, b)` reçoit et rend la couleur du tissu, de 0 à 1. */
   async variante(de, nom, peindre, genres = [1, 6]) {
-    if (Cine.prets[nom]) return Cine.prets[nom]; const m = await Cine.modele(de), g = m.g.clone(), C = g.attributes.teinte.array, G = g.attributes.genre.array, d = v => Math.pow(v / 255 * 1.6, 2.2), e = v => Math.round(Math.min(1, Math.pow(Math.max(0, v), 1 / 2.2) / 1.6) * 255);
+    Cine.demandes.add(nom); if (Cine.prets[nom]) return Cine.prets[nom]; const m = await Cine.modele(de), g = m.g.clone(), C = g.attributes.teinte.array, G = g.attributes.genre.array, d = v => Math.pow(v / 255 * 1.6, 2.2), e = v => Math.round(Math.min(1, Math.pow(Math.max(0, v), 1 / 2.2) / 1.6) * 255);
     for (let i = 0; i < C.length / 4; i++) if (genres.includes(G[i * 3])) { const c = peindre(d(C[i * 4]), d(C[i * 4 + 1]), d(C[i * 4 + 2])); if (c) for (let k = 0; k < 3; k++) C[i * 4 + k] = e(c[k]); }
     return Cine.prets[nom] = Promise.resolve({ ...m, nom, g });
   },
-  async modele(nom) { return Cine.prets[nom] ||= Cine._modele(nom); },
+  async modele(nom) { Cine.demandes.add(nom); return Cine.retenir(nom, () => Cine._modele(nom)); },
   async _modele(nom) {
-    if (!Cine.brut[nom]) await Cine.script(`modeles/${nom}.js`);
-    const { tete: h, octets, image } = Cine.brut[nom], b = await Cine.gonfler(octets);
+    let R = Cine.brut[nom]; if (!R?.octets) { const c = Cine.sources[nom] || `modeles/${nom}.js`; delete Cine.scripts[c]; await Cine.script(c); R = Cine.brut[nom]; }      // déjà lu, puis oublié : le fichier revient
+    const { tete: h, octets, image } = R; R.octets = R.image = null; const b = await Cine.gonfler(octets);
     let o = 0;
     const lire = (Type, n) => { const l = n * Type.BYTES_PER_ELEMENT, r = new Type(b.slice(o, o + l)); o += l; return r; };
     const { n, t } = h, T = THREE, g = new T.BufferGeometry(), q = lire(Uint16Array, n * 3), v = new Float32Array(n * 3);
@@ -58,7 +76,7 @@ const Cine = {
     g.setIndex(new T.BufferAttribute(lire(n < 65536 ? Uint16Array : Uint32Array, t * 3), 1));
     if (h.P) Cine.ceinture(g);
     g.computeBoundingSphere();
-    const m = { nom, h, g, visage: null }; delete Cine.brut[nom].octets;
+    const m = { nom, h, g, visage: null };
     if (image) {
       m.visage = new T.Texture(await Cine.image(image)); m.visage.colorSpace = T.SRGBColorSpace; m.visage.flipY = false;
       m.visage.anisotropy = 4; m.visage.needsUpdate = true;

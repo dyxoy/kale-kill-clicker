@@ -19,8 +19,8 @@ const Textures = {
     for (const m of this.vus) if (!m.h.P) G(m.g); this.vus.clear(); return this.NOMS.filter(n => N.has(n));
   },
 
-  async pixels(b64, l, h) { const i = await Cine.image(b64, 'webp'), c = document.createElement('canvas'); c.width = l; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, l, h); return x.getImageData(0, 0, l, h).data; },
-  tableau(octets, n, couches, couleur, T = THREE) { const t = new T.DataArrayTexture(octets, n, n, couches); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.colorSpace = couleur ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.needsUpdate = true; return t; },
+  async pixels(b64, l, h) { const i = await Cine.planche(b64, 'webp'), c = document.createElement('canvas'); c.width = l; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, l, h); const r = x.getImageData(0, 0, l, h).data; i.close?.(); c.width = c.height = 0; return r; },
+  tableau(octets, n, couches, couleur, T = THREE) { const t = new T.DataArrayTexture(octets, n, n, couches); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.colorSpace = couleur ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.unpackAlignment = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; }; return t; },
 
   /** Déplie les couches et les branche sur les réglages communs de la scène. */
   async preparer(f, vif = () => true) {

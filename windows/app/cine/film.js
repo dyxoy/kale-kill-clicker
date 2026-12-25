@@ -13,7 +13,7 @@ const lin = h => new THREE.Color(h);
 class Film {
   constructor(toile, l, h, { qualite = 1, ratio = 1, fige = false, calme = false, mix = null, ihm = {} } = {}) {
     const T = THREE; this.fige = fige; this.calme = calme; this.mix = mix; this.ihm = ihm; this.qualite = qualite; this.ratio = ratio; this.l = l; this.h = h;
-    Cine.leger = qualite < 1; Cine.preparerActeurs(); Cine.preparerPantins(); this.U = Cine.U = Cine.reglages(); Textures.vus.clear();
+    Cine.leger = qualite < 1; Cine.oublier(Cine.leger ? new Set(['arham', 'kale']) : Cine.demandes); Cine.demandes = new Set(); Cine.preparerActeurs(); Cine.preparerPantins(); this.U = Cine.U = Cine.reglages(); Textures.vus.clear();
     const r = this.rendu = new T.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: fige });
     r.setPixelRatio(1); r.setSize(l * ratio, h * ratio, false); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NoToneMapping; r.info.autoReset = true;
     this.scene = new T.Scene(); this.camera = new T.PerspectiveCamera(35, l / h, .08, 1200); this.pellicule = new Pellicule(r, Math.round(l * ratio), Math.round(h * ratio), { qualite });
