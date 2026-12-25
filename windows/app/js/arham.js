@@ -1,12 +1,13 @@
 'use strict';
-/* Arham, dessiné une fois pour toutes : debout au pied de la hampe, une main sur la corde, l'autre sur le sabre.
-   L'origine est entre ses bottes, il mesure 300 unités, la lumière vient de la droite. */
+/* Arham, dessiné une fois pour toutes, tel qu'on le voit dans les films : manteau noir, écharpe verte, dégradé et baskets.
+   Debout au pied de la hampe, une main sur la corde, l'autre sur le sabre. L'origine est entre ses pieds, il mesure
+   300 unités, la lumière vient de la droite et le vent de la gauche. */
 
 const A = {
-  peau: '#A8673E', peauO: '#7C4426', peauC: '#CB8A58', poil: '#1C110B', poilC: '#3D281B',
-  tissu: '#D8C493', tissuO: '#A9935F', tissuC: '#EFE1B8', pant: '#C4AE79', pantO: '#8E7A4B',
-  chale: '#71422A', chaleO: '#4B2917', chaleC: '#96603A', cuir: '#3A2315', cuirC: '#6A4429', or: '#EDB83F', orO: '#A97A1D',
-  turban: '#F8F2DF', turbanO: '#CDBE97', turbanM: '#E6DAB8', acier: '#8FA3A3', acierC: '#DCE8E4', acierO: '#51625F', botte: '#2B190F', botteC: '#5D3C26'
+  peau: '#A8673E', peauO: '#7C4426', peauC: '#CB8A58', poil: '#120D0B', poilC: '#3B302B',
+  noir: '#22282D', noirO: '#13171A', noirC: '#39434A', noirL: '#66757D', pant: '#1A1F23', pantO: '#0F1214', pantC: '#30393F',
+  vert: '#0E8A4C', vertO: '#07592F', vertC: '#35B774', filet: '#2BD583', argent: '#DCE6E8', argentO: '#8A989D', semelle: '#F6F4EC', semelleO: '#C3C7C0',
+  cuir: '#1A1D20', or: '#EDB83F', acier: '#8FA3A3', acierC: '#E6F0EE', acierO: '#51625F'
 };
 
 /** Coude d'un bras plié, par la loi des cosinus. */
@@ -21,94 +22,113 @@ function brasCorde(main) {
   const ep = [-41, -221], c = coude(ep, main, 47, 47, -1);
   const m = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   const f = p => r1(p[0]) + ' ' + r1(p[1]);
-  const manche = m(c, main, 0.52);
   return {
-    haut: `M${f(ep)}L${f(c)}`, avant: `M${f(c)}L${f(manche)}`, peau: `M${f(manche)}L${f(main)}`, main: main,
-    luisant: `M${f([ep[0] + 3, ep[1] - 7])}L${f([c[0] + 5, c[1] - 6])}`
+    haut: `M${f(ep)}L${f(c)}`, avant: `M${f(c)}L${f(m(c, main, 0.62))}`, peau: `M${f(m(c, main, 0.7))}L${f(m(c, main, 0.94))}`, main,
+    luisant: `M${f([ep[0] + 1, ep[1] - 5])}L${f([c[0] + 6, c[1] - 6])}`, filet: `M${f(m(c, main, 0.72))}L${f(m(c, main, 0.76))}`
   };
 }
 
-function dessinerArham({ main = [-79, -276], corde = true } = {}) {
+function dessinerArham({ main = [-79, -276] } = {}) {
   const b = brasCorde(main), l = (d, c, w, plus = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${plus}/>`;
+  /** Une boucle de sangle en métal. */
+  const boucle = (x, y, L, H, a = 0) => `<g transform="translate(${x} ${y}) rotate(${a})">${rect(-L / 2, -H / 2, L, H, `rx="2.2" fill="${A.argent}"`)}${rect(-L / 2 + 2.6, -H / 2 + 2.6, L - 5.2, H - 5.2, `rx="1" fill="${A.noirO}"`)}${rect(-1.1, -H / 2 + 1.5, 2.2, H - 3, `fill="${A.argent}"`)}</g>`;
+  const chaussure = s => `<g transform="scale(${s} 1)">
+    ${trace('M17 -33L47 -33C48 -27 49 -23 52 -20C59 -17 65 -15 67 -8L13 -8C13 -17 15 -25 17 -33Z', `fill="${A.noirO}"`)}
+    ${trace(s > 0 ? 'M40 -33L47 -33C48 -27 49 -23 52 -20C59 -17 65 -15 67 -8L52 -8C50 -15 42 -20 40 -33Z' : 'M17 -33L25 -33C22 -24 22 -16 23 -8L13 -8C13 -17 15 -25 17 -33Z', `fill="${A.noirC}"`)}
+    ${l('M34 -29L46 -27M36 -24L48 -21.5M41 -19.5L52 -16.5', A.semelle, 1.9)}
+    ${trace('M12 -9L67 -9C71 -6 71 -1 67 1L15 1C11 1 10 -5 12 -9Z', `fill="${s > 0 ? A.semelle : A.semelleO}"`)}${l('M14 -4.2L68 -4.2', A.vert, 2.2)}
+  </g>`;
   return `
 <g class="a-chale">
-  ${trace('M-36 -234C0 -246 34 -246 50 -232C78 -238 104 -214 140 -226C132 -206 160 -196 178 -204C166 -180 176 -160 160 -140C146 -152 128 -138 112 -122C100 -132 84 -116 70 -104C62 -118 40 -118 20 -116Z', `fill="${A.chaleO}"`)}
-  ${trace('M44 -236C76 -240 104 -217 140 -226C132 -206 160 -196 178 -204C168 -190 168 -178 166 -166C146 -176 128 -168 110 -154C96 -170 74 -178 52 -178Z', `fill="${A.chale}"`)}
-  ${trace('M60 -232C84 -230 108 -210 136 -218C130 -206 146 -198 158 -198C138 -196 118 -196 104 -202C90 -212 74 -220 60 -222Z', `fill="${A.chaleC}"`)}
-  ${l('M176 -200C167 -180 172 -160 159 -143', COULEURS.vermillon, 3.4)}${l('M170 -196C161 -178 165 -164 153 -148', COULEURS.souci, 2)}
+  ${trace('M22 -240C50 -252 72 -226 100 -234C128 -242 148 -226 178 -238C184 -228 180 -218 184 -208C156 -196 132 -212 106 -204C78 -196 54 -216 24 -214Z', `fill="${A.vertO}"`)}
+  ${trace('M22 -240C50 -252 72 -226 100 -234C128 -242 148 -226 178 -238L181 -228C152 -216 130 -231 104 -223C76 -215 52 -238 23 -229Z', `fill="${A.vert}"`)}
+  ${l('M30 -241C52 -247 72 -224 100 -231C122 -237 138 -228 156 -229', A.vertC, 2.6)}
+  ${trace('M150 -231C160 -230 168 -234 172 -236L177 -206C172 -204 164 -202 156 -203Z', `fill="${A.semelle}"`)}${trace('M154 -231C158 -231 163 -232 167 -234L172 -205C168 -203 164 -203 160 -203Z', `fill="${A.or}"`)}
+  ${l('M178 -237L190 -240M180 -230L193 -232M181 -223L194 -223M182 -216L194 -214M183 -209L193 -205', A.vert, 2.4)}
+</g>
+<g class="a-pan">
+  ${trace('M-46 -164L48 -164C58 -128 76 -100 98 -74C89 -67 82 -69 74 -60C64 -64 56 -53 44 -47C24 -52 -2 -50 -22 -47C-36 -44 -50 -46 -62 -50C-60 -92 -54 -130 -46 -164Z', `fill="${A.pantO}"`)}
 </g>
 <g class="a-corps">
-  ${trace('M-46 -126C-60 -96 -62 -66 -44 -38L-12 -38C-6 -62 -2 -84 0 -100Z', `fill="${A.pantO}"`)}
-  ${trace('M46 -126C62 -96 66 -64 50 -38L18 -38C10 -62 4 -84 0 -100Z', `fill="${A.pant}"`)}
-  ${trace('M28 -40C34 -62 40 -80 40 -104C52 -84 56 -60 48 -40Z', `fill="${A.tissuC}" opacity=".45"`)}
-  ${trace('M-42 -52L-13 -52L-11 -12C-10 -4 -14 0 -22 0L-50 0C-58 -2 -56 -10 -50 -13L-42 -20Z', `fill="${A.botte}"`)}
-  ${trace('M48 -52L19 -52L17 -12C16 -4 20 0 28 0L56 0C64 -2 62 -10 56 -13L48 -20Z', `fill="${A.botte}"`)}
-  ${trace('M36 -50L47 -50L47 -20L56 -11C50 -10 42 -10 36 -16Z', `fill="${A.botteC}"`)}
-  ${trace('M-22 -50L-14 -50L-13 -16C-16 -12 -20 -12 -23 -14Z', `fill="${A.botteC}" opacity=".7"`)}
-  ${trace('M-52 -222C-40 -238 -20 -243 0 -243C20 -243 40 -238 52 -222C52 -200 46 -180 47 -160C52 -136 60 -114 66 -90C44 -80 22 -78 0 -80C-22 -78 -44 -80 -64 -90C-60 -114 -52 -136 -47 -160C-46 -180 -52 -200 -52 -222Z', `fill="${A.tissu}"`)}
-  ${trace('M-52 -222C-40 -238 -20 -243 -6 -243C-12 -200 -14 -160 -12 -130C-12 -110 -14 -96 -16 -79C-34 -79 -50 -83 -64 -90C-60 -114 -52 -136 -47 -160C-46 -180 -52 -200 -52 -222Z', `fill="${A.tissuO}" opacity=".62"`)}
-  ${trace('M40 -160C46 -136 54 -114 66 -90C58 -86 50 -84 42 -82C42 -108 38 -132 34 -158Z', `fill="${A.tissuC}" opacity=".7"`)}
-  ${l('M-30 -148C-34 -126 -38 -108 -42 -90', A.tissuO, 2.2, 'opacity=".8"')}${l('M10 -148C12 -122 12 -104 14 -84', A.tissuO, 2, 'opacity=".6"')}
-  ${trace('M-14 -243L0 -214L14 -243L9 -248L-9 -248Z', `fill="${A.peauO}"`)}
-  ${trace('M-15 -245L-1 -215L-1 -178L3 -178L3 -215L16 -245L10 -248L1 -224L-9 -248Z', `fill="${A.tissuC}"`)}
-  ${cercle(1, -206, 1.6, `fill="${A.or}"`)}${cercle(1, -194, 1.6, `fill="${A.or}"`)}${cercle(1, -183, 1.6, `fill="${A.or}"`)}
-  ${trace('M-46 -230L-34 -237L48 -166L44 -152Z', `fill="${A.cuir}"`)}
-  ${l('M-38 -233L46 -161', A.cuirC, 1.6, 'stroke-dasharray="3 3"')}
-  ${trace('M-49 -168C-20 -161 20 -161 49 -168L49 -150C20 -143 -20 -143 -49 -150Z', `fill="${A.cuir}"`)}
-  ${trace('M8 -163.500C24 -163.500 38 -165.500 49 -168L49 -162C36 -159 22 -157.500 8 -157.500Z', `fill="${A.cuirC}"`)}
-  ${rect(-9, -165, 18, 18, `rx="3" fill="${A.or}"`)}${rect(-4.500, -160.500, 9, 9, `rx="1.500" fill="${A.cuir}"`)}
-  ${rect(-38, -163, 13, 16, `rx="2.500" fill="${A.cuirC}"`)}${rect(24, -163, 13, 16, `rx="2.500" fill="${A.cuirC}"`)}
-  <!-- le châle passe sur l'épaule droite et barre la poitrine -->
-  ${trace('M16 -244C32 -244 48 -238 56 -224C60 -204 56 -188 52 -176C46 -190 40 -200 28 -210C18 -220 14 -232 16 -244Z', `fill="${A.chale}"`)}
-  ${trace('M34 -241C46 -238 54 -230 57 -221C60 -204 57 -190 53 -180C50 -200 44 -220 34 -241Z', `fill="${A.chaleC}"`)}
-  ${l('M18 -240C18 -228 24 -216 32 -209C42 -200 48 -190 51 -180', COULEURS.vermillon, 2.6)}
+  ${trace('M-46 -140C-57 -108 -56 -74 -49 -46C-49 -38 -48 -32 -47 -27L-17 -27C-15 -46 -8 -74 0 -104Z', `fill="${A.pantO}"`)}
+  ${trace('M46 -140C58 -108 60 -74 53 -46C52 -38 50 -32 48 -27L18 -27C14 -48 8 -74 0 -104Z', `fill="${A.pant}"`)}
+  ${trace('M38 -128C54 -104 59 -74 53 -46C52 -38 50 -32 48 -27L41 -27C46 -58 46 -92 38 -128Z', `fill="${A.pantC}"`)}
+  ${l('M20 -36C28 -33 40 -33 50 -37M-47 -36C-38 -32 -26 -33 -18 -37M19 -44C26 -41 32 -41 38 -43', A.noirO, 2)}
+  ${chaussure(-1)}${chaussure(1)}
+  <!-- le manteau, ouvert sous la ceinture -->
+  ${trace('M-49 -166C-56 -130 -64 -92 -66 -54C-54 -47 -40 -46 -27 -50C-22 -88 -14 -122 -4 -154Z', `fill="${A.noirO}"`)}
+  ${trace('M-30 -160C-36 -124 -42 -84 -43 -47C-37 -47 -32 -48 -27 -50C-22 -88 -14 -122 -4 -154Z', `fill="${A.noir}"`)}
+  ${l('M-5 -152C-15 -120 -23 -88 -28 -50', A.filet, 2.2)}
+  ${trace('M49 -166C56 -132 72 -102 92 -76C84 -69 76 -68 67 -58C54 -62 43 -62 32 -58C24 -92 14 -126 8 -154Z', `fill="${A.noir}"`)}
+  ${trace('M49 -166C56 -132 72 -102 92 -76C87 -73 83 -71 79 -67C62 -96 46 -126 38 -160Z', `fill="${A.noirC}"`)}
+  ${l('M9 -152C15 -124 25 -92 33 -59', A.filet, 2.2)}
+  ${l('M50 -160C58 -130 73 -101 91 -77', A.noirL, 2)}
+  <!-- le buste -->
+  ${trace('M-53 -220C-46 -237 -24 -245 0 -245C24 -245 46 -237 53 -220C55 -198 49 -180 50 -158L-50 -158C-49 -180 -55 -198 -53 -220Z', `fill="${A.noir}"`)}
+  ${trace('M-53 -220C-46 -237 -24 -245 -8 -245C-16 -214 -18 -186 -16 -158L-50 -158C-49 -180 -55 -198 -53 -220Z', `fill="${A.noirO}"`)}
+  ${trace('M34 -240C44 -236 50 -230 53 -220C55 -198 49 -180 50 -158L40 -158C42 -186 44 -214 34 -240Z', `fill="${A.noirC}"`)}
+  ${l('M1 -216L1 -166', A.argentO, 1.8, 'stroke-dasharray="2.4 1.8"')}
+  ${l('M-44 -231C-30 -204 -8 -182 22 -166', A.noirO, 9)}${l('M-42 -234C-28 -207 -6 -186 26 -169', A.noirL, 1.3, 'opacity=".7"')}${boucle(-21, -199, 13, 11, 46)}
+  ${trace('M-51 -170C-20 -163 20 -163 51 -170L51 -153C20 -146 -20 -146 -51 -153Z', 'fill="#0B0E10"')}
+  ${trace('M6 -164.8C24 -165 38 -167 51 -170L51 -166C36 -162.5 22 -161 6 -161Z', `fill="${A.noirL}"`)}
+  ${boucle(0, -156.5, 22, 17)}
+  ${trace('M-44 -160L-22 -157L-23 -134C-30 -133 -38 -134 -45 -136Z', `fill="${A.noirO}"`)}${trace('M-45 -161L-21 -158L-21.5 -149C-30 -149 -38 -150 -45 -152Z', `fill="${A.noirC}"`)}${cercle(-33, -152.5, 1.9, `fill="${A.filet}"`)}
 </g>
 <g class="a-tete">
-  ${trace('M-13 -262L13 -262L15 -242C6 -232 -6 -232 -15 -242Z', `fill="${A.peauO}"`)}
-  ${trace('M-22 -300C-24 -266 -17 -250 -9 -243C-4 -239 4 -239 9 -243C17 -250 24 -266 22 -300Z', `fill="${A.peau}"`)}
-  ${trace('M4 -300L22 -300C24 -268 18 -252 10 -244C12 -258 8 -272 4 -300Z', `fill="${A.peauC}" opacity=".65"`)}
-  ${trace('M-22 -298C-8 -300 8 -300 22 -298L21 -288C8 -293 -8 -293 -21 -288Z', `fill="${A.peauO}" opacity=".55"`)}
-  ${trace('M-21 -274C-22 -254 -14 -240 -7 -234C-3 -230 3 -230 7 -234C15 -240 22 -254 21 -274C18 -264 13 -261 8 -261C3 -262 -3 -262 -8 -261C-13 -261 -18 -264 -21 -274Z', `fill="${A.poil}"`)}
-  ${trace('M8 -260C13 -261 18 -264 21 -274C21 -256 16 -243 8 -235C10 -243 11 -252 8 -260Z', `fill="${A.poilC}" opacity=".8"`)}
-  ${trace('M-6 -254C-2 -251.500 3 -251.500 6.500 -254C3 -249 -3 -249 -6 -254Z', `fill="${A.peauO}"`)}
-  ${trace('M0 -263.500C-4 -268 -12 -265 -17 -259.500C-20 -256.500 -26 -257.500 -27 -263C-28 -254 -20 -251 -13 -253C-8 -254 -4 -257 0 -259C4 -257 8 -254 13 -253C20 -251 28 -254 27 -263C26 -257.500 20 -256.500 17 -259.500C12 -265 4 -268 0 -263.500Z', `fill="${A.poil}"`)}
-  ${trace('M-1 -282C0 -275 -4 -270 -4.500 -267C-2 -264.500 3 -264.500 5 -267C4 -271 2 -276 2.500 -282Z', `fill="${A.peauO}" opacity=".75"`)}
-  ${trace('M2.500 -282C2 -276 4 -271 5 -267C3.500 -265.500 2 -265.500 1 -266C2 -271 1 -276 1 -282Z', `fill="${A.peauC}"`)}
-  ${trace('M-15.500 -279C-12 -282 -7 -282 -4.500 -279C-8 -276.500 -12 -276.500 -15.500 -279Z', 'fill="#F3E7D2"')}${trace('M5 -279C8 -282 12.500 -282 16 -279C12.500 -276.500 8 -276.500 5 -279Z', 'fill="#F3E7D2"')}
-  ${cercle(-9.600, -279.300, 2.300, `fill="${A.poil}"`)}${cercle(10, -279.300, 2.300, `fill="${A.poil}"`)}
-  ${trace('M-18 -282C-14 -288 -7 -287.500 -3.500 -283.500C-8 -285 -13 -284.500 -18 -282Z', `fill="${A.poil}"`)}${trace('M18.500 -282C14.500 -288 7.500 -287.500 4 -283.500C8.500 -285 13.500 -284.500 18.500 -282Z', `fill="${A.poil}"`)}
+  ${trace('M-13 -262L13 -262L16 -238L-16 -238Z', `fill="${A.peauO}"`)}
+  <ellipse cx="-21.5" cy="-279" rx="4" ry="6.5" fill="${A.peauO}"/><ellipse cx="21.5" cy="-279" rx="4" ry="6.5" fill="${A.peau}"/>
+  ${trace('M-20 -315C-23 -276 -18 -254 -9 -245C-4 -241 4 -241 9 -245C18 -254 23 -276 20 -315Z', `fill="${A.peau}"`)}
+  ${trace('M6 -315L20 -315C23 -276 18 -254 9 -245C12 -260 9 -276 6 -315Z', `fill="${A.peauC}" opacity=".7"`)}
+  <!-- la barbe, courte et nette -->
+  ${trace('M-21.5 -284C-21.5 -262 -15 -249 -8 -243C-3 -240 3 -240 8 -243C15 -249 21.5 -262 21.5 -284C20 -276 17 -270 11 -267C4 -269 -4 -269 -11 -267C-17 -270 -20 -276 -21.5 -284Z', `fill="${A.poil}"`)}
+  ${trace('M11 -267C17 -270 20 -276 21.5 -284C21.500 -262 15 -249 8 -243C13 -251 14 -260 11 -267Z', `fill="${A.poilC}" opacity=".75"`)}
+  ${trace('M-6.5 -259.5C-2.5 -262 3 -262 7 -260C3.500 -255.5 -3 -255.5 -6.5 -259.5Z', 'fill="#9A5A42"')}${l('M-6.5 -259.5C-2 -258.3 3 -258.6 7 -260', '#4d2417', 1.1)}
+  ${trace('M-1.5 -285C-1 -277 -4.5 -272 -5 -269.5C-2 -267 3 -267 5.5 -269.5C4.500 -273 2 -278 2.5 -285Z', `fill="${A.peauO}" opacity=".7"`)}
+  ${trace('M2.500 -285C2 -278 4.5 -273 5.5 -269.5C4 -268 2.5 -268 1 -268.5C2 -273 1 -279 1 -285Z', `fill="${A.peauC}"`)}
+  ${trace('M-16 -281.5C-12.5 -284.5 -7.5 -284 -4.5 -280.5C-8 -278.5 -12.5 -278.5 -16 -281.5Z', 'fill="#F3E7D2"')}${trace('M5 -280.5C8 -284 13 -284.5 16.5 -281.5C13 -278.5 8.5 -278.5 5 -280.5Z', 'fill="#F3E7D2"')}
+  ${cercle(-9.6, -281.5, 2.4, `fill="${A.poil}"`)}${cercle(10.2, -281.5, 2.4, `fill="${A.poil}"`)}
+  ${l('M-16.5 -281.5C-12.5 -285 -7.5 -284.5 -4 -280.5M4.500 -280.5C8 -284.5 13 -285 17 -281.5', A.poil, 1.3)}
+  ${trace('M-18.5 -286C-15 -291.5 -8 -291 -3.5 -286C-8.5 -287.5 -13.5 -287.5 -18.5 -286Z', `fill="${A.poil}"`)}${trace('M19 -286C15.500 -291.5 8.5 -291 4 -286C9 -287.5 14 -287.5 19 -286Z', `fill="${A.poil}"`)}
+  <!-- le dégradé, puis les boucles du dessus -->
+  ${[[-283, .32], [-290, .42], [-297, .6]].map(([y, a]) => [-1, 1].map(k => trace(`M${k * 20.4} -312L${k * 21.6} ${y}L${k * 17.6} ${y - 4}C${k * 17.8} -300 ${k * 16.6} -306 ${k * 13} -312Z`, `fill="${A.poil}" opacity="${a}"`)).join('')).join('')}
+  ${trace('M-21 -304C-27 -310 -26 -320 -21 -323C-22 -331 -12 -335 -7 -332C-3 -338 7 -338 10 -333C17 -336 25 -329 23 -322C28 -317 26 -308 21 -304C18 -308 14 -306 11 -309C7 -305 2 -306 0 -309C-3 -305 -9 -305 -11 -309C-14 -306 -18 -308 -21 -304Z', `fill="${A.poil}"`)}
+  ${l('M8 -329C12 -330 16 -328 17 -324M-4 -331C0 -333 4 -331 5 -327M-16 -326C-13 -329 -9 -328 -8 -324M14 -319C18 -320 21 -317 21 -313M2 -320C6 -322 10 -319 10 -315M-12 -318C-8 -320 -4 -318 -4 -314', A.poilC, 1.8)}
 </g>
-<g class="a-turban">
-  ${trace('M20 -300C40 -300 48 -284 66 -290C60 -276 72 -264 62 -250C52 -262 34 -264 24 -282Z', `fill="${A.turbanO}"`)}
-  ${trace('M22 -300C40 -299 50 -285 66 -290C62 -282 63 -276 65 -270C50 -274 34 -280 25 -290Z', `fill="${A.turban}"`)}
-  ${trace('M-6 -322L-18 -348L-9 -344L-3 -352L3 -344L11 -350L10 -340L20 -342L10 -320Z', `fill="${A.turbanM}"`)}
-  ${l('M-3 -350L1 -322M10 -347L5 -322M-15 -345L-3 -322', A.turbanO, 1.4)}
-  ${trace('M-28 -286C-38 -304 -26 -328 2 -329C32 -329 40 -304 29 -286C14 -296 -12 -296 -28 -286Z', `fill="${A.turban}"`)}
-  ${trace('M-28 -286C-38 -304 -26 -326 -4 -329C-18 -318 -24 -304 -18 -291C-22 -290 -25 -288 -28 -286Z', `fill="${A.turbanO}"`)}
-  ${trace('M-30 -297C-10 -302 16 -314 28 -318C34 -312 36 -304 34 -297C16 -300 -8 -290 -28 -286C-30 -290 -31 -293 -30 -297Z', `fill="${A.turbanM}"`)}
-  ${l('M-31 -300C-10 -304 14 -316 25 -321M-29 -291C-8 -295 14 -304 35 -301M-24 -314C-10 -314 6 -322 14 -327', A.turbanO, 1.5)}
-  ${cercle(-2, -303.500, 4, `fill="${COULEURS.vert}"`)}${cercle(-2, -303.500, 5.400, `fill="none" stroke="${A.or}" stroke-width="1.500"`)}
+<g class="a-echarpe">
+  ${trace('M-33 -240C-38 -254 -28 -258 -20 -252C-8 -243 8 -243 20 -252C28 -258 39 -254 35 -240C32 -226 18 -216 1 -216C-16 -216 -30 -226 -33 -240Z', `fill="${A.vert}"`)}
+  ${trace('M-33 -240C-38 -254 -28 -258 -20 -252C-14 -247 -8 -245 -4 -244.5C-14 -238 -18 -226 -14 -218C-24 -222 -31 -231 -33 -240Z', `fill="${A.vertO}"`)}
+  ${l('M-26 -250C-14 -236 14 -234 30 -247M-30 -240C-14 -225 16 -224 33 -238', A.vertO, 2.4)}${l('M10 -240C20 -242 28 -247 32 -252M12 -229C22 -231 30 -236 34 -242', A.vertC, 2.2)}
+  ${trace('M8 -222C16 -226 28 -226 33 -221C36 -200 36 -180 39 -158L14 -155C13 -178 12 -200 8 -222Z', `fill="${A.vert}"`)}
+  ${trace('M8 -222C11 -224 14 -225 17 -225C20 -200 21 -178 22 -156L14 -155C13 -178 12 -200 8 -222Z', `fill="${A.vertO}"`)}
+  ${l('M28 -221C31 -200 32 -188 33 -178', A.vertC, 2)}
+  ${trace('M13.400 -174L36.600 -177L38 -166L14 -163Z', `fill="${A.semelle}"`)}${trace('M13.600 -171L37 -174L37.700 -169L13.800 -166Z', `fill="${A.or}"`)}
+  ${l('M15 -154L14 -147M20 -155L20 -147M25.500 -155L26 -148M31 -156L32 -149M37 -157L39 -150', A.vert, 2.2)}
+  ${trace('M4 -228C10 -236 26 -237 33 -230C36 -222 30 -214 21 -214C12 -213 3 -219 4 -228Z', `fill="${A.vert}"`)}${l('M10 -231C17 -234 26 -233 30 -228M9 -222C14 -217 24 -216 29 -219', A.vertO, 1.8)}${l('M16 -234C22 -235 28 -233 31 -229', A.vertC, 1.8)}
 </g>
 <g class="a-sabre">
-  ${trace('M54 -132L66 -132C68 -90 66 -46 58 -4C54 -44 53 -90 54 -132Z', `fill="${A.acier}"`)}
-  ${trace('M61 -132L66 -132C68 -90 66 -46 58 -4C62 -46 62 -90 61 -132Z', `fill="${A.acierC}"`)}
-  ${l('M57 -126C57 -90 57 -60 58 -34', A.acierO, 1.2)}
-  ${trace('M43 -137C50 -133 70 -133 77 -137L77 -130C70 -127 50 -127 43 -130Z', `fill="${A.or}"`)}
-  ${cercle(43, -133.500, 3.600, `fill="${A.orO}"`)}${cercle(77, -133.500, 3.600, `fill="${A.or}"`)}
-  ${rect(56, -162, 8, 27, `rx="2.500" fill="${A.cuir}"`)}${cercle(60, -165, 6, `fill="${A.or}"`)}${cercle(61.500, -166.500, 2.200, 'fill="#FFE9A8"')}
+  ${trace('M60 -140L73 -140C77 -96 76 -46 68 2C62 -42 60 -92 60 -140Z', `fill="${A.acier}"`)}
+  ${trace('M67.500 -140L73 -140C77 -96 76 -46 68 2C71 -46 70 -92 67.5 -140Z', `fill="${A.acierC}"`)}
+  ${l('M64 -132C64 -96 65 -62 68 -30', A.acierO, 1.2)}
+  ${trace('M48 -146C56 -141 77 -141 85 -146L85 -138C77 -134 56 -134 48 -138Z', `fill="${A.argent}"`)}${trace('M48 -142C56 -137 77 -137 85 -142L85 -138C77 -134 56 -134 48 -138Z', `fill="${A.argentO}"`)}
+  ${cercle(48, -142, 3.6, `fill="${A.argentO}"`)}${cercle(85, -142, 3.6, `fill="${A.argent}"`)}
+  ${rect(62, -170, 9, 27, `rx="2.5" fill="${A.noirO}"`)}<ellipse cx="66.5" cy="-172" rx="9" ry="4.5" fill="${A.argent}"/><ellipse cx="66.5" cy="-170.5" rx="9" ry="3" fill="${A.argentO}"/>${cercle(66.5, -176, 2.6, `fill="${A.argent}"`)}
+  ${l('M84 -139C92 -132 88 -122 94 -114', A.filet, 1.8)}${l('M94 -114L91 -103M94 -114L96 -103M94 -114L101 -105', A.vert, 2.2)}
 </g>
 <g class="a-bras2">
-  ${l('M43 -219L76 -184', A.chale, 27)}${l('M50 -224L80 -190', A.chaleC, 7)}
-  ${l('M76 -184L67 -160', A.tissu, 20)}${l('M80 -182L72 -160', A.tissuC, 6)}
-  ${l('M67 -160L62 -152', A.peau, 15)}${trace('M52 -156C52 -164 60 -168 68 -164C75 -161 75 -149 69 -145C61 -141 51 -146 52 -156Z', `fill="${A.peau}"`)}
-  ${l('M54 -152L69 -150M54 -157L71 -156', A.peauO, 1.4)}
+  ${l('M43 -218L80 -188', A.noir, 28)}${l('M52 -225L86 -195', A.noirC, 9)}${l('M57 -229L90 -199', A.noirL, 2)}
+  <g transform="translate(62 -205) rotate(-20)">${trace('M4.200 -5.1A6.600 6.6 0 1 0 4.2 5.1A5.400 5.4 0 1 1 4.2 -5.1Z', `fill="${A.filet}"`)}${poly(etoilePts(3.4, 0, 2.9, 5, 0.42, 0.3), `fill="${A.filet}"`)}</g>
+  ${l('M80 -188L73 -168', A.noir, 22)}${l('M86 -188L79 -168', A.noirC, 7)}
+  ${l('M62 -172L84 -165', A.noirO, 4.5)}${l('M74 -168.5L83 -165.6', A.argent, 2.6)}
+  ${trace('M57 -160C57 -169 66 -173 74 -169C82 -166 82 -153 75 -148C67 -144 56 -149 57 -160Z', `fill="${A.cuir}"`)}
+  ${l('M59 -161L72 -160M59.500 -155.5L72 -154.5M61.500 -150.5L71 -149.5', A.peau, 4.2)}${l('M60 -158.2L73 -157.2M61 -152.9L72 -152', A.peauO, 1)}
 </g>
 <g class="a-bras1">
-  <path class="b-haut" d="${b.haut}" fill="none" stroke="${A.tissuO}" stroke-width="26" stroke-linecap="round"/>
-  <path class="b-luisant" d="${b.luisant}" fill="none" stroke="${A.tissu}" stroke-width="9" stroke-linecap="round"/>
-  <path class="b-peau" d="${b.peau}" fill="none" stroke="${A.peau}" stroke-width="13.500" stroke-linecap="round"/>
-  <path class="b-avant" d="${b.avant}" fill="none" stroke="${A.tissu}" stroke-width="20" stroke-linecap="round"/>
-  <g class="b-main" transform="translate(${b.main[0]} ${b.main[1]})">${trace('M-8 -7C-4 -11 6 -11 9 -6C12 0 10 8 5 10C-2 12 -9 9 -10 3Z', `fill="${A.peau}"`)}${l('M-8 -4L8 -5M-9 0L9 -1M-8 4L8 4', A.peauO, 1.4)}</g>
+  <path class="b-haut" d="${b.haut}" fill="none" stroke="${A.noirO}" stroke-width="27" stroke-linecap="round"/>
+  <path class="b-luisant" d="${b.luisant}" fill="none" stroke="${A.noir}" stroke-width="10" stroke-linecap="round"/>
+  <path class="b-peau" d="${b.peau}" fill="none" stroke="${A.cuir}" stroke-width="15" stroke-linecap="round"/>
+  <path class="b-avant" d="${b.avant}" fill="none" stroke="${A.noir}" stroke-width="21" stroke-linecap="round"/>
+  <path class="b-filet" d="${b.filet}" fill="none" stroke="${A.filet}" stroke-width="17"/>
+  <g class="b-main" transform="translate(${b.main[0]} ${b.main[1]})">${trace('M-8 -7C-4 -11 6 -11 9 -6C12 0 10 8 5 11C-2 13 -9 10 -10 3Z', `fill="${A.cuir}"`)}${l('M-7.5 -5.5L6 -6.5M-8.5 -.5L7.500 -1.5M-7.5 4.5L6.500 4', A.peau, 4.2)}${l('M-8 -3L7 -4M-8 2L7 1.3', A.peauO, 1)}</g>
 </g>`;
 }
 
@@ -116,6 +136,6 @@ function dessinerArham({ main = [-79, -276], corde = true } = {}) {
 function bougerBras(racine, main) {
   const b = brasCorde(main);
   const q = c => racine.querySelector(c);
-  for (const k of ['haut', 'luisant', 'peau', 'avant']) q('.b-' + k).setAttribute('d', b[k]);
+  for (const k of ['haut', 'luisant', 'peau', 'avant', 'filet']) q('.b-' + k).setAttribute('d', b[k]);
   q('.b-main').setAttribute('transform', `translate(${r1(main[0])} ${r1(main[1])})`);
 }

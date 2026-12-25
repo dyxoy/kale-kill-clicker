@@ -17,7 +17,7 @@ const path = require('path'), { chromium } = require('playwright');
       <circle cx="256" cy="256" r="184" fill="#fffaf0"/>
       <g clip-path="url(#rond)"><rect width="512" height="512" fill="url(#jour)"/><rect width="128" height="512" fill="#fffaf0"/>
         <g transform="translate(352 168) scale(1.06)"><path d="M46.5 34.900A58 58 0 1 1 9.3 -57.300A46.5 46.5 0 1 0 46.5 34.900Z" fill="#fffaf0"/><path d="${etoile}" transform="translate(30 -24) rotate(16) scale(23)" fill="#fffaf0"/></g></g>
-      <g clip-path="url(#buste)"><g transform="translate(214 716) scale(2.02)">${dessinerArham({ main: [-58, -130], corde: false })}</g></g></svg>`;
+      <g clip-path="url(#buste)"><g transform="translate(222 822) scale(2.36)">${dessinerArham({ main: [-58, -130] })}</g></g></svg>`;
     document.documentElement.style.background = 'transparent';
     document.body.style.cssText = 'display:block;margin:0;background:transparent'; document.body.innerHTML = svg;
   });
