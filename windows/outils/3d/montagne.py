@@ -69,31 +69,47 @@ def mur(L, H, E, graine=0, cote=.24, trous=(), n=1):
         y += hh
     return unir(P)
 
+def sac(l, h, p, graine=0, couleur='#8c7d5c', n=18, m=11):
+    """Un sac de toile plein de terre, couché le long de x : le ventre mou, le dessous aplati, une couture plate à chaque bout et des plis qui tirent vers elle."""
+    r = np.random.RandomState(graine); u = np.concatenate([[-1, -.95], np.sin(np.linspace(-1, 1, m) * 1.25) / np.sin(1.25) * .885, [.95, 1]])[:, None]; a = np.arange(n) / n * 2 * np.pi; co, si = np.cos(a), np.sin(a); Y, Z = np.sign(co) * np.abs(co) ** .74, np.sign(si) * np.abs(si) ** .74; b = np.abs(u); q = r.rand(4) * 6.28
+    e = np.sqrt(np.clip(1 - (b / .955) ** 3.4, 0, 1)); w = .80 + .20 * np.clip(1 - b ** 4, 0, 1) ** .7; pl = np.sin(6 * a + q[0]) + .7 * np.sin(10 * a + q[1]); g = 1 + .055 * b ** 2.2 * (b < .94) * pl + .20 * (bruit(np.stack([u * 1.5 + 0 * a, e * Y, e * Z], -1).reshape(-1, 3) + graine * 3.7, 1.8).reshape(len(u), n) - .5)
+    y = (h / 2 * e + .0055) * Y * g; y = np.where(y < 0, y * .84, y) - .014 * (1 - b ** 2) - .10 * h * b ** 8; z = p / 2 * w * Z * (1 + .5 * (g - 1)) + .016 * np.sin(u * 1.7 + q[2]); x = l / 2 * u * (1 + .03 * np.abs(Z) ** 2 * (b > .9)); s = nappe(np.stack([x + 0 * z, y, z], -1), bas=True, haut=True, couleur=couleur, genre=TISSU)
+    s.c *= (.84 + .30 * r.rand()) * np.array([1, 1 - .05 * r.rand(), 1 - .12 * r.rand()]) * np.append(((1 - .16 * np.clip(-pl, 0, 2) * b ** 2.2) * np.where(b > .94, .74, 1)).reshape(-1), [.7, .7])[:, None]; return s
+
 @decor
 def cabane():
     """La cabane au-dessus d'Uri : pierre et mélèze, toit plat, une porte, une lucarne."""
     L, P, H = 4.6, 3.6, 2.15; w = '#4d3522'; M = [mur(L, H, .34, 1, trous=[(-1.55, -.55, -1, 1.92), (.75, 1.35, 1.0, 1.55)]).va(0, 0, P / 2), mur(L, H, .34, 2).va(0, 0, -P / 2), mur(P, H, .34, 3).tourne('y', 90).va(-L / 2, 0, 0), mur(P, H, .34, 4).tourne('y', 90).va(L / 2, 0, 0)]
+    n_ = dict(couleur='#1d1a17', genre=PIERRE); M += [bloc(b - a, d - c, .13, **n_).va((a + b) / 2, (c + d) / 2, P / 2) for a, b, c, d in ((-2.24, -1.56, .04, 2.12), (-.54, .74, .04, 2.12), (1.36, 2.24, .04, 2.12), (-1.56, -.54, 2.00, 2.12), (.74, 1.36, .04, .95), (.74, 1.36, 1.62, 2.12))] + [bloc(L - .20, 2.08, .13, **n_).va(0, 1.08, -P / 2)] + [bloc(.13, 2.08, P - .10, **n_).va(s * L / 2, 1.08, 0) for s in (1, -1)]  # le noir dans l'épaisseur des murs : aucun jour entre les pierres
     M += [bloc(1.34, .15, .42, couleur=w).va(-1.05, 1.98, P / 2), bloc(.10, 1.92, .34, couleur=w).va(-1.55, .96, P / 2), bloc(.10, 1.92, .34, couleur=w).va(-.55, .96, P / 2), bloc(.82, .10, .40, couleur=w).va(1.05, 1.60, P / 2), bloc(.82, .09, .40, couleur=w).va(1.05, .97, P / 2)]
     M += [tube([(x, H + .10, -P / 2 - .55), (x, H + .06, P / 2 + .62)], .085, 8, couleur='#4a3424') for x in np.linspace(-L / 2 + .1, L / 2 - .1, 8)]; T = bloc(L + .8, .20, P + .8, biseau=.4, couleur='#4e4238', genre=PIERRE).va(0, H + .27, 0); M += [T]
     n = 22; X, Z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); e = np.clip((1 - np.maximum(np.abs(X), np.abs(Z)) ** 7), 0, 1) ** .5; q = np.stack([X * (L / 2 + .46), H + .30 + e * (.30 + .10 * bruit(np.stack([X * 3, Z * 3, X * 0], -1), 1.)), Z * (P / 2 + .46)], -1).reshape(-1, 3); M.append(Forme(q, [[a * n + b, (a + 1) * n + b, (a + 1) * n + b + 1, a * n + b + 1] for a in range(n - 1) for b in range(n - 1)], '#dfe8f4', NEIGE))
     M += [bloc(.17, 1.86, .06, couleur='#5a3f28').va(-1.98 + .175 * k * 0 - .10, .95, P / 2 + .30 + k * .175) for k in range(5)]; M += [tour([(.10, H + .3), (.12, H + .62), (.09, H + .95), (0, H + .95)], 9, couleur='#54504e', genre=PIERRE).va(1.4, 0, -.8)]; return unir(M)
 
 @decor
-def muret(): return mur(3.2, .95, .55, 7, cote=.30, n=2)
+def muret(): return unir(mur(3.2, .95, .55, 7, cote=.30, n=2), bloc(2.86, .74, .20, couleur='#26231f', genre=PIERRE).va(0, .42, 0))
 @decor
 def caisse():
     p = [bloc(.62, .055, .40, couleur='#6b5236').va(0, .03 + .115 * k, 0) for k in (0, 3)] + [bloc(.62, .105, .03, couleur='#75593a').va(0, .06 + .115 * k + .02, s * .19) for k in range(3) for s in (1, -1)] + [bloc(.03, .105, .38, couleur='#6b5236').va(s * .30, .08 + .115 * k, 0) for k in range(3) for s in (1, -1)] + [bloc(.05, .34, .045, couleur='#4e3a24').va(s * .24, .19, z * .21) for s in (1, -1) for z in (1, -1)]; return unir(p).salit(.4, 14)
 @decor
 def sacs():
-    h = np.random.RandomState(4); P = []
+    """Quatre rangs de sacs de terre, en quinconce ; un fond sombre bouche les jours."""
+    h = np.random.RandomState(4); P = [bloc(2.36, .60, .15, couleur='#241f17', genre=TERRE).va(-.04, .36, 0)]
     for y in range(4):
-        for x in range(5 - y % 2): s = caillou((.30, .12, .19), n=2, graine=x + 9 * y, force=.16, facettes=0, couleur='#8c7d5c', genre=TISSU); P.append(s.tourne('y', h.randn() * 6).va(-1.16 + .56 * x + .28 * (y % 2), .10 + .185 * y, h.randn() * .03))
+        for x in range(5 - y % 2): P.append(sac(.615, .232, .39, x + 9 * y).tourne('zyx', (h.randn(3) * [1.6, 5, 2]).tolist()).va(-1.16 + .56 * x + .28 * (y % 2), .104 + .185 * y, h.randn() * .022))
     return unir(P).salit(.3, 8)
 @decor
 def foyer():
-    h = np.random.RandomState(2); P = [caillou((.12, .10, .12), n=1, graine=k, couleur='#55524f', genre=PIERRE).va(.38 * np.sin(k * .7), .05, .38 * np.cos(k * .7)) for k in range(9)]; P += [tube([(.30 * np.sin(a), .03, .30 * np.cos(a)), (-.02 * np.sin(a), .20, -.02 * np.cos(a))], [.040, .030], 7, couleur='#2c1c12') for a in np.arange(6) * 1.05 + .2]; return unir(P)
+    """Des pierres noircies, un lit de cendre, des bûches à demi brûlées qui se rejoignent au milieu."""
+    h = np.random.RandomState(2); P = []
+    for k in range(9): c = caillou((.12, .10, .12), n=3, graine=k + 20, force=.30, facettes=5, couleur='#5d5a56', genre=PIERRE).tourne('y', k * 77); c.c *= (.45 + .55 * lisse(-.09, .03, c.v[:, 0]))[:, None]; P.append(c.tourne('y', np.degrees(k * .7) - 90).va(.38 * np.sin(k * .7), .05, .38 * np.cos(k * .7)))
+    n = 26; a = np.arange(n) / n * 2 * np.pi; ce = nappe([np.stack([np.sin(a) * r * (1 + .10 * np.sin(3 * a + 1)), np.maximum(.004, y + .012 * (bruit(np.stack([np.sin(a) * r * 9, 0 * a, np.cos(a) * r * 9], 1), 1.4) - .5)), np.cos(a) * r * (1 + .10 * np.sin(3 * a + 1))], 1) for r, y in ((.33, .004), (.28, .012), (.21, .026), (.13, .038), (.05, .045))], haut=True, couleur='#7a746c', genre=TERRE); ce.c *= (.30 + .70 * lisse(.05, .26, np.hypot(ce.v[:, 0], ce.v[:, 2])))[:, None]; P.append(ce)
+    for i, b in enumerate(np.arange(6) * 1.05 + .2):
+        e = h.randn(3) * .012; s, c = np.sin(b), np.cos(b); q = tige([(.315 * s, .040, .315 * c), (.21 * s + e[0], .092 + e[1], .21 * c + e[2]), (.10 * s, .150, .10 * c), (-.02 * s, .200, -.02 * c)], [.043, .041, .036, .024], 12, couleur='#5b4331', genre=ECORCE).tremble(.006, 22, i); d = np.hypot(q.v[:, 0], q.v[:, 2]); q.c = q.c * (.13 + .87 * lisse(.12, .27, d))[:, None]; f = d > .305; q.c[f] = hx('#a5835a'); P.append(q)
+    return unir(P)
 @decor
-def mat(): return tube([(0, -.4, 0), (.02, 1.6, .01), (-.02, 3.4, -.01), (.01, 5.4, 0)], [.055, .050, .042, .030], 8, couleur='#7a6552')
+def mat():
+    h = np.random.RandomState(5); y = np.linspace(-.4, 5.4, 13); t = (y + .4) / 5.8; return tube(np.stack([.018 * np.sin(y * 1.3), y, .012 * np.sin(y * 1.9 + 1)], 1), .056 - .026 * t + .0016 * h.randn(13), 16, couleur='#7a6552').tremble(.0022, 9)
 @decor
 def congere():
     n = 26; X, Z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); r = np.sqrt(X ** 2 + Z ** 2); t = np.clip(1 - r, 0, 1); y = t * t * (3 - 2 * t) * (.75 + .6 * bruit(np.stack([X * 2.4, Z * 2.4, X * 0 + 3], -1), 1.)); return Forme(np.stack([X * 1.7, y * .52 - .04, Z * 1.25], -1).reshape(-1, 3), [[a * n + b, (a + 1) * n + b, (a + 1) * n + b + 1, a * n + b + 1] for a in range(n - 1) for b in range(n - 1)], '#dfe8f4', NEIGE)

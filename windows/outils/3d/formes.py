@@ -4,7 +4,7 @@ from persos import Piece, hx, bruit, lisse, PEAU, TISSU, CUIR, METAL, POIL, OEIL
 import couture as ct
 from scipy.spatial.transform import Rotation as R
 
-ECORCE, MARBRE, TERRE, ROCHE, GRAVIER, PEINT = 16, 17, 18, 19, 20, 21
+ECORCE, MARBRE, TERRE, ROCHE, GRAVIER, PEINT, TAPIS, POTERIE, KHES = 16, 17, 18, 19, 20, 21, 23, 24, 25
 def coder_fil(d):
     """Le sens du fil du bois, rangé dans les deux nombres `uv` : un axe, sans signe, tourné vers son grand côté (voir `coderFil`, dans noyau.js). Rien d'écrit : la verticale."""
     d = np.where(np.linalg.norm(d, axis=1, keepdims=True) < 1e-6, [0, 1., 0], d); d = d / np.abs(d).sum(1, keepdims=True); g = np.take_along_axis(d, np.abs(d).argmax(1)[:, None], 1); d = np.where(g < 0, -d, d); e = d[:, :2]; s = np.where(e < 0, -1., 1.); return np.clip(np.where(d[:, 2:] < 0, (1 - np.abs(e[:, ::-1])) * s, e) * .5 + .5, 0, 1)
@@ -54,6 +54,31 @@ def tour(profil, n=20, axe='y', **k):
     if axe == 'x': v = v[:, [1, 0, 2]] * [1, -1, 1]
     k.setdefault('fil', dict(x=[1, 0, 0], y=[0, 1, 0], z=[0, 0, 1])[axe]); return Forme(v, f, **k)
 
+def galbe(p, k=4, vifs=()):
+    """Un profil (ou un chemin) lissé, qui passe par tous ses points, `k` pas entre deux ; les points `vifs` (indices) restent des cassures."""
+    p = np.asarray(p, float); m = len(p); c = sorted({0, m - 1, *[v % m for v in vifs]}); S = [p[:1]]
+    for a, b in zip(c[:-1], c[1:]):
+        q = p[a:b + 1]; droit = len(q) == 2; q = np.vstack([2 * q[0] - q[1], q, 2 * q[-1] - q[-2]])
+        for i in range(1, len(q) - 2): t = np.ones((1, 1)) if droit else (np.arange(1, k + 1) / k)[:, None]; A, B, C, E = q[i - 1:i + 3]; S.append(.5 * (2 * B + (C - A) * t + (2 * A - 5 * B + 4 * C - E) * t ** 2 + (3 * B - A - 3 * C + E) * t ** 3))
+    return np.concatenate(S)
+
+def nappe(P, ferme=True, bas=False, haut=False, **k):
+    """Une peau tendue sur une grille (rangs, colonnes, 3), les colonnes dans le sens de `tour` ; `bas`, `haut` : bouchés."""
+    P = np.asarray(P, float); m, n = P.shape[:2]; V = [P.reshape(-1, 3)]; o = m * n; F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m - 1) for j in range(n if ferme else n - 1)]
+    for oui, i in ((bas, 0), (haut, m - 1)):
+        if oui: V.append(P[i].mean(0)[None]); F += [[o, i * n + (j + 1) % n, i * n + j] if i == 0 else [o, i * n + j, i * n + (j + 1) % n] for j in range(n)]; o += 1
+    return Forme(np.concatenate(V), F, **k)
+
+def rectangle(l, p, r, k=3):
+    """Le tour d'un rectangle à coins ronds, centré, dans le plan (x, z), dans le sens de `tour`."""
+    r = min(r, l / 2 - 1e-5, p / 2 - 1e-5); a = np.concatenate([(np.arange(k + 1) / k + q) * np.pi / 2 for q in range(4)]); s = np.repeat([(1, 1), (1, -1), (-1, -1), (-1, 1)], k + 1, 0); return np.stack([s[:, 0] * (l / 2 - r) + r * np.sin(a), s[:, 1] * (p / 2 - r) + r * np.cos(a)], 1)
+
+def coffre(x, y, z, r, k=3, rainures=(), **o):
+    """Une boîte aux arêtes et aux coins ronds, centrée ; `rainures` : [(hauteur, demi-largeur, creux)…], de bas en haut."""
+    H = [(-y / 2 + r - r * np.cos(t), r - r * np.sin(t)) for t in np.linspace(0, np.pi / 2, k + 1)]
+    for h, d, c in rainures: H += [(h - d, 0), (h - d * .6, c), (h + d * .6, c), (h + d, 0)]
+    H += [(-a, b) for a, b in H[k::-1]]; return nappe([np.insert(rectangle(x - 2 * c, z - 2 * c, max(r - c, .0004), k), 1, h, 1) for h, c in H], bas=True, haut=True, **{'fil': np.eye(3)[int(np.argmax([x, y, z]))], **o})
+
 def tube(chemin, rayon, n=8, ferme=False, bouts=True, **k):
     """Tuyau le long d'un chemin ; rayon constant ou un par point."""
     c = np.array(chemin, float); m = len(c); r = np.broadcast_to(np.asarray(rayon, float), (m,)); t = np.roll(c, -1, 0) - np.roll(c, 1, 0) if ferme else np.gradient(c, axis=0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
@@ -66,15 +91,19 @@ def tube(chemin, rayon, n=8, ferme=False, bouts=True, **k):
     if bouts and not ferme: F += [list(range(n))[::-1], [(m - 1) * n + j for j in range(n)]]
     k.setdefault('fil', np.repeat(t, n, 0)); return Forme(np.concatenate(V), F, **k)
 
+def tige(chemin, rayon, n=12, k=3, **o):
+    """Un tube au chemin et au rayon lissés."""
+    c = np.asarray(chemin, float); q = galbe(np.column_stack([c, np.broadcast_to(np.asarray(rayon, float), (len(c),))]), k); return tube(q[:, :3], np.maximum(q[:, 3], 1e-4), n, **o)
+
 def bloc(x, y, z, biseau=.12, **k):
     """Pavé centré, arêtes légèrement adoucies."""
     from persos import boite
     v, f = boite([0, 0, 0], [x / 2, y / 2, z / 2], biseau=biseau); k.setdefault('fil', np.eye(3)[int(np.argmax([x, y, z]))]); return Forme(v, f, **k)
 
-def plaque(contour, epaisseur, axe='x', rond=0., **k):
+def plaque(contour, epaisseur, axe='x', rond=0., pas=1, **k):
     """Contour fermé (a, b) extrudé, bords adoucis. axe x : contour dans le plan (z, y)."""
     p = np.array(contour, float); n = len(p); A = (np.roll(p, -1, 0)[:, 0] * p[:, 1] - np.roll(p, -1, 0)[:, 1] * p[:, 0]).sum(); p = p if A < 0 else p[::-1]
-    c = p.mean(0); t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9); nn = np.stack([-t[:, 1], t[:, 0]], 1); e = epaisseur / 2; couches = [(-e, rond), (-e + rond, 0), (e - rond, 0), (e, rond)] if rond else [(-e, 0), (e, 0)]
+    c = p.mean(0); t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9); nn = np.stack([-t[:, 1], t[:, 0]], 1); e = epaisseur / 2; q = [(-e + rond * (1 - np.cos(t)), rond * (1 - np.sin(t))) for t in np.linspace(0, np.pi / 2, pas + 1)]; couches = (q + [(-a, b) for a, b in q[::-1]] if pas > 1 else [(-e, rond), (-e + rond, 0), (e - rond, 0), (e, rond)]) if rond else [(-e, 0), (e, 0)]
     V = [np.column_stack([np.full(n, h), (p - nn * r)[:, 1], (p - nn * r)[:, 0]]) for h, r in couches]; m = len(V); F = []
     for i in range(m - 1):
         for j in range(n): b = (j + 1) % n; F.append([i * n + j, i * n + b, (i + 1) * n + b, (i + 1) * n + j])

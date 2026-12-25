@@ -11,6 +11,8 @@ function enV(p, k = 0, t = 0) {
 const lin = h => new THREE.Color(h);
 
 class Film {
+  /** Ne dessiner que ce que la caméra voit, et plus léger au loin (voir `Tri`). */
+  static trier = true;
   constructor(toile, l, h, { qualite = 1, ratio = 1, fige = false, calme = false, mix = null, ihm = {} } = {}) {
     const T = THREE; this.fige = fige; this.calme = calme; this.mix = mix; this.ihm = ihm; this.qualite = qualite; this.ratio = ratio; this.l = l; this.h = h;
     Cine.leger = qualite < 1; Cine.oublier(Cine.leger ? new Set(['arham', 'kale']) : Cine.demandes); Cine.demandes = new Set(); Cine.preparerActeurs(); Cine.preparerPantins(); this.U = Cine.U = Cine.reglages(); Textures.vus.clear();
@@ -200,7 +202,7 @@ class Film {
     if (this.paroles.length && this.paroles.every(p => this.tr > p.t1 + 1)) this.paroles.length = 0;
   }
   _textes() { let q = null; for (const p of this.paroles) if (this.tr >= p.t0 - .04 && this.tr < p.t1 + .40) q = p; if (!q && !this.cote) for (const x of this.textes) if (this.t >= x.t0 && this.t < x.t1) q = x; if (q !== this.texteActif) { this.texteActif = q; this.ihm.texte?.(q); } }
-  dessiner() { this.rendu.setClearColor(this.scene.fog.color, 1); this.pellicule.rendre(this.scene, this.camera, this.tr); }
+  dessiner() { this.rendu.setClearColor(this.scene.fog.color, 1); if (Film.trier) this._sur(Tri.tour, this); this.pellicule.rendre(this.scene, this.camera, this.tr); }
   taille(l, h, ratio = this.ratio) { this.l = l; this.h = h; this.ratio = ratio; this.rendu.setSize(l * ratio, h * ratio, false); this.camera.aspect = l / h; this.pellicule.taille(Math.round(l * ratio), Math.round(h * ratio)); }
   /** Étalonnage : exposition, contraste, saturation, teinte des ombres et des clairs, lueurs, grain, vignettage. */
   etalonner({ expo, contraste, sat, ombre, clair, lueur, grain, vignette, seuil } = {}) { const u = this.pellicule.u; if (expo !== undefined) this.expo = expo; if (contraste !== undefined) u.uContraste.value = contraste; if (sat !== undefined) u.uSat.value = sat; if (ombre) u.uOmbre.value.setRGB(...ombre); if (clair) u.uClair.value.setRGB(...clair); if (lueur !== undefined) u.uLueur.value = lueur; if (grain !== undefined) u.uGrain.value = grain; if (vignette !== undefined) u.uVignette.value = vignette; if (seuil !== undefined) this.pellicule.seuil.uniforms.s.value = seuil; return this; }

@@ -5,6 +5,30 @@ const bruit2 = (() => { const t = new Float32Array(65536), h = des(1948); for (l
   return (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), k = (a, b) => t[((a & 255) << 8) | (b & 255)]; return mele(mele(k(i, j), k(i + 1, j), u), mele(k(i, j + 1), k(i + 1, j + 1), u), v); }; })();
 const relief = (x, y, o = 4) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * bruit2(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.7; a *= .5; } return s; };
 
+/** Trois dessins calculés point par point : le tapis boukhara de Lahore (genre 23), la frise peinte des cruches (24), les carreaux d'un khes noué en baluchon (25, `uv` : la place sur la toile). */
+const GLSL_MOTIFS = `
+vec3 boukhara(vec2 q) {
+  const vec3 R = vec3(.175, .012, .011), N = vec3(.008, .016, .040), I = vec3(.56, .43, .25), O = vec3(.36, .15, .030); vec2 a = vec2(.6, .9) - abs(q); float b = min(a.x, a.y), s = a.x < a.y ? q.y : q.x;
+  if (b < .022) return R * .55; if (b < .029 || b > .052 && b < .059 || b > .150 && b < .157 || b > .176 && b < .182) return I;
+  if (b < .052) return b - .030 < abs(fract(s * 22.) - .5) * .040 ? N : O;
+  if (b < .150) { float t = (fract(s / .105 + .5) - .5) * .105, v = b - .1045, d = abs(t) + abs(v), u = (fract(s / .105) - .5) * .105; return d < .010 ? I : d < .021 ? R * 1.3 : d < .031 ? O : d < .036 ? I : abs(u) + abs(abs(v) - .024) * 1.2 < .010 ? R * 1.6 : N; }
+  if (b < .176) return fract((s + b) * 38.) < .5 ? O : N;
+  vec2 p = vec2(mod(q.x, .209) - .1045, mod(q.y + .10255, .2051) - .10255), e = abs(p) / vec2(.084, .068), m = vec2(.1045, .10255) - abs(p); float d = max(max(e.x, e.y), (e.x + e.y) * .70), k = m.x / .038 + m.y / .032; bool c = p.x * p.y > 0.;
+  if (d < 1.) return d > .91 ? N : d > .83 ? I : d < .40 ? (d > .33 ? N : e.x + e.y < .15 ? I : c ? O : R * 1.5) : abs(e.x - .56) + abs(e.y - .50) < .11 ? (c ? I : N) : c ? R * 1.35 : O;
+  return k < 1. ? (k > .76 ? N : k > .50 ? I : k > .24 ? R * 1.5 : N) : min(abs(p.x), abs(p.y)) < .0021 ? N : R;
+}
+vec3 motifTapis(vec2 q) { vec2 x = dFdx(q), y = dFdy(q); float f = max(length(x), length(y)); vec3 c = (boukhara(q + x * .375 + y * .125) + boukhara(q - x * .125 + y * .375) + boukhara(q - x * .375 - y * .125) + boukhara(q + x * .125 - y * .375)) * .25; return mix(c, vec3(.170, .060, .032), smoothstep(.02, .07, f)); }
+vec3 motifCruche(vec3 p, vec3 t, float use) {
+  float y = p.y, a = atan(p.x, p.z) / 6.2832, w = fwidth(y) + .0008, z = abs(fract(a * 14.) - .5) * 2., v = (y - .2100) / .0480, bande = smoothstep(-.02, .02, v) * smoothstep(1.02, .98, v), brun = 0.;
+  #define TRAIT(h, e) (1. - smoothstep(e, e + w, abs(y - (h))))
+  t = mix(t, vec3(.56, .42, .26), use * max(bande, max(TRAIT(.1500, .0022), TRAIT(.3770, .0060)))); brun = max(max(TRAIT(.2620, .0030), TRAIT(.2055, .0030)), max(TRAIT(.1750 + .0095 * sin(a * 6.2832 * 14.), .0026), bande * smoothstep(-.07, .07, z - v - .10)));
+  brun = max(brun, bande * (1. - smoothstep(.050, .075, length(vec2((fract(a * 14.) - .5) * 1.0, (v - .72) * .62))))); return mix(t, vec3(.045, .017, .010), brun * use);
+}
+vec3 motifKhes(vec2 u, vec3 t, float h) {
+  vec2 k = u * 17., w = fwidth(k) + .03, g = abs(fract(k) - .5), a = 1. - smoothstep(vec2(.12), vec2(.12) + w, g), b = 1. - smoothstep(vec2(.022), vec2(.022) + w, abs(g - .25)); vec3 c = h < .30 ? vec3(.23, .030, .022) : h < .55 ? vec3(.022, .050, .125) : h < .78 ? vec3(.030, .085, .050) : vec3(.13, .055, .022);
+  return mix(t, c * (.55 + t), clamp((a.x + a.y) * .40 + (b.x + b.y) * .34, 0., .84));
+}`;
+
 /** Matière de décor : pierre, bois, brique, feuillage, neige posée sur ce qui regarde le ciel. Le genre écrit sur chaque point choisit la photo.
     `roche` : la photo des pierres (un rocher n'est pas un mur). Le bois lit le sens de son fil dans `uv` (voir `coderFil`), et sa planche dans `genre.z` (voir `fibres`). */
 function matiereDecor(U, { neige = 1, instance = false, rugosite = .92, roche = 'pierre', tailleRoche = null } = {}) {
@@ -22,9 +46,9 @@ vAlea = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453
 { vec3 ec = vec3(length(mE[0]), length(mE[1]), length(mE[2])); vPm = position * ec; vNr = normal / ec; }
 { float so = genre.y / 255.; float h = max(position.y, 0.); if (genre.x > 7.5 && genre.x < 8.5 || genre.x > 13.5 && genre.x < 14.5 || so > .01 && genre.x < 12.5) { float t = uTemps * 1.1 + vAlea * 31.; transformed.xz += uVent.xz * (.0045 * h * (sin(t) + .4 * sin(t * 2.7 + h)) + so * .05 * sin(uTemps * 6. + position.x * 3. + position.y * 4. + vAlea * 9.)); } if (genre.x > 14.5 && genre.x < 15.5) transformed.xz += uVent.xz * uv.y * uv.y * (.22 + .16 * sin(uTemps * 2.3 + vAlea * 40. + instX) + .06 * sin(uTemps * 5.7 + vAlea * 90.)); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vPm, vNr; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige, uVitres; uniform vec2 uRoche; uniform highp sampler2DArray uFeuC, uFeuN; ${GLSL_BRUIT}${GLSL_TEXTURES}`)
+varying vec4 vTeinte; varying vec3 vGenre; varying vec3 vRepos, vPm, vNr; varying vec2 vTete; varying float vAlea; uniform vec3 uCiel, uSol; uniform float uManteau, uNeige, uVitres; uniform vec2 uRoche; uniform highp sampler2DArray uFeuC, uFeuN; ${GLSL_BRUIT}${GLSL_TEXTURES}${GLSL_MOTIFS}`)
       .replace('#include <map_fragment>', `
-float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, peint = abs(ge - 21.) < .5, verre = abs(ge - 5.) < .5, brique = abs(ge - 11.) < .5, enduit = abs(ge - 12.) < .5, lumiere = abs(ge - 13.) < .5, feuillu = abs(ge - 14.) < .5, herbes = abs(ge - 15.) < .5, etoffe = ge > .5 && ge < 1.5 || ge > 5.5 && ge < 6.5, cuirD = ge > 1.5 && ge < 2.5, marbre = abs(ge - 17.) < .5, platre = abs(ge - 22.) < .5;
+float ge = floor(vGenre.x + .5), ao = vTeinte.a; vec3 teint = pow(vTeinte.rgb * 1.6, vec3(2.2)); bool feuille = abs(ge - 8.) < .5, bois = abs(ge - 7.) < .5, blanc = abs(ge - 10.) < .5, metal = abs(ge - 3.) < .5, peint = abs(ge - 21.) < .5, verre = abs(ge - 5.) < .5, brique = abs(ge - 11.) < .5, enduit = abs(ge - 12.) < .5, lumiere = abs(ge - 13.) < .5, feuillu = abs(ge - 14.) < .5, herbes = abs(ge - 15.) < .5, tapis = abs(ge - 23.) < .5, cruche = abs(ge - 24.) < .5, khes = abs(ge - 25.) < .5, etoffe = ge > .5 && ge < 1.5 || ge > 5.5 && ge < 6.5 || tapis || khes, cuirD = ge > 1.5 && ge < 2.5, marbre = abs(ge - 17.) < .5, platre = abs(ge - 22.) < .5 || cruche; if (tapis) teint = motifTapis(vRepos.xz); if (khes) teint = motifKhes(vTete, teint, vAlea);
 vec3 nR = normalize(vNr), aM = vPm + vAlea * vec3(7.3, 3.1, 5.7), pG = vPm; float gros = bruit3(vRepos * 1.7 + vAlea * 40.), rug = roughness, rouille = 0.; Mat M = Mat(vec3(1.), .5, vec3(0.));
 if (feuille || feuillu || herbes) {
   bool grain = herbes && vGenre.y > 100.; float co = feuille ? 0. : feuillu ? 1. : grain ? 3. : 2.; vec2 q = vTete; if (feuillu) { float an = floor(fract(vAlea * 7.) * 4.) * 1.5708; q -= .5; q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q + .5; } else if (vAlea > .5) q.x = 1. - q.x; vec2 qi = vec2(q.x, 1. - q.y), dx = dFdx(qi), dy = dFdy(qi);
@@ -37,6 +61,7 @@ if (feuille || feuillu || herbes) {
   else M = tirer3(mt, P, N, ta);
   float force = platre ? .30 : brique ? .9 : bois ? .55 : marbre ? .06 : metal ? .5 : peint ? .35 : etoffe ? .8 : 1.; M.g *= force;
   if (peint) { float ro = smoothstep(.20, .60, M.c.r - M.c.b) * smoothstep(.42, .70, gros); teint = mix(teint * (.80 + .20 * M.c) * (.88 + .24 * gros), vec3(.13, .050, .022), ro * .7); } else if (metal) { rouille = smoothstep(.10, .45, M.c.r - M.c.b); teint = mix(teint * (.75 + .25 * M.c), vec3(.16, .060, .026) * (.7 + .6 * M.h), rouille * .85); } else teint *= mix(vec3(1.), M.c, brique ? .92 : bois ? .85 : etoffe ? .8 : marbre ? .10 : platre ? .30 : 1.) * (marbre ? 1. : platre ? .92 + .16 * gros : .80 + .40 * gros);
+  if (cruche) teint = motifCruche(vRepos, teint, .55 + .40 * smoothstep(.2, .7, M.h)); if (tapis) teint *= .80 + .40 * bruit3(vec3(3., 5., vRepos.z * 9.));
   if (enduit) { float t = bruit3(vPm * vec3(.9, .35, .9) + 5.); teint = mix(teint, vec3(.20, .135, .085), smoothstep(.60, .85, bruit3(vPm * .55 + 9.) + (.5 - M.h) * .35) * .55) * (.82 + .30 * t); }
   ao *= mix(.62, 1., smoothstep(.12, .55, M.h)); rug = metal ? mix(.40 + .2 * gros, .9, rouille) : bois ? .74 - .12 * M.h : brique ? .90 : marbre ? .28 : peint ? .52 + .25 * gros : rug;
 } else M.h = .5;

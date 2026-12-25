@@ -4,7 +4,7 @@
 /** Une foule : le même personnage léger, posé à N instants d'un mouvement, recopié partout. Chaque pas glisse vers le suivant. */
 class Foule {
   constructor(f, modele, phases, lieux, { teintes = null, ech = [.94, 1.05], vitesse = 1, duree = 1, graine = 5, ombre = true, propre = false } = {}) {
-    const T = THREE, h = des(graine), N = phases.length; this.f = f; this.N = N; this.u = h() * N; this.rythme = N / duree * vitesse; this.pas = { value: 0, propre }; this.propre = propre; this.L = lieux.map((p, i) => ({ x: 0, z: 0, a: 0, y: null, e: mele(ech[0], ech[1], h()), g: Math.floor(h() * N), alea: h(), q: 0, ...p, i })); if (propre) this.L.forEach(p => { p.g = 0; });
+    const T = THREE, h = des(graine), N = phases.length; this.f = f; this.N = N; this.u = h() * N; this.rythme = N / duree * vitesse; this.pas = { value: 0, propre }; this.propre = propre; this.L = lieux.map((p, i) => ({ x: 0, z: 0, a: 0, y: null, e: mele(ech[0], ech[1], h()), g: Math.floor(h() * N), alea: h(), q: 0, ...p, i })); if (propre) this.L.forEach(p => { p.g = 0; }); else modele.g.index.leger ||= Tri.alleger(modele.g);
     this.G = phases.map((p, k) => { const g = new T.BufferGeometry(), s = phases[(k + 1) % N]; for (const n of ['teinte', 'genre', 'uv']) g.setAttribute(n, modele.g.attributes[n]); g.setIndex(modele.g.index); g.setDrawRange(modele.g.drawRange.start, modele.g.drawRange.count); g.setAttribute('position', p.p); g.setAttribute('normal', p.n); g.setAttribute('suite', s.p); g.setAttribute('suiteN', s.n); return g; });
     const m = this.m = matierePerso(modele.visage, f.U, { foule: this.pas }), C = new T.Color(), blanc = new T.Color(1, 1, 1), n = this.L.length; this.M = this.G.map((g, k) => { const t = new T.InstancedMesh(g, m, Math.max(1, this.L.filter(p => p.g === k).length)); t.count = 0; t.castShadow = ombre; t.receiveShadow = true; t.frustumCulled = false; f.scene.add(t); return t; });
     for (const p of this.L) { const t = this.M[p.g]; p.k = t.count++; t.setColorAt(p.k, teintes ? C.set(p.teinte = teintes[Math.floor(h() * teintes.length)]) : blanc); } this.q = new T.Quaternion(); this.V = V3(); this.E = V3(); this.X = new T.Matrix4(); this.visible = true; this.bouge = null; this.placer(); if (propre) this.G[0].setAttribute('aPas', this.aPas = new T.InstancedBufferAttribute(new Float32Array(n), 1));
@@ -40,6 +40,47 @@ class Doublures {
     const C = f.camera, v = Doublures.V ||= V3(), T = [], pris = new Set(), n = new Map(), max = f.qualite >= 1 ? 9 : 3; for (const R of f.releves) for (const p of R.F.visible ? R.F.L : []) { if (p.cache || !R.F.M[p.g].visible) continue; const s = R.taille(p, C, v); if (s > (p.double ? .36 : .45)) T.push({ R, p, s: p.double ? s * 1.4 : s }); }
     T.sort((a, b) => b.s - a.s); for (const { R, p } of T) { const c = n.get(R) || 0; if (pris.size >= max) break; if (c < R.D.length) { n.set(R, c + 1); pris.add(p); } }
     for (const R of f.releves) { let change = false; for (const d of R.D) if (d.p && !pris.has(d.p)) { R.rendre(d); change = true; } for (const q of T) if (q.R === R && !q.p.double && pris.has(q.p)) { R.relever(R.D.find(d => !d.p), q.p); change = true; } if (change) R.F.placer(); for (const d of R.D) if (d.p) R.poser(d); }
+  }
+}
+
+/** Le tri des exemplaires. D'un modèle recopié cent fois, on ne dessine que ceux que la caméra voit (ou dont elle voit l'ombre) ; et dès que ses facettes passeraient sous deux points de l'écran, une forme allégée suffit. L'original reste la source : les films continuent de le placer, de le cacher, de le teinter ; ce sont ses trois copies (entière, allégée, silhouette) qui passent à l'image. */
+class Tri {
+  constructor(t) {
+    const n = t.instanceMatrix.count; this.t = t; t.tri = this; t.layers.disableAll(); this.V = new THREE.Matrix4();
+    this.M = [0, 1, 2].map(() => { const m = new THREE.InstancedMesh(t.geometry, t.material, n); m.tri = this; m.frustumCulled = m.visible = m.matrixAutoUpdate = false; m.renderOrder = t.renderOrder; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (t.instanceColor) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } t.add(m); return m; });
+  }
+  /** Vaut-il la peine d'être trié ? Pas les étincelles ni les objets de quelques facettes. */
+  static digne(o) { const g = o.geometry, n = g?.index ? g.index.count / 3 : 0; return o.isInstancedMesh && !o.tri && n > 90 && n * o.instanceMatrix.count > 3000 && (o.material.isMeshStandardMaterial || o.material.isMeshLambertMaterial) && !Object.values(g.attributes).some(a => a.isInstancedBufferAttribute); }
+  /** Deux jeux de facettes plus légers, sur les mêmes sommets : les sommets d'une même case (même membre, même matière, même versant) n'en font plus qu'un. Rangés sur l'index, que tous les instants d'une foule se partagent. */
+  static alleger(g) {
+    const P = g.attributes.position, N = g.attributes.normal, G = g.attributes.genre, S = g.attributes.skinIndex, W = g.attributes.skinWeight, I = g.index.array, n = P.count, i0 = g.drawRange.start, i1 = Math.min(I.length, i0 + g.drawRange.count), v = V3(), p = new Float32Array(n * 3), classe = new Uint16Array(n); g.computeBoundingBox(); const b = g.boundingBox, T = b.getSize(V3()), R = Math.max(T.x, T.y, T.z);
+    const membre = i => { let k = 0, w = -1; for (let j = 0; j < 4; j++) { const q = W.getComponent(i, j); if (q > w) { w = q; k = S.getComponent(i, j); } } const o = OS_CINE[k] || '', c = o.at(-1); return c !== 'G' && c !== 'D' ? 0 : (/^(cuisse|tibia|jambe|pied|orteil)/.test(o) ? 1 : 3) + (c === 'D' ? 1 : 0); };
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).sub(b.min).toArray(p, i * 3); const x = N.getX(i), y = N.getY(i), z = N.getZ(i), X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z), a = X > Y && X > Z ? (x > 0 ? 0 : 1) : Y > Z ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5; classe[i] = a + 6 * (S && W ? membre(i) : 0) + 30 * (G ? Math.round(G.getX(i)) : 0); }
+    const faire = c => {
+      const cases = new Map(), K = new Uint32Array(n), L = []; for (let i = 0; i < n; i++) { const k = Math.floor(p[i * 3] / c + .5) + 1024 * (Math.floor(p[i * 3 + 1] / c + .5) + 1024 * Math.floor(p[i * 3 + 2] / c + .5)); let q = cases.get(k); if (q === undefined) { cases.set(k, q = L.length); L.push([]); } K[i] = q; L[q].push(i); }
+      /* dans chaque case, un point : celui où le plus de versants se touchent (l'arête), le plus au milieu ; puis chaque versant prend son sommet le plus proche de ce point */
+      const chef = new Uint32Array(n); for (const l of L) { let x = 0, y = 0, z = 0; const vus = new Map(); for (const i of l) { x += p[i * 3]; y += p[i * 3 + 1]; z += p[i * 3 + 2]; const k = p[i * 3] + p[i * 3 + 1] * 7919 + p[i * 3 + 2] * 104729; let s = vus.get(k); if (!s) vus.set(k, s = new Set()); s.add(classe[i]); } x /= l.length; y /= l.length; z /= l.length; let m = -1, o = 0; for (const i of l) { const d = Math.hypot(p[i * 3] - x, p[i * 3 + 1] - y, p[i * 3 + 2] - z) / c, s = vus.get(p[i * 3] + p[i * 3 + 1] * 7919 + p[i * 3 + 2] * 104729).size - d; if (s > m || m === -1) { m = s; o = i; } } const D = new Map(); for (const i of l) { const d = Math.hypot(p[i * 3] - p[o * 3], p[i * 3 + 1] - p[o * 3 + 1], p[i * 3 + 2] - p[o * 3 + 2]), q = D.get(classe[i]); if (!q || d < q[0]) D.set(classe[i], [d, i]); } for (const i of l) chef[i] = D.get(classe[i])[1]; }
+      const J = [], deja = new Set(); for (let i = i0; i < i1; i += 3) { const a = I[i], e = I[i + 1], f = I[i + 2], A = K[a], E = K[e], F = K[f]; if (A === E || E === F || A === F) continue; const m = Math.min(A, E, F), [x, y] = m === A ? [E, F] : m === E ? [F, A] : [A, E], k = m + n * (x + n * y); if (deja.has(k)) continue; deja.add(k); J.push(chef[a], chef[e], chef[f]); } return J;
+    };
+    const cible = part => { let a = R / 160, z = R / 5, J = null, c = a; for (let k = 0; k < 7; k++) { const m = Math.sqrt(a * z); J = faire(m); c = m; const r = J.length / Math.max(1, i1 - i0); if (Math.abs(r / part - 1) < .15) break; if (r > part) a = m; else z = m; } return { c, index: new THREE.BufferAttribute(n > 65535 ? new Uint32Array(J) : new Uint16Array(J), 1) }; };
+    return [cible(.30), cible(.07)];
+  }
+  /** La géométrie `g` sous sa forme légère n° k (1 ou 2). */
+  static forme(g, k) { if (!k) return g; const L = g.index.leger ||= Tri.alleger(g); return (g.legers ||= [])[k] ||= (() => { const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L[k - 1].index); return q; })(); }
+  /** Juste avant de dessiner. */
+  static tour(f) {
+    const S = f.scene; if (S.children.length !== f.nTri) { S.traverse(o => { if (o.isInstancedMesh && Tri.digne(o)) (f.tris ||= []).push(new Tri(o)); }); f.nTri = S.children.length; } if (!f.tris) return;
+    const C = f.camera, E = C.projectionMatrix.elements, H = f.h * f.ratio / 2 * E[5], d = V3().copy(f.cleDir).transformDirection(C.matrixWorldInverse), pente = Math.max(.06, f.cleDir.y), jour = f.cle.castShadow && f.cle.intensity > 0; for (const q of f.tris) q.trier(C.matrixWorldInverse, E[0], E[5], H, jour ? d : null, pente);
+  }
+  trier(vue, ex, ey, H, soleil, pente) {
+    const t = this.t, M = this.M; if (!t.visible) return; const g = t.geometry, L = g.index.leger ||= Tri.alleger(g), c1 = L[0].c, c2 = L[1].c; if (!g.boundingSphere) g.computeBoundingSphere(); t.updateWorldMatrix(true, false); const V = this.V.multiplyMatrices(vue, t.matrixWorld).elements, s = g.boundingSphere, X = s.center.x, Y = s.center.y, Z = s.center.z, R = s.radius * 1.08, A = t.instanceMatrix.array, K = t.instanceColor?.array, bx = Math.hypot(ex, 1), by = Math.hypot(ey, 1), n = [0, 0, 0], ombre = soleil && t.castShadow;
+    const vu = (x, y, z, r) => z + r > .05 && Math.abs(x) * ex - z <= r * bx && Math.abs(y) * ey - z <= r * by;
+    for (let i = 0, e = t.count; i < e; i++) {
+      const o = i * 16, k = Math.hypot(A[o], A[o + 1], A[o + 2]); if (k < 2e-3) continue; const a = A[o] * X + A[o + 4] * Y + A[o + 8] * Z + A[o + 12], b = A[o + 1] * X + A[o + 5] * Y + A[o + 9] * Z + A[o + 13], c = A[o + 2] * X + A[o + 6] * Y + A[o + 10] * Z + A[o + 14], x = V[0] * a + V[4] * b + V[8] * c + V[12], y = V[1] * a + V[5] * b + V[9] * c + V[13], z = -(V[2] * a + V[6] * b + V[10] * c + V[14]), r = R * k;
+      if (!vu(x, y, z, r)) { if (!ombre) continue; const l = Math.min(16, 1.4 * r / pente); if (!vu(x - soleil.x * l, y - soleil.y * l, z + soleil.z * l, r) && !vu(x - soleil.x * l * .5, y - soleil.y * l * .5, z + soleil.z * l * .5, r)) continue; }
+      const px = k * H / Math.max(.1, z - r), q = px * c2 < 1.8 ? 2 : px * c1 < 1.8 ? 1 : 0, m = M[q], B = m.instanceMatrix.array, j = n[q]++, w = j * 16; for (let u = 0; u < 16; u++) B[w + u] = A[o + u]; if (K) { const D = m.instanceColor.array; D[j * 3] = K[i * 3]; D[j * 3 + 1] = K[i * 3 + 1]; D[j * 3 + 2] = K[i * 3 + 2]; }
+    }
+    for (let q = 0; q < 3; q++) { const m = M[q], j = m.count = n[q]; m.visible = j > 0; if (!j) continue; m.geometry = Tri.forme(g, q); m.material = t.material; m.castShadow = t.castShadow; m.receiveShadow = t.receiveShadow; m.customDepthMaterial = t.customDepthMaterial; const I = m.instanceMatrix; I.clearUpdateRanges(); I.addUpdateRange(0, j * 16); I.needsUpdate = true; if (K) { const c = m.instanceColor; c.clearUpdateRanges(); c.addUpdateRange(0, j * 3); c.needsUpdate = true; } }
   }
 }
 

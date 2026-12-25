@@ -4,7 +4,7 @@
 const Textures = {
   NOMS: ['pierre', 'falaise', 'rocher', 'terre', 'herbe', 'feuilles', 'gravier', 'neige', 'bois', 'torchis', 'brique', 'ecorce', 'tole', 'bache', 'marbre'],
   /** La couche que demande chaque genre écrit sur les sommets d'un décor. */
-  GENRES: { 1: 'bache', 3: 'tole', 6: 'bache', 7: 'bois', 9: 'pierre', 10: 'neige', 11: 'brique', 12: 'torchis', 16: 'ecorce', 17: 'marbre', 18: 'terre', 19: 'falaise', 20: 'gravier', 21: 'tole', 22: 'torchis' },
+  GENRES: { 1: 'bache', 3: 'tole', 6: 'bache', 7: 'bois', 9: 'pierre', 10: 'neige', 11: 'brique', 12: 'torchis', 16: 'ecorce', 17: 'marbre', 18: 'terre', 19: 'falaise', 20: 'gravier', 21: 'tole', 22: 'torchis', 23: 'bache', 24: 'torchis', 25: 'bache' },
   FINES: ['peau', 'toile', 'serge', 'laine', 'cuir', 'plis', 'acier', 'ripstop', 'soie', 'broderie', 'cheveu', 'tricot', 'gomme'],
   vus: new Set(),
 
