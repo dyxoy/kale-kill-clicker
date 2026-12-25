@@ -203,7 +203,7 @@ class Acteur {
   /** Le vêtement suit la pose : debout, assis, ou entre les deux. */
   _etoffe() {
     const S = this.assise || null, w = S ? AISANCES.doux(borne(S.p ?? 1)) : 0, E = this.etoffe; if (E ? E.S === S && E.w === w : !S) return; this.etoffe = { S, w };
-    for (const o of Object.values(this.pieces)) { const m = o.userData.modele; if (!m?.assis) continue; const P = w > 0 ? Etoffe.pose(m, S) : null; o.geometry = !P ? m.g : w < 1 ? Etoffe.entre(this, o, m, P, w) : Etoffe.assise(m, P); }
+    for (const o of Object.values(this.pieces)) { const m = o.userData.modele; if (!m?.assis) continue; const P = w > 0 ? Etoffe.pose(m, S) : null; o.geometry = !P ? o.userData.debout || m.g : w < 1 ? Etoffe.entre(this, o, m, P, w) : Etoffe.assise(m, P); }
   }
   _monde() { this.racine.updateMatrixWorld(true); }
 

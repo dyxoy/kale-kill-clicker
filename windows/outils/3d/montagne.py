@@ -35,15 +35,31 @@ def sapin_loin(): return arbre_(8.5, 13, 7, 5, segs=1, envergure=.31)
 
 @decor
 def genevrier():
-    """Le genévrier mort de la crête : un tronc vrillé, des bras nus."""
+    """Le genévrier mort de la crête : un tronc vrillé qui s'évase en racines, des bras nus aux bouts cassés, l'écorce en lanières."""
     h = np.random.RandomState(8); L = []
     def pousse(p, d, l, r, prof):
         ch = [p]; q = p.copy(); dd = d.copy(); n = 7
         for i in range(n): dd = dd + h.randn(3) * .30 + np.array([.10, .05 if prof else .10, 0]); dd /= np.linalg.norm(dd); q = q + dd * l / n; ch.append(q.copy())
-        L.append(tube(ch, np.linspace(r, r * (.45 if prof < 3 else .15), n + 1), 7 if prof < 2 else 5, couleur='#6a6058' if prof < 2 else '#59504a', genre=BOIS))
+        R = np.linspace(r, r * (.45 if prof < 3 else .15), n + 1); e = R[-1]; c = np.array(ch + [q + dd * e * k for k in (1.6, 2.8, 3.4)]); R = np.concatenate([R, e * np.array([.72, .34, .05])]); N, K = [(26, 4), (14, 3), (8, 2), (5, 1)][prof]
+        if prof == 0: s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); R = R * (1 + 1.15 * np.exp(-(s / .34) ** 1.5))
+        g = tige(c, R, N, K, couleur='#6a6058' if prof < 2 else '#59504a', genre=ECORCE)
+        if prof < 2:
+            m = len(g.v) // N; v = g.v[:m * N].reshape(m, N, 3); o = v.mean(1, keepdims=True); s = np.linspace(0, l, m)[:, None]; a = np.arange(N)[None] / N * 2 * np.pi; pied = np.exp(-(s / .5) ** 2) if prof == 0 else 0 * s
+            k = 1 + (.085 + .20 * pied) * np.cos(5 * a + 3.1 * s + 1.) + .05 * np.cos(3 * a - 2.2 * s + prof) + .03 * np.cos(9 * a + 6 * s); g.v[:m * N] = (o + (v - o) * k[..., None]).reshape(-1, 3); g.c[:m * N] *= (.72 + .30 * lisse(.88, 1.10, k)).reshape(-1, 1)
+        L.append(g)
         if prof < 3:
             for i in range(3 if prof else 5): k = 2 + int(h.rand() * (n - 2)); e = h.randn(3); e[1] = abs(e[1]) * .6 + .15; e /= np.linalg.norm(e); pousse(ch[k], e, l * (.45 + .25 * h.rand()), r * (.55 - .06 * prof), prof + 1)
-    pousse(np.array([0, -.25, 0.]), np.array([.12, 1, .05]), 3.6, .20, 0); L.append(tour([(.42, -.2), (.30, .05), (.20, .35), (.14, .7)], 9, couleur='#6a6058', genre=BOIS).tremble(.05, 5)); return unir(L)
+    pousse(np.array([0, -.25, 0.]), np.array([.12, 1, .05]), 3.6, .20, 0)
+    # ce qu'on voit quand on l'arrache : des racines tordues, cassées au bout, et la motte de terre qu'elles serrent
+    for i in range(10):
+        a = (i + .5 * h.rand()) / 10 * 2 * np.pi; o = np.array([np.cos(a), 0, np.sin(a)]); q = o * .17 + [0, -.16, 0]; dd = o * .9 + [0, -.55, 0]; l = .62 + .42 * h.rand(); r = .058 + .030 * h.rand(); ch = [o * .05 + [0, -.02, 0], q]
+        for k in range(6): dd = dd + h.randn(3) * .34 + [0, -.16, 0]; dd /= np.linalg.norm(dd); q = q + dd * l / 6; ch.append(q.copy())
+        L.append(tige(np.array(ch), r * np.array([1.05, 1, .84, .70, .54, .40, .26, .10]), 9, 2, couleur='#5a4c40', genre=ECORCE))
+        for j in range(3):
+            p = ch[3 + j].copy(); e = h.randn(3) + [0, -.5, 0]; e /= np.linalg.norm(e); c = [p]
+            for k in range(4): e = e + h.randn(3) * .4; e /= np.linalg.norm(e); p = p + e * (.05 + .05 * h.rand()); c.append(p.copy())
+            L.append(tige(np.array(c), r * np.array([.36, .28, .20, .13, .05]), 5, 1, couleur='#54473c', genre=ECORCE))
+    m = caillou(.31, 4, 12, .5, .66, 3, couleur='#4a3a2c', genre=TERRE); m.va(0, -.32, 0); L.append(m); return unir(L)
 
 for i, (r, p, g) in enumerate([((1.0, 1.0, .85), .80, 1), ((.62, .62, .80), .95, 2), ((1.9, 1.9, 1.5), 1.0, 3)]): D[f'rocher{i + 1}'] = lambda r=r, p=p, g=g: bloc_roche((r[0], r[1] * p, r[2]), graine=g + 40, couleur='#6e6f73', genre=PIERRE).aretes(30).va(0, r[1] * p * .45, 0).salit(.35, 1.6)
 
@@ -88,6 +104,14 @@ def cabane():
 
 @decor
 def muret(): return unir(mur(3.2, .95, .55, 7, cote=.30, n=2), bloc(2.86, .74, .20, couleur='#26231f', genre=PIERRE).va(0, .42, 0))
+@decor
+def treteau():
+    """Un tréteau de chantier : une lisse, quatre pieds écartés, deux entretoises."""
+    P = [bloc(.82, .075, .095, couleur='#7d6040').va(0, .7225, 0)]
+    for s in (1, -1):
+        for z in (1, -1): P.append(bloc(.062, .765, .042, couleur='#745839').tourne('x', -15.5 * z).va(s * .32, .369, z * .133))
+        P.append(bloc(.040, .070, .330, couleur='#6b5034').va(s * .362, .300, 0))
+    return unir(P).tremble(.002, 9)
 @decor
 def caisse():
     p = [bloc(.62, .055, .40, couleur='#6b5236').va(0, .03 + .115 * k, 0) for k in (0, 3)] + [bloc(.62, .105, .03, couleur='#75593a').va(0, .06 + .115 * k + .02, s * .19) for k in range(3) for s in (1, -1)] + [bloc(.03, .105, .38, couleur='#6b5236').va(s * .30, .08 + .115 * k, 0) for k in range(3) for s in (1, -1)] + [bloc(.05, .34, .045, couleur='#4e3a24').va(s * .24, .19, z * .21) for s in (1, -1) for z in (1, -1)]; return unir(p).salit(.4, 14)

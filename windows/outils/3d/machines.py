@@ -238,19 +238,44 @@ def dhol():
 def cerf_volant(): 
     f = [[0, .42, 0], [.36, .06, .0], [0, -.38, 0], [-.36, .06, .0], [0, .05, .05]]; P = [Forme([f[4], f[3], f[0]], [[0, 2, 1]], couleur='#e9e4d4', genre=T_), Forme([f[4], f[2], f[3]], [[0, 2, 1]], couleur='#e9e4d4', genre=T_), Forme([f[4], f[0], f[1]], [[0, 2, 1]], couleur='#128a4a', genre=T_), Forme([f[4], f[1], f[2]], [[0, 2, 1]], couleur='#128a4a', genre=T_)]; P += [Forme(q.v - [0, 0, .004], [r[::-1] for r in q.f], couleur=c, genre=T_) for q, c in zip(P, ['#e9e4d4', '#e9e4d4', '#128a4a', '#128a4a'])]
     return unir(P + [tube([f[0], f[4], f[2]], .004, 4, couleur='#8a6a3c'), tube([f[1], f[4], f[3]], .004, 4, couleur='#8a6a3c')] + [pave(.05 * sin(k * 1.3), -.44 - .11 * k, 0, .05, .06, .004, ('#128a4a', '#e9e4d4')[k % 2], T_, ro=35 * sin(k * 2.)) for k in range(8)] + [tube([(0, -.38, 0), (.04, -.8, 0), (-.03, -1.25, 0)], .002, 3, couleur='#e9e4d4', genre=T_)])
+def _boitier():
+    """Le boîtier d'une montre d'homme de 1940 : fond, carrure, lunette, quatre cornes cambrées, barrettes, couronne cannelée à trois heures. Le cadran se dessine à l'écran."""
+    A = dict(couleur='#c4c8cc', genre=M)
+    corps = tour(galbe([(0, -.0072), (.0128, -.0072), (.0146, -.0070), (.0158, -.0060), (.0166, -.0044), (.0168, -.0026), (.0167, -.0006), (.0163, .0004), (.0166, .0006), (.0167, .0012), (.0163, .0022), (.0156, .0029), (.0150, .0031), (.0145, .0028), (.0143, .0018)], 3, vifs=(1, 7, 14)), 72, 'z', **A)
+    P = []
+    for s_ in (1, -1):
+        for c_ in (1, -1):
+            g = tige([(.0084 * c_, .0128 * s_, -.0030), (.0088 * c_, .0158 * s_, -.0029), (.0091 * c_, .0190 * s_, -.0038), (.0092 * c_, .0216 * s_, -.0060), (.0092 * c_, .0226 * s_, -.0078), (.0092 * c_, .0228 * s_, -.0086)], [.0024, .0024, .0021, .0017, .0012, .0002], 14, 4, **A); x0 = .0090 * c_; g.v[:, 0] = x0 + (g.v[:, 0] - x0) * .72; P.append(g)
+        P.append(tige([(x, .0213 * s_, -.0066) for x in (-.0086, 0, .0086)], .00055, 8, **A))
+    k = tour(galbe([(0, -.0008), (.0017, -.0008), (.0021, -.0003), (.0021, .0016), (.0018, .0022), (0, .0025)], 3, vifs=(1,)), 72, 'x', **A); r = np.hypot(k.v[:, 1], k.v[:, 2]); q = 1 - .055 * (cos(np.arctan2(k.v[:, 2], k.v[:, 1]) * 18) < 0) * (r > .0019); k.v[:, 1:] *= q[:, None]
+    return unir(corps, P, k.va(.0172, 0, -.0016))
+def _cuir(rangs, larg, ep, **o):
+    """Une bande de cuir le long de `rangs` [(centre, normale)] : tranche arrondie, bord teint, deux coutures claires."""
+    n = len(rangs); prof = [(-.97, .10), (-1, .45), (-.955, .86), (-.86, 1.0), (-.80, .90), (-.74, 1.04), (-.35, 1.16), (0, 1.20), (.35, 1.16), (.74, 1.04), (.80, .90), (.86, 1.0), (.955, .86), (1, .45), (.97, .10), (.60, 0), (0, 0), (-.60, 0)]
+    g = nappe([[[x * larg[i], *(np.asarray(c) + np.asarray(nn) * z * ep[i])] for x, z in prof] for i, (c, nn) in enumerate(rangs)], couleur='#4a2c1a', genre=2, **o); m = len(prof); J = np.arange(n * m) % m; I = np.arange(n * m) // m; g.c[:n * m][(J == 4) | (J == 10)] = hx('#23130b'); g.c[:n * m][((J == 4) | (J == 10)) & (I % 4 < 2)] = hx('#c9a878'); g.c[:n * m][(J <= 2) | ((J >= 12) & (J <= 14))] = hx('#2c1810'); return g
+def _boucle(y, z, a):
+    """La boucle d'acier et son ardillon, à plat dans le repère (x, y), puis posée."""
+    A = dict(couleur='#b9bdc2', genre=M); w, h = .0108, .0062; Q = [(w * np.sign(cos(t)) * abs(cos(t)) ** .45, h * np.sign(sin(t)) * abs(sin(t)) ** .45, 0) for t in np.linspace(0, 2 * pi, 41)[:-1]]
+    return unir(tube(Q, .00095, 9, ferme=True, **A), tige([(0, -h, .0002), (0, -.001, .0016), (0, h + .0006, .0012)], [.0008, .0007, .0005], 8, **A)).tourne('x', a).va(0, y, z)
 @decor
 def montre():
-    """Une montre d'homme de 1940 : boîtier, cornes, couronne à trois heures, bracelet de cuir autour du poignet (son centre est à z = -.0277). Le cadran se dessine à l'écran."""
-    n = 44; ry, rz, e, V, F_ = .0272, .0205, .0021, [], []; C_ = []
-    for k in range(n):
-        t = 2 * pi * k / n; w = .0088 if cos(t) > -.2 else .0076
-        for (x, r) in ((-w, e), (w, e), (w, 0), (-w, 0)): V.append((x, sin(t) * (ry + r), -.0277 + cos(t) * (rz + r))); C_.append(1)
-    for k in range(n):
-        for a in range(4): b = (a + 1) % 4; q = (k + 1) % n; F_.append([k * 4 + a, k * 4 + b, q * 4 + b, q * 4 + a])
-    B = Forme(np.array(V, float), F_, couleur='#4a2c1a', genre=2)
-    corps = tour([(0, -.0072), (.0150, -.0072), (.0168, -.0050), (.0170, .0008), (.0160, .0028), (.0148, .0032), (.0144, .0018)], 48, 'z', couleur='#c4c8cc', genre=M)
-    cornes = [bloc(.0032, .0090, .0040, biseau=.3, couleur='#b4b8bc', genre=M).tourne('x', -26 * s_).va(.0088 * c_, .0186 * s_, -.0034) for s_ in (1, -1) for c_ in (1, -1)]
-    return unir(B, corps, *cornes, tour([(0, 0), (.0021, 0), (.0023, .0022), (0, .0026)], 14, 'x', couleur='#c4c8cc', genre=M).va(.0168, 0, -.0016))
+    """La montre au poignet : boîtier, bracelet de cuir cousu fermé en anneau (son centre est à z = -.0277), boucle et passants dessous."""
+    n = 132; ry, rz = .0272, .0205; E = [(sin(t) * ry, -.0277 + cos(t) * rz) for t in np.linspace(1.30, 2 * pi - 1.30, 15)]; Q = galbe([(.0204, -.0061), (.0222, -.0072), (.0252, -.0126), *E, (-.0252, -.0126), (-.0222, -.0072), (-.0204, -.0061)], 12); c = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(Q, axis=0).T))]); u = np.linspace(0, 1, n); Q = np.stack([np.interp(u * c[-1], c, Q[:, k]) for k in (0, 1)], 1); d = np.gradient(Q, axis=0); d /= np.hypot(d[:, 0], d[:, 1])[:, None]; r = [(q, np.array([-t[1], t[0]])) for q, t in zip(Q, d)]
+    B = _cuir(r, .0086 - .0012 * lisse(.05, .42, np.minimum(u, 1 - u)), [.0021] * n, bas=True, haut=True); i = [int(np.argmin(abs(Q[:, 0] - y) + 9 * (Q[:, 1] > -.03))) for y in (-.0130, -.0190)]
+    passant = [_cuir([r[k + d] for d in (-2, -1, 0, 1, 2)], [.0086] * 5, [.0036, .0040, .0041, .0040, .0036], bas=True, haut=True) for k in i]
+    return unir(B, _boitier(), _boucle(-.0030, -.0277 - rz - .0026, 180), passant)
+@decor
+def montre_posee():
+    """La même, défaite et posée à plat sur une table (z = -.0086) : les deux brins gardent un peu la courbe du poignet."""
+    def brin(s_, L, pointe):
+        n = 90; u = np.linspace(0, 1, n); y = .0212 + L * u; z = np.maximum(-.0086, -.0066 - .0020 * lisse(0, .10, u)) + .0105 * u ** 2.4 * (L / .10); dy, dz = np.gradient(y), np.gradient(z); nn = np.stack([-dz, dy], 1) / np.hypot(dy, dz)[:, None]; w = .0087 - .0012 * lisse(.05, .7, u)
+        if pointe: w = w * np.sqrt(np.clip(1 - np.clip((u - .93) / .072, 0, 1) ** 2, .003, 1))
+        g = _cuir([((y[i], z[i]), nn[i]) for i in range(n)], w, [.0021] * n, bas=True, haut=True)
+        if s_ < 0: g.v[:, 0] *= -1; g.v[:, 1] *= -1
+        return g, (y, z, nn)
+    a, (ya, za, na) = brin(1, .072, False); b, (yb, zb, nb) = brin(-1, .110, True); trous = [tour([(0, .0002), (.00095, .0002), (.0011, 0), (.0011, -.0006)], 12, 'z', couleur='#120a06', genre=2).va(0, -yb[k], zb[k] + .0027) for k in (46, 52, 58, 64, 70)]
+    pa = _cuir([((ya[k], za[k] - .0004), na[k]) for k in range(66, 71)], [.0086] * 5, [.0036, .0040, .0041, .0040, .0036], bas=True, haut=True)
+    return unir(a, b, _boitier(), trous, pa, _boucle(ya[-1] + .0038, za[-1] + .0012, np.degrees(np.arctan2(za[-1] - za[-6], ya[-1] - ya[-6]))))
 @decor
 def aiguille(): return unir(plaque([(-.0006, -.0035), (-.0008, .004), (0, .0150), (.0008, .004), (.0006, -.0035)], .0003, 'z', couleur='#17181c', genre=M), cyl(.0013, .0005, 0, 0, 0, 'z', '#17181c', n=10))
 @decor
