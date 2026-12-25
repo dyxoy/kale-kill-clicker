@@ -32,13 +32,12 @@ def souffle(x, sr):
     y = sosfilt(butter(2, [180, 3500], 'band', fs=sr, output='sos'), x); h = sr / PAS; n = int(np.ceil(len(y) / h)); a = np.r_[0, np.cumsum(y ** 2)]; b = lambda i: np.clip((i * h).astype(int), 0, len(y)); k = np.arange(n); e = 10 * np.log10((a[b(k + 5)] - a[b(k - 4)]) / (9 * h) + 1e-12); return np.clip((e - np.percentile(e, 99) + 25) / 22, 0, 1)
 
 def bouche(x, sr, texte, jetons, retard):
-    v = souffle(x, sr); n = len(v); L, S = lettres(texte); T = np.full(len(L) + 1, np.nan); lus, tl = [], []
+    v = souffle(x, sr); n = len(v); L, S = lettres(texte); T = np.full(len(L) + 1, np.nan); lus, tl = [], []; parle = np.nonzero(v > .30)[0]; deb, fin = parle[0] / PAS, parle[-1] / PAS
     for k, (j, t) in enumerate(jetons):                      # chaque morceau reconnu étale ses lettres jusqu'au suivant
         q = re.sub(r"[^a-zà-ÿœ]", '', j.lower()); u = jetons[k + 1][1] if k + 1 < len(jetons) else t + .15; d = min(u - t, .07 * max(1, len(q)) + .05)
-        for i, c in enumerate(q): lus.append(c); tl.append(t - retard + d * i / max(1, len(q)))
-    for a, b, m in difflib.SequenceMatcher(None, L, lus, autojunk=False).get_matching_blocks():
-        for i in range(m): T[a + i] = tl[b + i]
-    ok = np.nonzero(~np.isnan(T))[0]; taux = len(ok) / max(1, len(L)); parle = np.nonzero(v > .30)[0]; deb, fin = parle[0] / PAS, parle[-1] / PAS
+        for i, c in enumerate(q): lus.append(c); tl.append(t - retard + d * i / max(1, len(q)) if t - retard > deb - .10 else np.nan)      # une lettre « entendue » avant la voix ne compte pas
+    communs = difflib.SequenceMatcher(None, L, lus, autojunk=False).get_matching_blocks(); taux = sum(m for _, _, m in communs) / max(1, len(L))
+    for a, b, m in communs: T[a:a + m] = tl[b:b + m]
     if taux < .6: q = np.cumsum(v > .3); T = np.interp(np.arange(len(T)) / len(L) * q[-1], q, np.arange(n) / PAS); ok = np.arange(len(T))      # une autre langue : les lettres se partagent les moments où l'on parle
     if np.isnan(T[0]): T[0] = min(deb, np.nanmin(T))
     T[-1] = max(fin, np.nanmax(T[:-1]) + .06); ok = np.nonzero(~np.isnan(T))[0]; T = np.maximum.accumulate(np.interp(np.arange(len(T)), ok, T[ok])); O, F, C, P = np.full(n, .5), np.zeros(n), np.zeros(n), np.zeros(n)

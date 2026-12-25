@@ -17,16 +17,18 @@ const PHOTOS = { 1: 36.1, 18: 79.38, 30: 18.88 }, A = +process.argv[3] || 1;
     while (!f.finie && f.t < t && k++ < 40000) { if (f.attente && !f.attente.manque && f.attente.t > f.attente.delai * .5) { if (g++ % 2) f.attente.manque = true; else f.toucher(); } f.avancer(1 / 120 + h() * .025, false); if (!isFinite(f.camera.position.x + f.camera.quaternion.w + f.camera.fov)) faux.push('caméra perdue à ' + f.t.toFixed(1) + ' s'); }
     return [...(f.casses || []), ...faux.slice(0, 1), ...[...Mix.absents].map(s => 'son absent : ' + s), ...(k >= 40000 ? ['le film ne finit pas'] : [])];
   }, t);
+  const ferme = async (quoi, dites) => { for (let k = 0; await page.evaluate(() => !!Cinema.film); k++) {          // la dernière image est dessinée pour de vrai : sans carte graphique, elle peut prendre une minute
+    if (k > 360) throw new Error(quoi + ' ne se ferme pas : ' + JSON.stringify(await page.evaluate(() => { const f = Cinema.film; return f && { finie: f.finie, t: f.t, tr: f.tr, parleFin: f.parleFin, arret: Cinema.arret, cache: document.hidden }; })) + ' ' + erreurs.slice(dites).join(' ; ')); if (erreurs.length > dites) k += 30; await page.waitForTimeout(500); } };
   for (let ch = A; ch <= Z; ch++) { const dites = erreurs.length;
     await page.evaluate(r => Object.defineProperty(window, 'devicePixelRatio', { value: r, configurable: true }), PHOTOS[ch] ? 1 : .35);   // les machines d'essai n'ont pas de carte graphique
     const t0 = Date.now(); if (ch > A) await page.click('#cinema .suite'); else { await page.waitForFunction(() => Cinema.ouvert, null, { timeout: 8000 }); await page.waitForTimeout(300); if (await page.evaluate(() => $('#cinema').classList.contains('verrou'))) await page.mouse.click(400, 300); }
     await page.waitForFunction(ch => !!Cinema.film && Cinema.i === ch - 1, ch, { timeout: 90000 }); const pret = Date.now() - t0;
     if (PHOTOS[ch]) { await jusque(PHOTOS[ch] - .02); await page.evaluate(() => { Cinema.pause(true); Cinema.film.avancer(1 / 60); }); await page.waitForTimeout(400); await photo(page, '7-film-' + ch); await page.evaluate(() => Cinema.pause(false)); }
-    const mal = await jusque(1e9); await page.waitForFunction(() => !Cinema.film, null, { timeout: 60000 }); assert.strictEqual(await page.evaluate(() => $('#cinema').className), ch < n ? 'entracte' : '', 'après le film ' + ch);
+    const mal = await jusque(1e9), t1 = Date.now(); await ferme('le film ' + ch, dites); const clos = Date.now() - t1; assert.strictEqual(await page.evaluate(() => $('#cinema').className), ch < n ? 'entracte' : '', 'après le film ' + ch);
     const f = await page.evaluate(ch => ({ vu: jeu.e.marques['scene' + ch] === 1 && !!jeu.e.lus[ch - 1], duree: FILMS[ch] }), ch); total += f.duree;
     const mo = await app.evaluate(({ app }) => Object.fromEntries(app.getAppMetrics().map(p => [p.type, Math.round(p.memory.workingSetSize / 1024)])));
     if (!f.vu) mal.push('film non compté'); mal.push(...erreurs.slice(dites)); if (mal.length) ennuis.push(`film ${ch} : ${mal.join(' ; ')}`);
-    console.log(`film ${String(ch).padStart(2)}  ${String(f.duree).padStart(4)} s  ouvert en ${(pret / 1000).toFixed(1)} s  mémoire ${mo.Tab} Mo, carte graphique ${mo.GPU} Mo  ${mal.join(' ; ') || 'bon'}`);
+    console.log(`film ${String(ch).padStart(2)}  ${String(f.duree).padStart(4)} s  ouvert en ${(pret / 1000).toFixed(1)} s, fermé en ${(clos / 1000).toFixed(1)} s  mémoire ${mo.Tab} Mo, carte graphique ${mo.GPU} Mo  ${mal.join(' ; ') || 'bon'}`);
   }
   if (Z < n) { assert.deepStrictEqual(ennuis, []); await app.close(); fs.rmSync(dossier, { recursive: true, force: true }); console.log(`Films ${A} à ${Z} : tout est bon.`); return; }
   await page.waitForTimeout(700); await photo(page, '8-apres-les-films');
