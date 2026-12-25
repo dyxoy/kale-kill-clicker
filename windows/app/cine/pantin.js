@@ -64,14 +64,14 @@ Acteur.prototype.orienterMain = function (cote, axe, paume, q = new THREE.Quater
 };
 
 const POSES_ARME = {                                       // relatives au buste : lieu, direction du canon ; `vise` : le canon suit la cible
-  port: { p: [-.09, -.20, .24], d: [.60, .72, .34] }, repos: { p: [-.17, -.36, .16], d: [.10, -.30, .95] }, hanche: { p: [-.17, -.24, .20], d: [.03, .06, 1], vise: .6, tour: -.35 }, visee: { p: [-.085, .155, .30], d: [0, 0, 1], vise: 1, tour: -.55, tete: 1 }, pointe: { p: [-.13, -.06, .52], d: [.02, .05, 1], vise: .8, tour: -.25 }, epaule: { p: [-.13, .02, .13], d: [-.12, .95, -.28], seule: true }, garde: { p: [-.10, -.14, .30], d: [.28, .42, .86], tour: -.3 }, haut: { p: [-.05, .30, .22], d: [.85, .42, .1] }, presente: { p: [.0, -.13, .34], d: [.02, 1, -.06] }
+  port: { p: [-.09, -.20, .24], d: [.60, .72, .34] }, repos: { p: [-.17, -.36, .16], d: [.10, -.30, .95] }, hanche: { p: [-.17, -.24, .20], d: [.03, .06, 1], vise: .6, tour: -.35 }, visee: { p: [-.085, .155, .30], d: [0, 0, 1], vise: 1, tour: -.55, tete: 1 }, pointe: { p: [-.13, -.06, .52], d: [.02, .05, 1], vise: .8, tour: -.25 }, epaule: { p: [-.13, .02, .13], d: [-.12, .95, -.28], seule: true }, garde: { p: [-.10, -.14, .30], d: [.28, .42, .86], tour: -.3 }, haut: { p: [-.05, .30, .22], d: [.85, .42, .1] }, levee: { p: [-.22, .02, .26], d: [.12, .92, -.36], tour: -.30 }, presente: { p: [.0, -.13, .34], d: [.02, 1, -.06] }
 };
 class ArmeLongue {
   constructor(acteur, objet, scene, pose = 'port') {
     this.a = acteur; this.o = objet; scene.add(objet); this.pose = this.de = pose; this.k = 1; this.duree = .3; this.recul = 0; this.cible = null; this.tenue = true; const V = () => new THREE.Vector3(); this.p = V(); this.d = V(); this.u = V(); this.g = V(); this.r = V(); this.qG = new THREE.Quaternion(); this.qD = new THREE.Quaternion(); this.avantMain = .30; this.m = new THREE.Matrix4();
     this.prendre();
   }
-  prendre() { const A = this.a; this.tenue = true; A.poing.G = .55; A.poing.D = .72; A.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, coude: () => this._coude('G'), poids: 1 }; A.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, coude: () => this._coude('D'), poids: 1 }; if (!this.f) A.avant.push(this.f = dt => this.maj(dt)); return this; }
+  prendre() { const A = this.a; this.tenue = true; A.poing.G = A.empoigne('G', ...ArmeLongue.R.G).poing; A.poing.D = A.empoigne('D', ...ArmeLongue.R.D).poing; A.ik.G = { cible: () => this.tenue && !POSES_ARME[this.pose].seule ? this.g : null, q: () => this.qG, coude: () => this._coude('G'), poids: 1 }; A.ik.D = { cible: () => this.tenue ? this.r : null, q: () => this.qD, coude: () => this._coude('D'), poids: 1 }; if (!this.f) A.avant.push(this.f = dt => this.maj(dt)); return this; }
   passer(pose, duree = .3) { if (pose !== this.pose) { this.de = this.pose; this.pose = pose; this.k = 0; this.duree = duree; } return this; }
   viser(c) { this.cible = Array.isArray(c) ? enV(c) : c && c.tetePos ? () => c.point('poitrine', 0, .05, .1) : c; return this; }
   tirer(force = 1) { this.recul = Math.min(1.5, this.recul + force); this.a.sursaut.x = Math.max(-.8, this.a.sursaut.x - .42 * force); }
@@ -89,8 +89,8 @@ class ArmeLongue {
     this.recul = Math.max(0, this.recul - dt * 7 * (.35 + this.recul)); const rc = this.recul; this.p.addScaledVector(this.d, -.075 * rc); this.p.y += .018 * rc; this.d.y += .12 * rc; this.d.normalize();
     this.u.copy(T.HAUT).addScaledVector(this.d, -this.d.y); if (this.u.lengthSq() < .02) this.u.set(0, 0, -1).applyQuaternion(T.Q2); this.u.normalize(); T.V5.crossVectors(this.u, this.d).normalize(); this.u.crossVectors(this.d, T.V5); this.o.quaternion.setFromRotationMatrix(this.m.makeBasis(T.V5, this.u, this.d)); this.o.position.copy(this.p); this.o.updateMatrixWorld(true);
     /* les deux mains se posent sur le bois */
-    const x = T.V5; A.orienterMain('G', T.V6.copy(this.d).addScaledVector(x, .10), T.V7.copy(this.u).addScaledVector(x, -.30), this.qG); this.g.copy(this.p).addScaledVector(this.d, this.avantMain).addScaledVector(this.u, -.010); this._creux('G', this.qG, this.g);
-    A.orienterMain('D', T.V6.copy(this.d).multiplyScalar(.80).addScaledVector(this.u, .55), T.V7.copy(x).addScaledVector(this.u, .15), this.qD); this.r.copy(this.p).addScaledVector(this.d, -.045).addScaledVector(this.u, -.012); this._creux('D', this.qD, this.r);
+    const x = T.V5; A.orienterMain('G', T.V6.copy(this.d).addScaledVector(x, .10), T.V7.copy(this.u).addScaledVector(x, -.30), this.qG); this.g.copy(this.p).addScaledVector(this.d, this.avantMain).addScaledVector(this.u, -.002); this._creux('G', this.qG, this.g);
+    A.orienterMain('D', T.V6.copy(this.d).multiplyScalar(.80).addScaledVector(this.u, .55), T.V7.copy(x).addScaledVector(this.u, .15), this.qD); this.r.copy(this.p).addScaledVector(this.d, -.085).addScaledVector(this.u, -.019); this._creux('D', this.qD, this.r);
   }
   /** En joue : la tête se couche sur la crosse, l'œil droit derrière la hausse, l'épaule monte. */
   _epauler(k) {
@@ -103,6 +103,7 @@ class ArmeLongue {
   /** Les coudes d'un tireur : le droit écarté, le gauche sous le fût. */
   _coude(c) { const A = this.a, e = A.point('avantbras' + c); if (!(this.te > .01)) return e; const x = Acteur.V10.crossVectors(Acteur.HAUT, this.d).normalize(); return e.lerp(c === 'D' ? A.point('brasD').addScaledVector(x, -.55).add(new THREE.Vector3(0, -.42, 0)) : this.p.clone().addScaledVector(this.d, .12).add(new THREE.Vector3(0, -.8, 0)).addScaledVector(x, .10), this.te); }
   /** Le poignet se place pour que le creux de la main tombe sur le point voulu. */
-  _creux(c, q, p) { const s = this.a.modele.h.prise[c].p; p.sub(Acteur.V7.set(s[0], s[1], s[2]).applyQuaternion(q)); }
+  _creux(c, q, p) { p.sub(Acteur.V7.copy(this.a.empoigne(c, ...ArmeLongue.R[c]).p).applyQuaternion(q)); }
   lacher() { this.tenue = false; this.a.ik = {}; this.a.penche.y = 0; const i = this.a.avant.indexOf(this.f); if (i >= 0) this.a.avant.splice(i, 1); this.f = null; return this.o; }
 }
+ArmeLongue.R = { G: [.020, true], D: [.0175] };         // l'épaisseur du bois sous chaque main

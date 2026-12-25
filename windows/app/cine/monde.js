@@ -7,13 +7,25 @@ class Foule {
     const T = THREE, h = des(graine), N = phases.length; this.f = f; this.N = N; this.u = h() * N; this.rythme = N / duree * vitesse; this.pas = { value: 0, propre }; this.propre = propre; this.L = lieux.map((p, i) => ({ x: 0, z: 0, a: 0, y: null, e: mele(ech[0], ech[1], h()), g: Math.floor(h() * N), alea: h(), q: 0, ...p, i })); if (propre) this.L.forEach(p => { p.g = 0; }); else modele.g.index.leger ||= Tri.alleger(modele.g);
     this.G = phases.map((p, k) => { const g = new T.BufferGeometry(), s = phases[(k + 1) % N]; for (const n of ['teinte', 'genre', 'uv']) g.setAttribute(n, modele.g.attributes[n]); g.setIndex(modele.g.index); g.setDrawRange(modele.g.drawRange.start, modele.g.drawRange.count); g.setAttribute('position', p.p); g.setAttribute('normal', p.n); g.setAttribute('suite', s.p); g.setAttribute('suiteN', s.n); return g; });
     const m = this.m = matierePerso(modele.visage, f.U, { foule: this.pas }), C = new T.Color(), blanc = new T.Color(1, 1, 1), n = this.L.length; this.M = this.G.map((g, k) => { const t = new T.InstancedMesh(g, m, Math.max(1, this.L.filter(p => p.g === k).length)); t.count = 0; t.castShadow = ombre; t.receiveShadow = true; t.frustumCulled = false; f.scene.add(t); return t; });
-    for (const p of this.L) { const t = this.M[p.g]; p.k = t.count++; t.setColorAt(p.k, teintes ? C.set(p.teinte = teintes[Math.floor(h() * teintes.length)]) : blanc); } this.q = new T.Quaternion(); this.V = V3(); this.E = V3(); this.X = new T.Matrix4(); this.visible = true; this.bouge = null; this.placer(); if (propre) this.G[0].setAttribute('aPas', this.aPas = new T.InstancedBufferAttribute(new Float32Array(n), 1));
+    for (const p of this.L) { const t = this.M[p.g]; p.k = t.count++; t.setColorAt(p.k, teintes ? C.set(p.teinte = teintes[Math.floor(h() * teintes.length)]) : blanc); } this.q = new T.Quaternion(); this.V = V3(); this.E = V3(); this.X = new T.Matrix4(); this.visible = true; this.bouge = null; if (!f.foules) { f.foules = []; (f.apresCamera ||= []).unshift(() => Foule.ecarter(f)); } f.foules.push(this); this.placer(); if (propre) this.G[0].setAttribute('aPas', this.aPas = new T.InstancedBufferAttribute(new Float32Array(n), 1));
   }
-  placer() { const s = this.f.sol; for (const p of this.L) { this.q.setFromAxisAngle(Acteur.HAUT, p.a); this.X.compose(this.V.set(p.x, (p.y ?? s(p.x, p.z)) + (p.dy || 0), p.z), this.q, this.E.setScalar(p.cache || p.double ? 1e-4 : p.e)); this.M[p.g].setMatrixAt(p.k, this.X); } for (const t of this.M) t.instanceMatrix.needsUpdate = true; }
+  placer() { const s = this.f.sol; for (const p of this.L) { this.q.setFromAxisAngle(Acteur.HAUT, p.a); this.X.compose(this.V.set(p.x, (p.y ?? s(p.x, p.z)) + (p.dy || 0), p.z), this.q, this.E.setScalar(p.cache || p.gene || p.double ? 1e-4 : p.e)); this.M[p.g].setMatrixAt(p.k, this.X); } for (const t of this.M) t.instanceMatrix.needsUpdate = true; }
   maj(d, t) { if (!this.visible) return; if (this.propre) { if (this.bouge) { for (const p of this.L) this.bouge(p, d, t); this.placer(); } for (const p of this.L) this.aPas.setX(p.k, p.q); this.aPas.needsUpdate = true; return; } this.u += d * this.rythme; const k = Math.floor(this.u); this.pas.value = this.u - k; this.M.forEach((m, i) => { m.geometry = this.G[(i + k) % this.N]; }); if (this.bouge) { for (const p of this.L) this.bouge(p, d, t); this.placer(); } }
   /** Où en est un os ('dos', 'tete', 'mainD'…) du marcheur `p`, dans son propre repère (il regarde +z). */
   os(p, nom, v, q) { const N = this.N, k = this.propre ? 0 : Math.floor(this.u), t = this.propre ? p.q : this.u - k, a = this.reperes[(p.g + k) % N][nom], b = this.reperes[(p.g + k + 1) % N][nom]; v.lerpVectors(a.p, b.p, t); q.slerpQuaternions(a.q, b.q, t); return v; }
   montrer(oui) { this.visible = oui; for (const m of this.M) m.visible = oui; return this; }
+  /** Une fois la caméra placée : personne dans l'objectif. Qui se trouve à moins de `pres` mètres d'elle s'efface, avec ce qu'il porte, jusqu'au plan suivant ; `f.recul` agrandit le cercle devant elle. */
+  static ecarter(f) {
+    const c = f.camera.position, e = f.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, ax = -e[8] / l, az = -e[10] / l;
+    for (const F of f.foules) {
+      if (!F.visible) continue; let change = false; const neuf = F.plan !== f.planActif; F.plan = f.planActif; const haut = F.haut ||= (F.G[0].computeBoundingBox(), F.G[0].boundingBox.max.y);
+      for (const p of F.L) {
+        if (neuf && p.gene) { p.gene = false; change = true; } if (p.gene || p.cache) continue; const o = F.M[p.g].position, dx = p.x + o.x - c.x, dz = p.z + o.z - c.z, d = dx * dx + dz * dz; if (d > 2.6) continue;
+        const y = c.y - (p.y ?? f.sol(p.x, p.z)) - (p.dy || 0) - o.y, s = dx * ax + dz * az, pres = s > 0 && Math.abs(dx * az - dz * ax) < s * .55 ? f.recul ?? .62 : .55; if (d < pres * pres && y > -.25 && y < haut * p.e + .08) p.gene = change = true;
+      }
+      if (change) { F.placer(); F.porte?.forEach(g => g()); }
+    }
+  }
 }
 
 /** Dans une foule, les plus proches de la caméra prennent le modèle complet. Leurs os passent par les mêmes instants que les autres, mêlés de la même façon : la relève ne se voit pas. */
@@ -37,7 +49,7 @@ class Doublures {
   }
   /** Une fois la caméra placée : les plus grands à l'image sont relevés ; qui a sa doublure la garde tant qu'il reste assez près. */
   static tour(f) {
-    const C = f.camera, v = Doublures.V ||= V3(), T = [], pris = new Set(), n = new Map(), max = f.qualite >= 1 ? 9 : 3; for (const R of f.releves) for (const p of R.F.visible ? R.F.L : []) { if (p.cache || !R.F.M[p.g].visible) continue; const s = R.taille(p, C, v); if (s > (p.double ? .36 : .45)) T.push({ R, p, s: p.double ? s * 1.4 : s }); }
+    const C = f.camera, v = Doublures.V ||= V3(), T = [], pris = new Set(), n = new Map(), max = f.qualite >= 1 ? 9 : 3; for (const R of f.releves) for (const p of R.F.visible ? R.F.L : []) { if (p.cache || p.gene || !R.F.M[p.g].visible) continue; const s = R.taille(p, C, v); if (s > (p.double ? .36 : .45)) T.push({ R, p, s: p.double ? s * 1.4 : s }); }
     T.sort((a, b) => b.s - a.s); for (const { R, p } of T) { const c = n.get(R) || 0; if (pris.size >= max) break; if (c < R.D.length) { n.set(R, c + 1); pris.add(p); } }
     for (const R of f.releves) { let change = false; for (const d of R.D) if (d.p && !pris.has(d.p)) { R.rendre(d); change = true; } for (const q of T) if (q.R === R && !q.p.double && pris.has(q.p)) { R.relever(R.D.find(d => !d.p), q.p); change = true; } if (change) R.F.placer(); for (const d of R.D) if (d.p) R.poser(d); }
   }

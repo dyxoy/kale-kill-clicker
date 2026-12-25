@@ -58,6 +58,8 @@ class Film {
   async decor(nom, o = {}) { return this.objet(nom, { source: 'montagne', decor: true, neige: 1, ...o }); }
   /** Un objet lancé : vole, rebondit, s'arrête. */
   jeter(m, v, w = [0, 0, 0], { rebond = .3, rayon = .05, choc = null, g = 9.81 } = {}) { const r = { m, v: enV(v), w: enV(w), rebond, rayon, choc, g, n: 0 }; if (m.parent !== this.scene) this.scene.attach(m); this.restes.push(r); return r; }
+  /** Un mouvement : une boucle qui a une fin. Une coupe le fait avancer du temps qu'elle saute, pour qu'il ne se joue pas en retard au plan suivant. */
+  mouvement(fn) { fn.passager = true; this.boucles.push(fn); return this; }
   chaque(fn) { this.boucles.push(fn); return fn; }
   sillage(acteur, objet, z0 = .22, z1 = .92) { const s = new Sillage(this.scene); s.actif = false; const a = V3(), b = V3(); this.sillages.push({ s, maj: dt => { objet.updateWorldMatrix(true, false); a.set(0, 0, z0).applyMatrix4(objet.matrixWorld); b.set(0, 0, z1).applyMatrix4(objet.matrixWorld); s.maj(a, b, dt, s.actif); } }); return s; }
 
@@ -69,7 +71,7 @@ class Film {
   /** Un plan de caméra, de t0 à t1. `face` : force du réflecteur qui éclaire les visages ; `de`/`vers` : trajet ; `cible`/`cibleVers` : regard ; `f`/`fVers` : focale (angle) ; `sur` : repère mobile ajouté aux deux. */
   plan(t0, t1, o) { this.plans.push({ t0, t1, aise: 'doux', main: .35, ...o }); this.plans.sort((a, b) => a.t0 - b.t0); return this; }
   /** Retire du film ce qui se passe entre a et b : les gestes sont faits d'un coup, sans bruit, et l'on se retrouve à b. */
-  coupe(a, b) { (this.coupes ||= []).push({ a, b }); this.retire = (this.retire || 0) + b - a; return this.a(a, () => { const m = this.mix; this.mix = null; this.attente = null; for (;;) { const r = this.reperes[0]; if (!r || r.t >= b) break; this.reperes.shift(); this.t = Math.max(this.t, r.t); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((x, y) => x.t - y.t || x.i - y.i); this.trie = true; } } this.mix = m; this.t = b; for (const f of [...this.boucles]) if (!this._sur(f, .001, this.t)) retirer(this.boucles, f); for (const A of this.acteurs) for (let i = 0; i < 12; i++) this._sur(() => A.maj(.05)); this.planActif = null; }); }
+  coupe(a, b) { (this.coupes ||= []).push({ a, b }); this.retire = (this.retire || 0) + b - a; return this.a(a, () => { const m = this.mix, passer = T => { const d = T - this.t; if (d <= 0) return; this.t = T; for (const g of [...this.boucles]) if (g.passager && this.boucles.includes(g) && !this._sur(g, d, T)) retirer(this.boucles, g); }; this.mix = null; this.attente = null; for (;;) { const r = this.reperes[0]; if (!r || r.t >= b) break; this.reperes.shift(); passer(r.t); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((x, y) => x.t - y.t || x.i - y.i); this.trie = true; } } passer(b); this.mix = m; this.t = b; for (const f of [...this.boucles]) if (!this._sur(f, .001, this.t)) retirer(this.boucles, f); for (const A of this.acteurs) for (let i = 0; i < 12; i++) this._sur(() => A.maj(.05)); this.planActif = null; }); }
   /** Noir d'un coup, sans fondu : la dernière image est coupée net. */
   couper(t) { return this.a(t, () => { this.noir = this.noirVers = 1; this.mix?.taire?.(.02); }); }
   dit(t0, t1, texte, qui = '') { this.textes.push({ t0, t1, texte, qui }); return this; }

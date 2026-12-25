@@ -18,11 +18,11 @@ const COUPS = {
 };
 
 class Escrime {
-  constructor(acteur, objet, { cote = 'D', deux = false, ecart = .16, garde = 'garde', zc = .62 } = {}) {
+  constructor(acteur, objet, { cote = 'D', deux = false, ecart = .16, garde = 'garde', zc = .62, r = .0145 } = {}) {
     const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(); this.a = acteur; this.o = objet; this.cote = cote; this.deux = deux; this.ecart = ecart; this.zc = zc; this.k = 1; this.poids = 1;
-    acteur.poing[cote] = .88; this.main = acteur.tenir(objet, cote, cote === 'G' ? { tourne: Math.PI } : {}); this.l = { p: V().fromArray(GARDES[garde].p), d: V().fromArray(GARDES[garde].d).normalize(), t: GARDES[garde].t, x: 0 }; this.e = V().set(0, -1, 0); this.file = []; this.temps = 0; this.nom = garde;
+    this.r = r; this.main = acteur.tenir(objet, cote, { r, tourne: cote === 'G' ? Math.PI : 0 }); this.l = { p: V().fromArray(GARDES[garde].p), d: V().fromArray(GARDES[garde].d).normalize(), t: GARDES[garde].t, x: 0 }; this.e = V().set(0, -1, 0); this.file = []; this.temps = 0; this.nom = garde;
     this.pm = V(); this.dm = V(); this.g = V(); this.g2 = V(); this.q = Q(); this.q2 = Q(); this.base = Q(); this.o0 = V(); this.pole = V(); this.pole2 = V(); this.tip = V(); this.tip0 = null; this.wa = V(); this.wb = V(); this.appui = 0; this.appuiV = 0; this.vif = 0;
-    acteur.ik[cote] = { cible: () => this.poids > 0 ? this.g : null, q: () => this.q, coude: () => this.pole, get poids() { return acteur.escrime?.poids ?? 1; } }; if (deux) { const c2 = cote === 'D' ? 'G' : 'D'; acteur.poing[c2] = .85; acteur.ik[c2] = { cible: () => this.g2, q: () => this.q2, coude: () => this.pole2, get poids() { return acteur.escrime?.poids ?? 1; } }; }
+    acteur.ik[cote] = { cible: () => this.poids > 0 ? this.g : null, q: () => this.q, coude: () => this.pole, get poids() { return acteur.escrime?.poids ?? 1; } }; if (deux) { const c2 = cote === 'D' ? 'G' : 'D'; acteur.poing[c2] = acteur.empoigne(c2, r).poing; acteur.ik[c2] = { cible: () => this.g2, q: () => this.q2, coude: () => this.pole2, get poids() { return acteur.escrime?.poids ?? 1; } }; }
     acteur.escrime = this; acteur.avant.push(this.f = dt => this.maj(dt));
   }
   _etat() { return { p: this.l.p.clone(), d: this.l.d.clone(), t: this.l.t, x: this.l.x }; }
@@ -52,12 +52,12 @@ class Escrime {
     const A = this.a, T = Acteur, L = this.l, e = this.ech, S = this.seg; A.penche.y = mele(A.penche.y, L.t, 1 - Math.exp(-(dt || .016) * 30)); A.penche.x = mele(A.penche.x, L.x, 1 - Math.exp(-(dt || .016) * 24));
     this.dm.copy(L.d).applyQuaternion(this.base); this.pm.copy(L.p).multiplyScalar(e).applyQuaternion(this.base).add(this.o0);
     /* au contact, la poignée se décale pour que le tranchant passe par la cible */
-    const c = S?.cible || S?.cibleA; if (c) { const p = enV(c), w = S.cible ? Math.pow(this.segK, 1.4) : 1 - this.segK; T.V4.copy(p).addScaledVector(this.dm, -this.zc).sub(this.pm); const l = T.V4.length(); if (l > .55) T.V4.multiplyScalar(.55 / l); this.pm.addScaledVector(T.V4, w); }
+    const c = S?.cible || S?.cibleA; if (c) { const p = enV(c), w = S.cible ? Math.pow(this.segK, 1.4) : 1 - this.segK; /* trop près, c'est le fort de la lame qui touche : le poignet reste devant le buste */ T.V7.set(0, 0, 1).applyQuaternion(this.base); const av = this.dm.dot(T.V7), zc = av > .2 ? borne((T.V4.copy(p).sub(this.o0).dot(T.V7) - .32) / av, Math.min(.20, this.zc), this.zc) : this.zc; T.V4.copy(p).addScaledVector(this.dm, -zc).sub(this.pm); const l = T.V4.length(); if (l > .55) T.V4.multiplyScalar(.55 / l); this.pm.addScaledVector(T.V4, w); }
     this.tip.copy(this.pm).addScaledVector(this.dm, .7); if (this.tip0) { T.V5.copy(this.tip).sub(this.tip0); T.V5.addScaledVector(this.dm, -T.V5.dot(this.dm)); const v = T.V5.length() / Math.max(dt, 1e-3); this.vif = dt > 0 ? v : this.vif; if (v > 1.2) { T.V5.normalize(); this.e.lerp(T.V5, Math.min(1, v * dt * 3)); } else { T.V6.set(0, -1, 0).addScaledVector(T.V7.set(0, 0, 1).applyQuaternion(this.base), .5); this.e.lerp(T.V6, 1 - Math.exp(-dt * 5)); } this.tip0.copy(this.tip); } else this.tip0 = this.tip.clone();
     this.e.addScaledVector(this.dm, -this.e.dot(this.dm)); if (this.e.lengthSq() < 1e-4) this.e.set(0, -1, 0).addScaledVector(this.dm, this.dm.y); this.e.normalize();
-    const D = this.cote === 'D', paume = T.V6.crossVectors(this.dm, this.e); if (!D) paume.negate(); A.orienterMain(this.cote, this.dm, paume, this.q); const s = A.modele.h.prise[this.cote].p; this.g.copy(this.pm).sub(T.V7.set(s[0], s[1], s[2]).applyQuaternion(this.q)); const x = D ? -1 : 1;
+    const D = this.cote === 'D', paume = T.V6.crossVectors(this.dm, this.e); if (!D) paume.negate(); A.orienterMain(this.cote, this.dm, paume, this.q); this.g.copy(this.pm).sub(T.V7.copy(A.empoigne(this.cote, this.r).p).applyQuaternion(this.q)); const x = D ? -1 : 1;
     this.pole.set(x * .62, -.42, -.25).applyQuaternion(this.base).add(this.o0);
-    if (this.deux) { const c2 = D ? 'G' : 'D'; paume.crossVectors(this.dm, this.e).negate(); if (!D) paume.negate(); const s2 = A.modele.h.prise[c2].p; A.orienterMain(c2, this.dm, paume, this.q2); this.g2.copy(this.pm).addScaledVector(this.dm, -this.ecart).sub(T.V7.set(s2[0], s2[1], s2[2]).applyQuaternion(this.q2)); this.pole2.set(-x * .62, -.42, -.15).applyQuaternion(this.base).add(this.o0); }
+    if (this.deux) { const c2 = D ? 'G' : 'D'; paume.crossVectors(this.dm, this.e).negate(); if (!D) paume.negate(); A.orienterMain(c2, this.dm, paume, this.q2); this.g2.copy(this.pm).addScaledVector(this.dm, -this.ecart).sub(T.V7.copy(A.empoigne(c2, this.r).p).applyQuaternion(this.q2)); this.pole2.set(-x * .62, -.42, -.15).applyQuaternion(this.base).add(this.o0); }
     A.appui.k = this.appui;
   }
   /** Rend le bras au mouvement. */

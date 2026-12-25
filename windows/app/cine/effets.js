@@ -54,23 +54,28 @@ function chuteDeNeige(n = 3600, boite = 22) {
   const p = new THREE.Mesh(g, m); p.frustumCulled = false; p.renderOrder = 7; return p;
 }
 
-/** Le sillage de la lame. */
+/** Le sillage de la lame : l'arc que son tranchant vient de décrire, en filets, le plus vif au bout. */
 class Sillage {
-  constructor(scene, n = 26) {
+  constructor(scene, n = 84) {
     this.n = n; const g = this.g = new THREE.BufferGeometry(); this.p = new THREE.BufferAttribute(new Float32Array(n * 6), 3); this.a = new THREE.BufferAttribute(new Float32Array(n * 4), 2); g.setAttribute('position', this.p); g.setAttribute('uv', this.a);
     const I = []; for (let i = 0; i < n - 1; i++) { const k = i * 2; I.push(k, k + 1, k + 3, k, k + 3, k + 2); } g.setIndex(I);
-    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uForce: { value: 0 }, uC: { value: new THREE.Color(.75, .9, 1.25) } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; uniform float uForce; uniform vec3 uC; void main() { float a = pow(1. - vU.x, 1.7) * smoothstep(.10, .96, vU.y) * uForce; a *= .55 + .45 * smoothstep(.80, 1., vU.y); gl_FragColor = vec4(uC * a, a); }' });
+    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uForce: { value: 0 }, uC: { value: new THREE.Color(.75, .9, 1.25) } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vU; uniform float uForce; uniform vec3 uC; void main() { float u = 1. - vU.x, v = vU.y, b = smoothstep(.22, 1., v), l = fwidth(v) * 150., f = mix(1., .66 + .34 * sin(v * 150. + 2.6 * sin(v * 37.)), 1. - smoothstep(1., 3., l));
+      float a = .34 * pow(u, 2.2) * b * b * f + .50 * pow(u, 1.5) * smoothstep(.93, .985, v) * smoothstep(1., .994, v); gl_FragColor = vec4(uC, a * uForce); }` });
     this.maille = new THREE.Mesh(g, this.m); this.maille.frustumCulled = false; this.maille.renderOrder = 8; scene.add(this.maille); this.L = []; this.force = 0;
   }
   /** base et pointe de la lame, à chaque image. */
   maj(base, pointe, dt, actif) {
-    this.force = mele(this.force, actif ? 1 : 0, 1 - Math.exp(-dt * (actif ? 40 : 9))); this.L.unshift([base.clone(), pointe.clone()]); if (this.L.length > 14) this.L.length = 14; const L = this.L, n = this.n;
-    /* courbe lisse entre les images : un coup rapide fait plus d'un mètre par image */
-    for (let i = 0; i < n; i++) { const x = i / (n - 1) * (L.length - 1), k = Math.min(Math.floor(x), Math.max(0, L.length - 2)), f = x - k, q = j => L[borne(j, 0, L.length - 1)];
-      for (const s of [0, 1]) { const a = q(k - 1)[s], b = q(k)[s], c = q(k + 1)[s], d = q(k + 2)[s], o = i * 2 + s, cr = e => .5 * (2 * b[e] + (c[e] - a[e]) * f + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * f * f + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * f * f * f); this.p.setXYZ(o, cr('x'), cr('y'), cr('z')); this.a.setXY(o, i / (n - 1), s); } }
-    this.p.needsUpdate = this.a.needsUpdate = true; this.m.uniforms.uForce.value = this.force; this.maille.visible = this.force > .01;
+    const V = Sillage.VIE, L = this.L, n = this.n; if (!(dt > 0) && L.length > 1) return; this.force = mele(this.force, actif ? 1 : 0, 1 - Math.exp(-dt * (actif ? 40 : 9)));
+    for (const e of L) e.age += dt; L.unshift({ b: base.clone(), d: pointe.clone().sub(base), age: 0 }); if (L.length < 2) L.push({ ...L[0] }); while (L.length > 2 && (L[L.length - 2].age > V || L.length > 60)) L.pop();
+    this.maille.visible = this.force > .01; this.m.uniforms.uForce.value = this.force; if (!this.maille.visible) return;
+    /* les côtes se répartissent sur le chemin de la pointe, pas sur les images : un coup rapide fait plus d'un mètre par image. Le manche suit une courbe, la lame tourne autour sans changer de longueur. */
+    const C = [0]; for (let i = 1; i < L.length; i++) C.push(C[i - 1] + 1e-4 + Math.hypot(L[i].b.x + L[i].d.x - L[i - 1].b.x - L[i - 1].d.x, L[i].b.y + L[i].d.y - L[i - 1].b.y - L[i - 1].d.y, L[i].b.z + L[i].d.z - L[i - 1].b.z - L[i - 1].d.z)); const T = C[C.length - 1], q = j => L[borne(j, 0, L.length - 1)], o = Sillage.B ??= [0, 0, 0, 0, 0, 0];
+    for (let i = 0, k = 0; i < n; i++) { const c = i / (n - 1) * T; while (k < L.length - 2 && C[k + 1] < c) k++; const f = borne((c - C[k]) / (C[k + 1] - C[k]), 0, 1), A = q(k - 1), B = q(k), D = q(k + 1), E = q(k + 2); let m = 0; for (const s of ['b', 'd']) for (const e of ['x', 'y', 'z']) { const a = A[s][e], b = B[s][e], g = D[s][e], h = E[s][e]; o[m++] = .5 * (2 * b + (g - a) * f + (2 * a - 5 * b + 4 * g - h) * f * f + (3 * b - a - 3 * g + h) * f * f * f); }
+      const l = mele(B.d.length(), D.d.length(), f) / (Math.hypot(o[3], o[4], o[5]) || 1), u = Math.min(1, mele(B.age, D.age, f) / V); this.p.setXYZ(i * 2, o[0], o[1], o[2]); this.p.setXYZ(i * 2 + 1, o[0] + o[3] * l, o[1] + o[4] * l, o[2] + o[5] * l); this.a.setXY(i * 2, u, 0); this.a.setXY(i * 2 + 1, u, 1); }
+    this.p.needsUpdate = this.a.needsUpdate = true;
   }
 }
+Sillage.VIE = .24;   // secondes
 
 /** Les traces dans la neige : des creux ombrés, posés au sol. */
 class Traces {

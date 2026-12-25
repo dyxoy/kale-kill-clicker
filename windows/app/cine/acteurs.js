@@ -61,7 +61,7 @@ class Acteur {
     PARENTS.forEach((p, i) => { if (p >= 0) this.os[p].add(this.os[i]); });
     this.racine = this.os[0]; this.scene = scene; scene.add(this.racine); this.racine.scale.setScalar(ech);
     const H = modele.h.prise, R = [...this.P]; this.droit = { G: false, D: false };      // droit : l'index reste tendu quand le poing se ferme
-    this.phalanges = !H?.G.doigts ? [] : PHALANGES.map(({ c, d, bout }) => { const o = new T.Bone(), J = H[c].doigts.map(p => new T.Vector3(...p)); o.position.copy(J[d * 2]); if (bout) o.position.subVectors(J[d * 2 + 1], J[d * 2]); R.push(J[d * 2 + bout].add(this.P[NO['main' + c]])); return { o, c, d, k: bout ? 1.65 : 1.25, axe: Acteur.axeDoigt(H[c], d) }; });
+    this.phalanges = !H?.G.doigts ? [] : PHALANGES.map(({ c, d, bout }) => { const o = new T.Bone(), J = H[c].doigts.map(p => new T.Vector3(...p)); o.position.copy(J[d * 2]); if (bout) o.position.subVectors(J[d * 2 + 1], J[d * 2]); R.push(J[d * 2 + bout].add(this.P[NO['main' + c]])); return { o, c, d, bout, k: bout ? 1.65 : 1.25, axe: Acteur.axeDoigt(H[c], d) }; });
     this.phalanges.forEach((p, i, L) => (i % 2 ? L[i - 1].o : this.os[NO['main' + p.c]]).add(p.o));
     this.squelette = new T.Skeleton([...this.os, ...this.phalanges.map(p => p.o)], R.map(p => new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z)));
     const y = Acteur.yeuxDe(modele); this.oeil = y ? { value: new T.Vector4(y.y, y.r, 0, 0), peau: y.peau } : null; this.yeux = null; this.clin = 1 + (Acteur.no = ((Acteur.no || 0) + 1) % 7) * .6; this.sourire = 0; this.rire = { value: new T.Vector4(...(BOUCHES[modele.h.de || modele.nom] || [.0245, -.0780]), 0, 0) }; if (y) this.rire.value.y += y.y; this.larmes = 0; this.larme = { value: new T.Vector2(0, y?.x || .031) }; this.mots = { value: 0 }; this.trait = { value: new T.Vector4(0, 0, 0, 0) }; this.matiere = matierePerso(modele.visage, U, { porte: true, teinte, oeil: this.oeil, rire: this.rire, larme: this.larme, mots: this.mots, trait: this.trait }); this.pieces = {};
@@ -235,9 +235,10 @@ class Acteur {
 
   _mains() {
     const T = Acteur, q = T.Q1; if (!this.modele.h.prise) return;
-    for (const c of 'GD') { const k = this.auGenou?.[c], f = k ? mele(this.poing[c], .10, k * (1 - (this.ik[c] ? this.ik[c].poids ?? 1 : 0))) : this.poing[c], a = this.modele.h.prise[c].plie; axe3.set(a[0], a[1], a[2]);
-      const d = NO['doigts' + c]; q.setFromAxisAngle(axe3, f * 1.25); this.q[d].copy(q); q.setFromAxisAngle(axe3, f * 1.65); this.q[d + 1].copy(q); const p = this.modele.h.prise[c].pouce; axe3.set(p[0], p[1], p[2]); q.setFromAxisAngle(axe3, f * .75); this.q[d + 2].copy(q);
-      for (const p of this.phalanges) if (p.c === c) p.o.quaternion.setFromAxisAngle(p.axe, p.d === 0 && this.droit[c] ? 0 : f * p.k);
+    for (const c of 'GD') { const k = this.auGenou?.[c], t = this.enMain?.[c], h = this.modele.h.prise[c]; let v = this.poing[c]; if (t?.g.parent && t.g.children[0]?.visible && v > .45) v = t.poing;      // refermé sur un manche, le poing garde sa mesure
+      let [a, b, p, plis] = Array.isArray(v) ? v : [v, v, v]; if (k) { const w = k * (1 - (this.ik[c] ? this.ik[c].poids ?? 1 : 0)); a = mele(a, .10, w); b = mele(b, .10, w); p = mele(p, .10, w); }
+      const d = NO['doigts' + c]; axe3.set(h.plie[0], h.plie[1], h.plie[2]); q.setFromAxisAngle(axe3, a * 1.25); this.q[d].copy(q); q.setFromAxisAngle(axe3, b * 1.65); this.q[d + 1].copy(q); axe3.set(h.pouce[0], h.pouce[1], h.pouce[2]); q.setFromAxisAngle(axe3, p * .75); this.q[d + 2].copy(q);
+      for (const o of this.phalanges) if (o.c === c) o.o.quaternion.setFromAxisAngle(o.axe, o.d === 0 && this.droit[c] ? 0 : (plis ? plis[o.d][o.bout ? 1 : 0] : o.bout ? b : a) * o.k);
       if (this.mou) for (const k of [d, d + 1, d + 2]) this.os[k].quaternion.copy(this.q[k]); }
   }
 
@@ -329,10 +330,23 @@ class Acteur {
 
   tetePos(v = new THREE.Vector3()) { return v.set(0, .07, .06).applyMatrix4(this.os[5].matrixWorld); }
   point(os, dx = 0, dy = 0, dz = 0, v = new THREE.Vector3()) { return v.set(dx, dy, dz).applyMatrix4(this.os[NO[os]].matrixWorld); }
-  /** Attache un objet dans la main : son axe z local suit la barre tenue, y sort du dos de la main. */
-  tenir(objet, cote = 'D', { avance = 0, tourne = 0, p = null } = {}) {
-    const s = this.modele.h.prise[cote], T = THREE, z = new T.Vector3(...s.axe).normalize().multiplyScalar(cote === 'D' ? 1 : 1), x = new T.Vector3(...s.paume).normalize(), y = new T.Vector3().crossVectors(z, x).normalize(); x.crossVectors(y, z);
-    const g = new T.Group(); g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); g.position.set(...s.p).addScaledVector(z, avance); if (p) g.position.add(p); if (tourne) g.rotateZ(tourne); g.add(objet); this.os[NO['main' + cote]].add(g); return g;
+  /** Où passe l'axe d'un manche de rayon `r` dans la main refermée dessus (repère de l'os), et `poing`, la fermeture de chaque jointure : la paume et les deux phalanges de chaque doigt touchent le bois. `plat` : un bois plus haut que large, les doigts montent le long du flanc. */
+  empoigne(cote, r = .0145, plat = false) {
+    const h = this.modele.h.prise[cote], L = this.modele.h.manches ||= {}, cle = cote + r.toFixed(4) + (plat ? 'p' : ''), V = p => new THREE.Vector3(...p); if (L[cle]) return L[cle]; if (!h.doigts) return L[cle] = { p: V(h.p), poing: .85 };
+    const pa = V(h.paume).normalize(), f = pa.clone().cross(V(h.plie)).normalize(), J = h.doigts.map(V), b = J[0].clone().add(J[2]).add(J[4]).add(J[6]).multiplyScalar(.25), e = V(h.p).sub(b).dot(pa) / .026, R = r / e;
+    /* coupe de la main, de travers au manche : le métacarpe suit x, la paume regarde vers y ; la 1re phalange penche de u, la 2e de v */
+    const g = V(h.axe).normalize().cross(pa).normalize(); if (g.dot(f) < 0) g.negate(); const u0 = plat ? 1.30 : 1.257, y = .0235 + R, x = (y * Math.cos(u0) - .0165 - R) / Math.sin(u0), plis = [];
+    for (let d = 0; d < 4; d++) {
+      const k = J[d * 2].clone().sub(b).divideScalar(e), l = J[d * 2 + 1].clone().sub(J[d * 2]).divideScalar(e), kx = x - k.dot(g), ky = y - k.dot(pa), lx = l.dot(g), ly = l.dot(pa), a0 = Math.atan2(ly, lx), m = d === 3 ? .85 : 1;
+      const u = Math.acos(borne((.0165 * m + R) / Math.hypot(kx, ky), -1, 1)) - Math.atan2(kx, ky), ll = Math.hypot(lx, ly), qx = kx - ll * Math.cos(u), qy = ky - ll * Math.sin(u), v = plat ? u + .16 : Math.acos(borne((.0095 * m + R) / Math.hypot(qx, qy), -1, 1)) - Math.atan2(qx, qy);
+      plis.push([borne((u - a0) / 1.25, 0, 1.25), borne((v - u - .0925) / 1.65, 0, 1.15)]);
+    }
+    return L[cle] = { p: b.addScaledVector(g, x * e).addScaledVector(pa, y * e), poing: [...plis[1], plat ? .55 : .90, plis] };
+  }
+  /** Attache un objet dans la main : son axe z local suit la barre tenue, y sort du dos de la main. `r` : le rayon de ce qu'on empoigne. */
+  tenir(objet, cote = 'D', { avance = 0, tourne = 0, p = null, r = .0145 } = {}) {
+    const s = this.modele.h.prise[cote], T = THREE, M = this.empoigne(cote, r), z = new T.Vector3(...s.axe).normalize().multiplyScalar(cote === 'D' ? 1 : 1), x = new T.Vector3(...s.paume).normalize(), y = new T.Vector3().crossVectors(z, x).normalize(); x.crossVectors(y, z);
+    const g = new T.Group(); g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); g.position.copy(M.p).addScaledVector(z, avance); if (p) g.position.add(p); if (tourne) g.rotateZ(tourne); g.add(objet); this.os[NO['main' + cote]].add(g); this.poing[cote] = M.poing; (this.enMain ||= {})[cote] = { g, poing: M.poing }; return g;
   }
 }
 let axe3;
