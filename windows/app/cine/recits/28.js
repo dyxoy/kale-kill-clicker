@@ -64,26 +64,26 @@ Cine.scenes[28] = { duree: 134, vrai: 145, sons: ['commun', 'guerre', 'kale'], d
 
   /* ── 4. La lame ── */
   f.a(29.3, () => { balayer(); F.montrer(false); }); const e_ = () => E;
-  f.plan(29.4, 33.5, { de: S0(2.8, -4.9, .85), vers: S0(2.3, -5.1, 1.0), cible: [.1, sol(.1, -3) + 1.2, -3.1], f: 42, flou: .22, main: 1 });
+  f.plan(29.4, 33.5, { haut_: 1.84, pan_: .166, de: S0(2.8, -4.9, .85), vers: S0(2.3, -5.1, 1.0), cible: [.1, sol(.1, -3) + 1.2, -3.1], f: 42, flou: .22, main: 1 });
   f.assaillir(S[0], A, 30.5, P + .15, { cri: true }).passe(30.5, e_, A, S[0], { coup: 'montante', cap: P + .15, suite: 'haute', geste: 'Parez !', force: 1.05 });
   f.assaillir(S[1], A, 32.7, P + .55).passe(32.7, e_, A, S[1], { coup: 'revers', cap: P + .55, suite: 'devant' });
-  f.plan(33.5, 35.3, { de: S0(-3.0, -4.3, .75), vers: S0(-2.75, -4.45, .85), cible: [.35, sol(.3, -3) + 1.2, -3.0], f: 42, flou: .22, main: 1, roulis: .03, roulisVers: -.03 });
+  f.plan(33.5, 35.3, { haut_: 1.62, pan_: -.28, de: S0(-3.0, -4.3, .75), vers: S0(-2.75, -4.45, .85), cible: [.35, sol(.3, -3) + 1.2, -3.0], f: 42, flou: .22, main: 1, roulis: .03, roulisVers: -.03 });
   f.assaillir(S[2], A, 34.5, P + .05).passe(34.5, e_, A, S[2], { mode: 'pied', cap: P + .05, v: 7.5, force: 1.05 });
   f.assaillir(S[3], A, 36.1, P - .32).passe(36.1, e_, A, S[3], { mode: 'poing', cap: P - .32, v: 5.5 });
-  { const c = P - .32, C = (r, y, k) => () => A.pos.clone().add(V3(Math.sin(c + k) * r, y, Math.cos(c + k) * r)), M = () => A.point('poitrine', 0, .04, 0).add(V3(Math.sin(c) * .42, 0, Math.cos(c) * .42)); f.plan(35.3, 36.6, { de: C(2.7, .55, 1.55), vers: C(2.3, .48, 1.32), cible: M, f: 38, flou: .3, main: 1, roulis: .02, roulisVers: -.03 }); }
+  { const c = P - .32, C = (r, y, k) => () => A.pos.clone().add(V3(Math.sin(c + k) * r, y, Math.cos(c + k) * r)), M = () => A.point('poitrine', 0, .04, 0).add(V3(Math.sin(c) * .42, 0, Math.cos(c) * .42)); f.plan(35.3, 36.6, { haut_: 1.74, pan_: -.03, de: C(2.7, .55, 1.55), vers: C(2.3, .48, 1.32), cible: M, f: 38, flou: .3, main: 1, roulis: .02, roulisVers: -.03 }); }
   /* l'enfant sonne */
   f.a(36.6, () => { I.entrer(); branle = 1; }); for (let t = 36.7; t < 39.7; t += .42) f.a(t, () => tinte(1)); secoue(37.6, .8); f.plan(36.6, 39.8, { de: () => I.p(-.42, .80, .62), vers: () => I.p(-.30, .72, .34), cible: () => Y.tetePos().add(V3(.04, -.10, 0)), f: 36, flou: .8, main: .5, face: 1.1 });
   /* deuxième vague : les balles */
   f.a(39.8, () => { I.sortir(); balayer(); f.poster(A, 'garde', { x: G[0], z: G[1], a: P, fondu: 0 }); E.garde('garde', .1); f.relever(S[4]); cacher([S[4]], true); f.poster(S[4], 'guet', { x: 2.4, z: -9.6, a: -.30, fondu: 0 }); S[4].arme.passer('visee', .01).viser(() => A.point('claviculeD', -.05, .02, 0)); });
   f.plan(39.8, 41.0, { de: () => S[4].point('tete', .42, .16, -.75), cible: () => A.point('poitrine'), f: 26, flou: .5, net: 7, netF: 3 }); f.balle(40.7, A, 'claviculeD', { de: S[4], dx: -.06, force: .9 });
   f.sur(41.0, 42.5, A, { cap: P, r: 1.5, rVers: 1.35, cote: .5, h: -.05, dy: -.16, f: 32, flou: .8, face: 1.6 }); f.balle(41.6, A, 'ventre', { dx: .07, dy: .05, force: .75 }); f.a(41.9, () => { A.machoire = .7; });
-  f.plan(42.5, 46.2, { de: S0(2.9, -5.1, .60), vers: S0(2.4, -4.9, .75), cible: [.1, sol(0, -3) + 1.25, -3.0], f: 42, flou: .22, main: 1.1, roulis: -.03, roulisVers: .03 }); f.a(42.8, () => { A.machoire = 0; cacher([S[4]], false); });
+  f.plan(42.5, 46.2, { haut_: 1.7, pan_: .15, de: S0(2.9, -5.1, .60), vers: S0(2.4, -4.9, .75), cible: [.1, sol(0, -3) + 1.25, -3.0], f: 42, flou: .22, main: 1.1, roulis: -.03, roulisVers: .03 }); f.a(42.8, () => { A.machoire = 0; cacher([S[4]], false); });
   f.assaillir(S[5], A, 43.9, P - .25, { cri: true }).passe(43.9, e_, A, S[5], { coup: 'diagonale', cap: P - .25, geste: 'Tranchez !', force: 1.15 });
   f.assaillir(S[0], A, 45.6, P + .5).passe(45.6, e_, A, S[0], { coup: 'tete', mode: 'plat', cap: P + .5, v: 7 });
-  f.plan(46.2, 49.0, { de: S0(-2.8, -4.5, .5), vers: S0(-2.4, -4.8, .65), cible: [.2, sol(0, -3) + 1.2, -3.0], f: 42, flou: .22, main: 1.1, roulis: .035, roulisVers: -.02 });
+  f.plan(46.2, 49.0, { haut_: 1.6, pan_: -.06, de: S0(-2.8, -4.5, .5), vers: S0(-2.4, -4.8, .65), cible: [.2, sol(0, -3) + 1.2, -3.0], f: 42, flou: .22, main: 1.1, roulis: .035, roulisVers: -.02 });
   f.assaillir(S[1], A, 47.4, P + .05).passe(47.4, e_, A, S[1], { mode: 'paume', cap: P + .05, v: 7.5, force: 1.1 });
   /* le dernier de la vague : la vrille */
-  f.plan(49.0, 51.0, { de: S0(1.9, -4.9, .45), vers: S0(1.5, -5.2, .60), cible: [.3, sol(0, -3) + 1.2, -3.1], f: 46, flou: .2, main: 1, roulis: -.04, roulisVers: .03 });
+  f.plan(49.0, 51.0, { haut_: 1.97, pan_: .294, de: S0(1.9, -4.9, .45), vers: S0(1.5, -5.2, .60), cible: [.3, sol(0, -3) + 1.2, -3.1], f: 46, flou: .2, main: 1, roulis: -.04, roulisVers: .03 });
   f.assaillir(S[2], A, 49.6, P + .30); f.a(48.6, () => { A.vise = S[2]; f.poster(A, 'garde', { a: P + .30, fondu: .25 }); }); f.a(49.6 - .62, () => { A.vise = null; f.pivoter(A, P + .30 - 6.283, .62, { de: P + .30, aise: 'plus' }); f.lame.actif = true; f.ralenti(.45, .7, .3); E.frapper('taille', { tc: .62, cible: f.prise(S[2]), apres: 'garde', appui: 1, suivi: .17, touche: () => { A.vise = S[2]; const p = f.trancher(S[2], [3.4, 5.2, -1.2], [6, 12, 9]), d = S[2].pos.clone().sub(A.pos).normalize(); f.impact({ force: 1.3, ou: p, dir: d, victime: S[2], lent: .16, duree: .8, retour: .5 }); f.son('tranche', { ou: p, vol: 1.5, haut: .95 }); f.faucher(S[2], { v: d.multiplyScalar(5.2).setY(3), en: p, tour: [1.5, -3, 1] }); } }); f.son('siffle', { ou: A, vol: 1, haut: .8, retard: .1 }); f.son('siffle', { ou: A, vol: 1, haut: 1, retard: .5 }); }); f.geste(49.6 - .3, 'Encore !', 2); f.a(50.4, () => { f.lame.actif = false; A.vise = null; });
 
   f.sur(51.0, 53.6, A, { cap: P, os: 'poitrine', r: 2.7, rVers: 2.3, cote: .28, h: -.45, dy: 0, dyVers: -.18, f: 34, flou: .55, face: 1.6 }); f.balle(51.4, A, 'cuisseG', { dy: -.18, force: .8 }); f.balle(52.0, A, 'poitrine', { dx: -.05, dy: .02, force: 1, lent: .25, duree: .7 }); f.a(52.1, () => { f.asseoir(A, 'unGenou', { T: .5 }); E.garde('appui', .45); f.musique(null, { quitte: 2.5 }); A.regarder([.2, sol(0, -6), -5]); }); f.a(52.55, () => { f.son('plante', { ou: A, vol: 1 }); f.son('ahan', { ou: A, vol: .6, haut: .74 }); });

@@ -64,7 +64,7 @@ Acteur.prototype.orienterMain = function (cote, axe, paume, q = new THREE.Quater
 };
 
 const POSES_ARME = {                                       // relatives au buste : lieu, direction du canon ; `vise` : le canon suit la cible
-  port: { p: [-.09, -.20, .24], d: [.60, .72, .34] }, repos: { p: [-.17, -.36, .16], d: [.10, -.30, .95] }, hanche: { p: [-.17, -.24, .20], d: [.03, .06, 1], vise: .6, tour: -.35 }, visee: { p: [-.085, .155, .30], d: [0, 0, 1], vise: 1, tour: -.55, tete: 1 }, pointe: { p: [-.13, -.06, .52], d: [.02, .05, 1], vise: .8, tour: -.25 }, epaule: { p: [-.13, .02, .13], d: [-.12, .95, -.28], seule: true }, garde: { p: [-.10, -.14, .30], d: [.28, .42, .86], tour: -.3 }, haut: { p: [-.05, .30, .22], d: [.85, .42, .1] }, levee: { p: [-.22, .02, .26], d: [.12, .92, -.36], tour: -.30 }, presente: { p: [.0, -.13, .34], d: [.02, 1, -.06] }
+  port: { p: [-.09, -.20, .24], d: [.60, .72, .34] }, repos: { p: [-.17, -.36, .16], d: [.10, -.30, .95] }, hanche: { p: [-.17, -.24, .20], d: [.03, .06, 1], vise: .6, tour: -.35 }, visee: { p: [-.085, .155, .30], d: [0, 0, 1], vise: 1, tour: -.55, tete: 1 }, pointe: { p: [-.13, -.10, .36], d: [.02, .05, 1], vise: .8, tour: -.42 }, epaule: { p: [-.13, .02, .13], d: [-.12, .95, -.28], seule: true }, garde: { p: [-.10, -.14, .30], d: [.28, .42, .86], tour: -.3 }, haut: { p: [-.05, .30, .22], d: [.85, .42, .1] }, levee: { p: [-.22, .02, .26], d: [.12, .92, -.36], tour: -.30 }, presente: { p: [.0, -.13, .34], d: [.02, 1, -.06] }
 };
 class ArmeLongue {
   constructor(acteur, objet, scene, pose = 'port') {
@@ -87,10 +87,18 @@ class ArmeLongue {
     if (but) this.d.lerp(T.V4.copy(but).sub(this.p).normalize(), v).normalize(); this.te = te;
     if (te > .01) this._epauler(te);
     this.recul = Math.max(0, this.recul - dt * 7 * (.35 + this.recul)); const rc = this.recul; this.p.addScaledVector(this.d, -.075 * rc); this.p.y += .018 * rc; this.d.y += .12 * rc; this.d.normalize();
-    this.u.copy(T.HAUT).addScaledVector(this.d, -this.d.y); if (this.u.lengthSq() < .02) this.u.set(0, 0, -1).applyQuaternion(T.Q2); this.u.normalize(); T.V5.crossVectors(this.u, this.d).normalize(); this.u.crossVectors(this.d, T.V5); this.o.quaternion.setFromRotationMatrix(this.m.makeBasis(T.V5, this.u, this.d)); this.o.position.copy(this.p); this.o.updateMatrixWorld(true);
+    this.u.copy(T.HAUT).addScaledVector(this.d, -this.d.y); if (this.u.lengthSq() < .02) this.u.set(0, 0, -1).applyQuaternion(T.Q2); this.u.normalize(); T.V5.crossVectors(this.u, this.d).normalize(); this.u.crossVectors(this.d, T.V5);
     /* les deux mains se posent sur le bois */
     const x = T.V5; A.orienterMain('G', T.V6.copy(this.d).addScaledVector(x, .10), T.V7.copy(this.u).addScaledVector(x, -.30), this.qG); this.g.copy(this.p).addScaledVector(this.d, this.avantMain).addScaledVector(this.u, -.002); this._creux('G', this.qG, this.g);
+    if (!B.seule) this._portee(te);
+    this.o.quaternion.setFromRotationMatrix(this.m.makeBasis(x, this.u, this.d)); this.o.position.copy(this.p); this.o.updateMatrixWorld(true);
     A.orienterMain('D', T.V6.copy(this.d).multiplyScalar(.80).addScaledVector(this.u, .55), T.V7.copy(x).addScaledVector(this.u, .15), this.qD); this.r.copy(this.p).addScaledVector(this.d, -.085).addScaledVector(this.u, -.019); this._creux('D', this.qD, this.r);
+  }
+  /** Le bras gauche a une longueur : la main recule un peu sur le bois, puis c'est l'arme entière qui revient vers le corps. */
+  _portee(te) {
+    const A = this.a, e = A.point('brasG', 0, 0, 0, Acteur.V6), L = this.long ||= A.os[NO.avantbrasG].position.length() + A.os[NO.mainG].position.length(), m = L * A.os[NO.brasG].matrixWorld.getMaxScaleOnAxis() * .975, v = Acteur.V7.copy(this.g).sub(e);
+    const recul = max => { const b = v.dot(this.d), c = v.lengthSq() - m * m; if (c <= 0) return 0; const D = b * b - c, s = D > 0 ? b - Math.sqrt(D) : b; const k = borne(s, 0, max); this.g.addScaledVector(this.d, -k); v.addScaledVector(this.d, -k); return k; };
+    recul(.08); this.p.addScaledVector(this.d, -recul(mele(.26, .05, te)));
   }
   /** En joue : la tête se couche sur la crosse, l'œil droit derrière la hausse, l'épaule monte. */
   _epauler(k) {

@@ -85,7 +85,7 @@ const Cinema = {
       const { l, h, ratio } = this.cadrer(), f = this.enCours = new Film(toile, l, h, { ratio, qualite, calme, mix, ihm: this.ihm(d) });
       toile.addEventListener('webglcontextlost', e => { e.preventDefault(); if (vif() && this.ouvert) this.rater('La projection s’est arrêtée', 'La carte graphique a repris sa mémoire. La scène reviendra au prochain lancement.'); });
       if (seuil && o.son) for (const c of ['sons/commun.js', ...S.sons.map(l => `sons/${l}.js`), ...S.disques.map(m => `sons/musique-${m}.js`)]) Cine.script(c).catch(() => {});      // on prend de l'avance ; ce qui manque sera redemandé
-      const montage = S.monter(f); this._montage = montage.catch(() => {}); await montage; pas(); if (!vif()) return f.fermer(); await Textures.preparer(f, vif); if (!vif()) return f.fermer();
+      const montage = S.monter(f); this._montage = montage.catch(() => {}); await montage; pas(); if (!vif()) return f.fermer(); f.portrait(n); await Textures.preparer(f, vif); if (!vif()) return f.fermer();
       f.duree = S.duree; fil(.80); await new Promise(r => setTimeout(r, 30)); await f.rendu.compileAsync?.(f.scene, f.camera); if (!vif()) return f.fermer(); fil(.90); await new Promise(r => setTimeout(r, 30)); f.amorcer(); await bande; await appui; if (!vif()) return f.fermer(); fil(1);
       await new Promise(r => setTimeout(r, 420)); if (!vif()) return f.fermer();
       this.film = f; d.classList.replace('attend', 'joue'); mix?.partir(); this.tourner(f, jeton);

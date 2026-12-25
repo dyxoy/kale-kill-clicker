@@ -26,10 +26,10 @@ Cine.scenes[0] = { duree: 29.2, vrai: 56, sons: ['commun', 'guerre', 'kale'], di
   f.a(5.6, () => { E = f.degainer(A, { T: .42 }); });
   const passe = (tc, i, o = {}, a = {}) => { f.assaillir(S[i], A, tc, S[i].cap, { avance: 1.4, cri: i % 2 === 0, ...a }); f.passe(tc, () => E, A, S[i], { cap: S[i].cap, ...o }); }, cam = (cap, r, y, dy = 0) => () => A.pos.clone().add(V3(Math.sin(cap) * r, y, Math.cos(cap) * r)).add(V3(0, dy, 0)), entre = (i, m = .85) => () => { const a = A.point('poitrine'), d = S[i].point('poitrine').sub(a); return a.addScaledVector(d, Math.min(.5, m / d.length())); };
   f.plan(5.9, 6.75, { de: () => S[0].pos.clone().add(V3(.55, .42, .75)), cible: () => A.point('poitrine'), f: 40, flou: .4, main: 1 });
-  passe(7.45, 0, { mode: 'tranche', coup: 'diagonale', force: 1.1, lent: .22, duree: .42 }); f.plan(6.75, 8.15, { de: cam(1.62, 2.9, .85), vers: cam(1.40, 2.5, .70), cible: entre(0), f: 38, flou: .4, main: 1, face: 1.9 });
-  passe(8.95, 3, { mode: 'pied', force: 1.2, v: 8, lent: .30, duree: .30 }); f.plan(8.15, 9.35, { de: cam(3.45, 2.8, .45), vers: cam(3.30, 2.6, .35), cible: entre(3, .60), f: 40, flou: .4, main: 1, face: 1.9 });
-  passe(10.23, 6, { mode: 'tranche', coup: 'revers', force: 1.1, lent: .28, duree: .32 }); f.plan(9.35, 10.62, { de: cam(5.6, 2.9, .75), vers: cam(5.4, 2.6, .62), cible: entre(6), f: 38, flou: .4, main: 1, face: 1.9 });
-  passe(11.04, 8, { mode: 'paume', force: 1.15, v: 8, lent: .30, duree: .25 }); f.plan(10.62, 11.46, { de: cam(6.9, 2.3, .8), vers: cam(6.75, 2.1, .75), cible: entre(8, .5), f: 40, flou: .4, main: 1, face: 2.1 });
+  passe(7.45, 0, { mode: 'tranche', coup: 'diagonale', force: 1.1, lent: .22, duree: .42 }); f.plan(6.75, 8.15, { haut_: 2.2, de: cam(1.62, 2.9, .85), vers: cam(1.40, 2.5, .70), cible: entre(0), f: 38, flou: .4, main: 1, face: 1.9 });
+  passe(8.95, 3, { mode: 'pied', force: 1.2, v: 8, lent: .30, duree: .30 }); f.plan(8.15, 9.35, { haut_: 1.84, pan_: -.063, de: cam(3.45, 2.8, .45), vers: cam(3.30, 2.6, .35), cible: entre(3, .60), f: 40, flou: .4, main: 1, face: 1.9 });
+  passe(10.23, 6, { mode: 'tranche', coup: 'revers', force: 1.1, lent: .28, duree: .32 }); f.plan(9.35, 10.62, { haut_: 2.18, de: cam(5.6, 2.9, .75), vers: cam(5.4, 2.6, .62), cible: entre(6), f: 38, flou: .4, main: 1, face: 1.9 });
+  passe(11.04, 8, { mode: 'paume', force: 1.15, v: 8, lent: .30, duree: .25 }); f.plan(10.62, 11.46, { haut_: 1.76, de: cam(6.9, 2.3, .8), vers: cam(6.75, 2.1, .75), cible: entre(8, .5), f: 40, flou: .4, main: 1, face: 2.1 });
   /* la course, et la terre qui saute derrière lui */
   f.a(11.46, () => { f.lame.actif = false; E.garde('course' in (E.gardes || {}) ? 'course' : 'garde', .2); A.vise = null; A.regarder(() => A.pos.clone().add(V3(0, 1.5, 6))); f.venir(A, 'course', { x: .3, z: 12.4, a: 0, T: 3.4, vitesse: 1.12 }); for (const i of [1, 9, 2, 7]) { const s = S[i]; f.relever(s); f.poster(s, 'guet', { x: Math.sin(s.cap) * 5 - .2, z: Math.cos(s.cap) * 2 - 5.5, a: 0, fondu: 0 }); s.arme.passer('visee', .05).viser(() => A.point('poitrine')); } });
   f.plan(11.46, 15.0, { de: () => A.pos.clone().add(V3(.75, .55, 3.5)), vers: () => A.pos.clone().add(V3(-.45, .72, 2.7)), cible: () => A.point('poitrine', 0, .05, 0), f: 42, flou: .5, main: 1.6, face: 2.2, net: () => A.tetePos() });
@@ -39,7 +39,7 @@ Cine.scenes[0] = { duree: 29.2, vrai: 56, sons: ['commun', 'guerre', 'kale'], di
   /* le dernier */
   const devant = (d, y) => () => A.pos.clone().setY(sol(0, 12.6) + 1.36 + y).add(V3(Math.sin(.3) * d, 0, Math.cos(.3) * d));
   f.a(15.0, () => { f.poster(A, 'garde', { x: 0, z: 12.6, a: .3, fondu: 0 }); E.garde('garde', .1); });
-  passe(16.15, 4, { mode: 'tranche', coup: 'tete', force: 1.35, lent: .09, duree: 1.15 }, { avance: 1.05 }); f.plan(15.0, 17.7, { de: cam(1.95, 2.7, .55), vers: cam(1.35, 2.15, .62), cible: devant(.95, .04), cibleVers: devant(.62, -.04), f: 44, fVers: 42, flou: .4, main: .7, face: 1.8 });
+  passe(16.15, 4, { mode: 'tranche', coup: 'tete', force: 1.35, lent: .09, duree: 1.15 }, { avance: 1.05 }); f.plan(15.0, 17.7, { haut_: 2.07, pan_: .037, de: cam(1.95, 2.7, .55), vers: cam(1.35, 2.15, .62), cible: devant(.95, .04), cibleVers: devant(.62, -.04), f: 44, fVers: 42, flou: .4, main: .7, face: 1.8 });
 
   /* IV. Le silence. */
   f.a(17.7, () => { f.lame.actif = false; f.poster(A, 'repos', { x: 0, z: 12.6, a: .1, fondu: 0 }); E.garde('basse', .01); A.vise = null; A.regarder(() => A.pos.clone().add(V3(.4, .9, 2.2))); f.neiger(1.1, [.35, -.7, .15]); f.nuees.vider(); });

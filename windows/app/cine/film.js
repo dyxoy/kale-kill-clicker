@@ -69,6 +69,8 @@ class Film {
   /* ── le montage ── */
   a(t, fn) { this.reperes.push({ t, fn, i: this.reperes.length }); this.trie = false; return this; }
   /** Un plan de caméra, de t0 à t1. `face` : force du réflecteur qui éclaire les visages ; `de`/`vers` : trajet ; `cible`/`cibleVers` : regard ; `f`/`fVers` : focale (angle) ; `sur` : repère mobile ajouté aux deux. */
+  /** Téléphone tenu droit : le cadre étroit perdait un visage dans ces plans ; on élargit et on tourne un peu la caméra. */
+  portrait(n) { for (const [t, haut, a, b] of PORTRAITS[n] || []) { const P = this.plans.find(p => Math.abs(p.t0 - t) < .006); if (P && !P.haut_) { P.haut_ = haut; P.pan_ = [a, b]; } } return this; }
   plan(t0, t1, o) { this.plans.push({ t0, t1, aise: 'doux', main: .35, ...o }); this.plans.sort((a, b) => a.t0 - b.t0); return this; }
   /** Retire du film ce qui se passe entre a et b : les gestes sont faits d'un coup, sans bruit, et l'on se retrouve à b. */
   coupe(a, b) { (this.coupes ||= []).push({ a, b }); this.retire = (this.retire || 0) + b - a; return this.a(a, () => { const m = this.mix, passer = T => { const d = T - this.t; if (d <= 0) return; this.t = T; for (const g of [...this.boucles]) if (g.passager && this.boucles.includes(g) && !this._sur(g, d, T)) retirer(this.boucles, g); }; this.mix = null; this.attente = null; for (;;) { const r = this.reperes[0]; if (!r || r.t >= b) break; this.reperes.shift(); passer(r.t); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((x, y) => x.t - y.t || x.i - y.i); this.trie = true; } } passer(b); this.mix = m; this.t = b; for (const f of [...this.boucles]) if (!this._sur(f, .001, this.t)) retirer(this.boucles, f); for (const A of this.acteurs) for (let i = 0; i < 12; i++) this._sur(() => A.maj(.05)); this.planActif = null; }); }
@@ -184,7 +186,7 @@ class Film {
     this.secousse = Math.max(0, this.secousse - dt * 1.7); const s = this.secousse * this.secousse, x = this.tr, m = (P.main ?? .35) * (this.calme ? .2 : 1), tt = T;
     const b = V3(0, 0, 0).set(onde(tt * .55, 1) + .3 * onde(tt * 1.9, 4), onde(tt * .62, 2) + .3 * onde(tt * 2.2, 5), onde(tt * .5, 3)).multiplyScalar(.022 * m); o.add(b).addScaledVector(R, 1).add(V3(onde(x * 24, 11), onde(x * 26, 12), onde(x * 23, 13)).multiplyScalar(s * .11));
     if (!P.libre) o.y = Math.max(o.y, this.sol(o.x, o.z) + .18); const D = c.distanceTo(o); c.add(V3(onde(x * 21, 21), onde(x * 25, 22), onde(x * 22, 23)).multiplyScalar(s * .05 * D)).addScaledVector(b, D * .10);
-    C.position.copy(o); C.up.set(0, 1, 0); C.lookAt(c); C.rotateZ((P.roulis || 0) * (P.roulisVers !== undefined ? 1 : 1) + (P.roulisVers !== undefined ? (P.roulisVers - (P.roulis || 0)) * k : 0) + onde(x * 19, 31) * s * .05 + onde(tt * .4, 6) * .004 * m);
+    C.position.copy(o); C.up.set(0, 1, 0); C.lookAt(c); if (P.pan_ && C.aspect < 1) C.rotateY(-Math.atan(typeof P.pan_ === 'number' ? P.pan_ : mele(P.pan_[0], P.pan_[1], brut)) * borne((.8 - C.aspect) / .33)); C.rotateZ((P.roulis || 0) * (P.roulisVers !== undefined ? 1 : 1) + (P.roulisVers !== undefined ? (P.roulisVers - (P.roulis || 0)) * k : 0) + onde(x * 19, 31) * s * .05 + onde(tt * .4, 6) * .004 * m);
     const vert = C.aspect < 1 ? P.haut_ ?? 1.55 : 1; C.fov = borne((P.fVers !== undefined ? mele(P.f ?? 35, P.fVers, k) : P.f ?? 35) * vert + this.kf, 6, 110); C.updateProjectionMatrix(); C.updateMatrixWorld(true); if (this.apresCamera) for (const g of this.apresCamera) g();
     const u = this.pellicule.u; u.uFlou.value = this.qualite > 0 ? P.flou ?? .5 : 0; u.uNet.value = P.net ? (typeof P.net === 'number' ? P.net : enV(P.net, k, t).distanceTo(o)) : D; u.uNetF.value = P.netF ?? Math.max(.35, u.uNet.value * .28);
   }
@@ -211,3 +213,33 @@ class Film {
   etalonner({ expo, contraste, sat, ombre, clair, lueur, grain, vignette, seuil } = {}) { const u = this.pellicule.u; if (expo !== undefined) this.expo = expo; if (contraste !== undefined) u.uContraste.value = contraste; if (sat !== undefined) u.uSat.value = sat; if (ombre) u.uOmbre.value.setRGB(...ombre); if (clair) u.uClair.value.setRGB(...clair); if (lueur !== undefined) u.uLueur.value = lueur; if (grain !== undefined) u.uGrain.value = grain; if (vignette !== undefined) u.uVignette.value = vignette; if (seuil !== undefined) this.pellicule.seuil.uniforms.s.value = seuil; return this; }
   fermer() { if (this.fermee) return; this.fermee = true; this.pellicule.jeter(); this.scene.traverse(o => { o.material?.dispose?.(); if (o.isInstancedMesh) o.dispose(); }); for (const t of this.textures || []) t.dispose(); this.rendu.dispose(); this.rendu.forceContextLoss?.(); this.mix?.fermer?.(); }
 }
+/* film : [début du plan, élargissement, tangente de l'angle au début et à la fin du plan] */
+const PORTRAITS = {
+  2: [[4.8, 1.83, -.093, -.166], [17.35, 2.07, .077, .238], [28.2, 2.1, 0, .028]],
+  3: [[0, 1.73, -.019, -.073], [7.55, 2.22, 0, .188], [12.3, 1.87, -.213, -.286], [32.5, 1.93, .135, .22]],
+  4: [[27.2, 1.69, .127, 0], [32.8, 2.02, .032, 0]],
+  5: [[38.6, 2.01, .072, .209], [49.2, 1.92, -.038, -.018]],
+  6: [[5, 1.55, -.067, -.021], [8.2, 1.68, .095, .047], [13, 1.66, .336, .3], [14.2, 1.55, .112, .188]],
+  7: [[31.3, 1.72, 0, -.085]],
+  8: [[37.6, 1.55, -.163, -.201]],
+  9: [[14.8, 1.55, .077, .113], [18.3, 1.55, -.113, -.095]],
+  10: [[3, 1.55, .048, .062], [10.2, 1.55, .038, .068]],
+  11: [[23.9, 1.72, -.112, -.209]],
+  12: [[8.7, 1.55, .033, .144], [12.4, 1.67, -.106, -.071]],
+  13: [[37, 1.55, -.061, -.073]],
+  14: [[0, 2.01, .18, .308], [6.8, 1.89, -.149, -.189], [19.5, 1.59, 0, -.104], [26.4, 1.73, .142, .266], [48.6, 2.25, 0, -.003]],
+  16: [[19, 1.55, 0, -.054], [23.6, 2.23, -.024, -.064], [29.6, 1.55, .131, .145], [56.2, 1.96, -.056, -.089]],
+  17: [[45.7, 1.67, .039, .106]],
+  18: [[15.3, 1.69, .03, .108], [22.8, 2.01, 0, -.214], [31.6, 2.02, -.098, 0], [39.3, 2.21, -.148, -.203], [46.9, 1.55, -.013, -.118], [50.4, 1.55, -.037, 0], [97, 1.55, .164, 0]],
+  19: [[4.8, 1.72, .276, .28], [54.1, 1.55, .123, .144], [66.2, 1.86, -.082, -.115], [67.5, 1.55, 0, .025], [83.4, 2.19, .027, .031], [104.2, 1.55, -.03, -.02]],
+  20: [[30.3, 2.16, .071, .124]],
+  21: [[4.1, 1.9, .184, .224], [5.9, 1.55, -.21, -.25], [32.6, 1.55, -.104, -.14], [50, 1.55, .095, .127], [72.5, 1.92, .276, .333], [80.2, 1.7, -.185, -.215]],
+  22: [[21.6, 2.03, -.286, -.295]],
+  23: [[3.5, 2.02, .315, .315], [64, 1.55, -.149, -.189]],
+  24: [[0, 1.55, -.052, -.095], [35.2, 1.55, .108, .037]],
+  26: [[5.4, 1.55, -.144, -.145], [9.8, 1.55, -.041, -.073], [13, 2.18, .13, .174], [55.2, 2.21, 0, .041], [67.6, 2.06, .071, .071], [70, 1.55, 0, -.167], [82.6, 1.79, -.041, -.05]],
+  27: [[0, 1.72, -.169, -.172], [20.4, 1.77, .201, 0], [89, 2.01, -.122, -.174], [101.8, 1.75, -.104, -.15]],
+  28: [[8.6, 1.64, -.11, -.173], [12.4, 1.75, .135, .152], [24.6, 1.59, .165, .169], [72.4, 1.55, .15, .158], [77, 2.05, .145, .178], [104.8, 1.9, -.001, -.151], [113.6, 2.09, -.182, -.132]],
+  29: [[9, 1.55, .043, .121], [18.6, 1.85, .108, .238], [23.6, 1.75, -.048, 0]],
+  30: [[23.1, 1.59, .103, .14]]
+};
