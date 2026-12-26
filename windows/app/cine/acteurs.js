@@ -196,6 +196,8 @@ class Acteur {
     const Pe = this._buste(dt); if (Pe.lengthSq() + W.lengthSq() > 1e-6) { q.setFromEuler(T.E.set((Pe.x + W.x) * .4, (Pe.y + W.y) * .4, (Pe.z + W.z) * .4)); for (const i of [1, 2, 3]) this.q[i].multiply(q); }
     if (this.machoire) { q.setFromAxisAngle(T.X, this.machoire * .32); this.q[6].multiply(q); }
     if (this.assise) { const S = this.assise, w = AISANCES.doux(borne(S.p ?? 1)), Q = Acteur.Q5; if (w > 0) { for (const [n, a, e] of [['cuisse', S.cuisse ?? -1.45, S.ecart ?? .12], ['tibia', S.tibia ?? .35, 0], ['pied', S.pied ?? -.1, 0]]) for (const c of 'GD') { Q.setFromEuler(T.E.set(a + (S.pas && n !== 'pied' ? S.pas[c][n] || 0 : 0), 0, (c === 'G' ? 1 : -1) * e)); if (S.tourne && n === 'cuisse') Q.multiply(q.setFromAxisAngle(T.HAUT, (c === 'G' ? 1 : -1) * S.tourne)); this.q[NO[n + c]].slerp(Q, w); } this.pos.y = mele(this.pos.y, S.h ?? .17, w); if (S.droit !== undefined) { Q.setFromAxisAngle(T.HAUT, this.lieu.a); q.setFromAxisAngle(T.X, S.droit); Q.multiply(q); this.q[0].slerp(Q, w); } } }
+    /* `appui.bascule` : le bassin s'incline avec le buste, les jambes restent d'aplomb, comme pour poser une charge */
+    if (this.appui.bascule && this.appui.k > .005) { q.setFromAxisAngle(T.X, this.appui.bascule * this.appui.k); this.q[0].multiply(q); q.invert(); for (const c of 'GD') this.q[NO['cuisse' + c]].premultiply(q); }
     this._calme(dt); this._mains(); this._epaules(dt);
     this.os.forEach((o, i) => o.quaternion.copy(this.q[i])); this.racine.position.copy(this.pos);
     if (this.sol) this.racine.position.y += this.sol(this.pos.x, this.pos.z);
@@ -407,6 +409,8 @@ const CALMES = /^(repos2?|attend|raconte|parle|bebe|triste|pleure|the|boire|sign
 const NUQUE = { repos: .40, repos2: .28, attend: .15, raconte: .26, the: .16, froid: .18, signe: .10 };
 const DEBOUT = { repos: 1, repos2: 1, attend: 1, raconte: .85, parle: .85, triste: .85, pleure: .85, the: .85, signe: .8, poignee: .8, froid: .8, boire: .8 };
 Cine.preparerActeurs = () => {
+  /* au fil d'une lame, deux faces se tournent le dos : la direction moyenne peut être nulle, et le point serait noir */
+  const N = THREE.ShaderChunk; N.normal_fragment_begin = N.normal_fragment_begin.replace('normalize( vNormal )', 'normalize( vNormal + vec3( 0., 0., 1e-6 ) )'); N.normal_vertex = N.normal_vertex.replace('normalize( transformedNormal )', 'normalize( transformedNormal + vec3( 0., 0., 1e-6 ) )');
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
   Object.assign(Acteur, { Q1: Q(), Q2: Q(), Q3: Q(), Q4: Q(), Q5: Q(), QR: Q(), V8: V(), V9: V(), V10: V(), V11: V(), V12: V(), COUDE: { part: .35, jeu: .07 }, V1: V(), V2: V(), V3: V(), V4: V(), V5: V(), V6: V(), V7: V(), A: V(), B: V(), C: V(), E: new THREE.Euler(), HAUT: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0) });
   axe3 = V();

@@ -1,6 +1,8 @@
 'use strict';
 /* Mise en scène : les gestes qui reviennent d'une histoire à l'autre. */
 const ZERO = { x: 0, z: 0, a: 0 };
+/** Une tasse dans la main : son rayon, et de combien le creux de la main est au-dessus de son pied. Les doigts l'entourent, le bord dépasse. */
+const TASSE = { r: .034, dy: -.103, pied: .018 };
 /** Du chanvre : trois torons tournés, dessinés dans la couleur. La géométrie porte `corde` : cosinus et sinus de l'angle, puis la longueur parcourue, comptée en rayons. */
 function matiereCorde(c, r = .012) {
   const m = new THREE.MeshStandardMaterial({ color: c, roughness: 1, side: THREE.DoubleSide });
@@ -127,15 +129,20 @@ Object.assign(Film.prototype, {
     const M = matiereCorde(c); return T.map((t, n) => { if (autour) for (let i = 0; i < 12; i++) t.P.push([autour[0] + Math.sin(i * .5236) * autour[2], autour[1] + Math.cos(i * .5236) * autour[2]]); const m = new THREE.Mesh(tourDeCorde(t.P, t.h, r, r * .7 + e, n).g, M); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; this.scene.add(m); return m; });
   },
   /** Un objet qui pend d'une main (clochette, lanterne, seau) : il reste d'aplomb et balance. `S.secoue` : 0 à 1 ; `S.oter()` le rend à la scène. */
-  suspendre(o, A, cote = 'D', { dx = 0, dy = -.085, dz = 0, v = 15, ampl = .75, ech = 1 } = {}) {
-    if (o.parent !== this.scene) this.scene.attach(o); o.scale.setScalar(ech); const S = { secoue: 0, A, cote, o, w: 0, a: 0, oter: () => { const i = this.suites.indexOf(fn); if (i >= 0) this.suites.splice(i, 1); } }, p = V3(); let av = null;
-    const fn = (d, t) => { if (S.pose) { o.position.copy(enV(S.pose)); o.rotation.set(0, S.tour || 0, 0); av = null; return; } const s = S.A.modele.h.prise[S.cote].p; p.set(s[0] + dx, s[1], s[2] + dz).applyMatrix4(S.A.os[NO['main' + S.cote]].matrixWorld); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
+  suspendre(o, A, cote = 'D', { dx = 0, dy = -.085, dz = 0, v = 15, ampl = .75, ech = 1, r = 0 } = {}) {
+    if (o.parent !== this.scene) this.scene.attach(o); o.scale.setScalar(ech); const S = { secoue: 0, A, cote, o, r, w: 0, a: 0, oter: () => { const i = this.suites.indexOf(fn); if (i >= 0) this.suites.splice(i, 1); } }, p = V3(); let av = null;
+    const fn = (d, t) => { if (S.pose) { o.position.copy(enV(S.pose)); o.rotation.set(0, S.tour || 0, 0); av = null; return; } p.copy(this.creux(S.A, S.cote, 0, 0, 0, S.r, dx, dz)); const v_ = av && d > 0 ? borne((p.x - av.x) / d, -3, 3) : 0; av = p.clone(); S.w += (-60 * S.a - 5 * S.w - v_ * 9) * d; S.a = borne(S.a + S.w * d, -1, 1); o.position.copy(p); o.rotation.set(.12 * Math.sin(t * v * .53) * S.secoue, S.A.lieu.a, S.a * .5 + ampl * Math.sin(t * v) * S.secoue); o.position.y += dy + .085; };
     this.suites.push(fn); return S;
   },
-  /** Porte une tasse à ses lèvres : prise en `t` sur `pose`, bue, reposée. `S` : la tasse, tenue par `suspendre`. */
+  /** Garde une tasse devant la poitrine. `K.k` la porte aux lèvres : 0 en bas, 1 en haut. */
+  garderTasse(B, c, { p = [.12, -.12, .31], devant = .6 } = {}) {
+    const m = B.empoigne(c, TASSE.r), g = c === 'G' ? -1 : 1, q = new THREE.Quaternion(), x = V3(), K = { k: 0 }; B.poing[c] = m.poing;
+    B.ik[c] = { cible: () => { const a = B.lieu.a; x.set(g * Math.cos(a) * .55 - Math.sin(a) * devant, 0, -g * Math.sin(a) * .55 - Math.cos(a) * devant).normalize(); B.orienterMain(c, Acteur.HAUT, x, q); return B.point('poitrine', -g * p[0], p[1], p[2]).lerp(B.point('tete', 0, -.064, .118), K.k).sub(m.p.clone().multiplyScalar(B.ech || 1).applyQuaternion(q)); }, q: () => q, poids: 1 }; return K;
+  },
+  /** Porte une tasse à ses lèvres : prise en `t` sur `pose`, bue, reposée. `S` : la tasse, tenue par `suspendre` avec `...TASSE`. */
   boit(t, S, B, c, pose, { T = 1, reste = 1.1, devant = .85 } = {}) {
-    const K = { k: 0, p: 0 }, q = new THREE.Quaternion(), u = V3(), x = V3(), s = B.modele.h.prise[c].p, g = c === 'G' ? -1 : 1, but = V3();
-    this.a(t, () => { const vieux = B.ik[c]; B.poing[c] = .55; B.ik[c] = { cible: () => { const a = B.lieu.a; u.set(0, 1, 0); x.set(g * Math.cos(a) * .55 - Math.sin(a) * devant, 0, -g * Math.sin(a) * .55 - Math.cos(a) * devant).normalize(); B.orienterMain(c, u, x, q); but.copy(enV(pose)).add(V3(0, .028, 0)).lerp(B.point('tete', 0, -.052, .118), K.k); return but.sub(V3(...s).applyQuaternion(q)); }, q: () => q, get poids() { return K.p; } }; this.fil(.55, k => { K.p = k; B.penche.x = .30 * k; }); B.regarder(() => K.k < .5 ? S.o.position : V3(0, 1.45, 6).applyAxisAngle(Acteur.HAUT, B.lieu.a).add(B.pos));
+    const K = { k: 0, p: 0 }, q = new THREE.Quaternion(), u = V3(), x = V3(), m = B.empoigne(c, S.r || TASSE.r), s = m.p.clone().multiplyScalar(B.ech || 1), g = c === 'G' ? -1 : 1, but = V3(), d = V3(); S.r ||= TASSE.r;
+    this.a(t, () => { const vieux = B.ik[c]; B.poing[c] = m.poing; B.ik[c] = { cible: () => { const a = B.lieu.a; u.set(0, 1, 0); x.set(g * Math.cos(a) * .55 - Math.sin(a) * devant, 0, -g * Math.sin(a) * .55 - Math.cos(a) * devant).normalize(); B.orienterMain(c, u, x, q); but.copy(enV(pose)).add(V3(0, TASSE.pied, 0)).lerp(B.point('tete', 0, -.064, .118), K.k); return but.sub(d.copy(s).applyQuaternion(q)); }, q: () => q, get poids() { return K.p; } }; this.fil(.55, k => { K.p = k; B.penche.x = .30 * k; }); B.regarder(() => K.k < .5 ? S.o.position : V3(0, 1.45, 6).applyAxisAngle(Acteur.HAUT, B.lieu.a).add(B.pos));
       this.a(t + .55, () => { S.A = B; S.cote = c; S.pose = null; this.fil(T, k => { K.k = k; B.penche.x = .30 * (1 - k); }); }); this.a(t + .55 + T, () => { B.yeux = .85; this.son('the', { ou: B, vol: .22, haut: 1.4 }); this.fil(reste, k => { B.penche.x = -.07 * Math.sin(k * 3.14); }); });
       this.a(t + .55 + T + reste, () => { B.yeux = null; this.fil(T, k => { K.k = 1 - k; B.penche.x = .30 * k; }); }); this.a(t + .55 + 2 * T + reste, () => { S.pose = pose; this.fil(.6, k => { K.p = 1 - k; B.penche.x = .30 * (1 - k); if (k >= 1) { if (vieux) B.ik[c] = vieux; else delete B.ik[c]; B.poing[c] = .35; } }); }); }); return this;
   },

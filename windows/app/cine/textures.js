@@ -79,7 +79,7 @@ const GLSL_FINES = `
 uniform highp sampler2DArray uFines; uniform float uFinesOn;
 ${Textures.FINES.map((n, i) => `#define F_${n.toUpperCase()} ${i}.`).join('\n')}
 vec4 tirerF(float i, vec3 P, vec3 N, float taille) {
-  vec3 q = P / taille, dx = dFdx(q), dy = dFdy(q), w = pow(abs(N), vec3(5.)); w = max(w / (w.x + w.y + w.z) - .08, 0.); w /= w.x + w.y + w.z; vec4 R = vec4(0.); if (uFinesOn < .5) return vec4(0., 0., 0., .5);
+  vec3 q = P / taille, dx = clamp(dFdx(q), -64., 64.), dy = clamp(dFdy(q), -64., 64.), w = pow(abs(N), vec3(5.)); w = max(w / (w.x + w.y + w.z) - .08, 0.); w /= w.x + w.y + w.z; vec4 R = vec4(0.); if (uFinesOn < .5) return vec4(0., 0., 0., .5);
   if (w.x > 0.) { vec3 r = pentes(textureGrad(uFines, vec3(q.z, -q.y, i), vec2(dx.z, -dx.y), vec2(dy.z, -dy.y)).rgb); R += w.x * vec4(0., -r.y, r.x, r.z); }
   if (w.y > 0.) { vec3 r = pentes(textureGrad(uFines, vec3(q.xz, i), dx.xz, dy.xz).rgb); R += w.y * vec4(r.x, 0., r.y, r.z); }
   if (w.z > 0.) { vec3 r = pentes(textureGrad(uFines, vec3(q.x, -q.y, i), vec2(dx.x, -dx.y), vec2(dy.x, -dy.y)).rgb); R += w.z * vec4(r.x, -r.y, 0., r.z); }

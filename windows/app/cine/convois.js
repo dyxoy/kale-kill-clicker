@@ -48,7 +48,7 @@ Object.assign(Film.prototype, {
 
   /* ── le travail des mains ── */
   /** Le creux de la main de A, là où se tient un petit objet. */
-  creux(A, cote = 'G', dx = 0, dy = 0, dz = 0) { const p = A.modele.h.prise[cote].p; return V3(p[0], p[1], p[2]).applyMatrix4(A.os[NO['main' + cote]].matrixWorld).add(V3(dx, dy, dz)); },
+  creux(A, cote = 'G', dx = 0, dy = 0, dz = 0, r = 0, lx = 0, lz = 0) { const p = r ? A.empoigne(cote, r).p.clone() : V3(...A.modele.h.prise[cote].p); p.x += lx; p.z += lz; return p.applyMatrix4(A.os[NO['main' + cote]].matrixWorld).add(V3(dx, dy, dz)); },
   /** Un marteau au poing. `cible` : où tombe la tête. `M.coup(tc, { force, monte, touche })` ; `M.k` : 0 posé, 1 levé ; `M.deux(d)` : l'ordre de l'autre main pour empoigner le manche `d` mètres plus haut. */
   marteler(A, m, cible, { cote = 'D', l = .34, haut = .46, recul = .10, repos = .30, bas = -.10, leve = 2.0, tasse = .07, r = .0165 } = {}) {
     const q = new THREE.Quaternion(), creux = c => A.empoigne(c, r).p.clone().multiplyScalar(A.ech || 1), dx = V3(...A.modele.h.prise[cote].p).multiplyScalar(A.ech || 1).sub(creux(cote)), M = { k: repos, m, cible, actif: true, repos }, av = () => V3(Math.sin(A.lieu.a), 0, Math.cos(A.lieu.a)), vers = th => { const d = av().multiplyScalar(Math.cos(th)); d.y = Math.sin(th); return d; }, tenue = () => A.orienterMain(cote, vers(mele(bas, leve, M.k)), V3(Math.cos(A.lieu.a), 0, -Math.sin(A.lieu.a)).multiplyScalar(cote === 'D' ? 1 : -1), q), main = () => enV(M.cible).addScaledVector(vers(bas), -l).add(V3(0, tasse + haut * M.k, 0)).addScaledVector(av(), -recul * M.k).add(dx.clone().applyQuaternion(tenue()));
