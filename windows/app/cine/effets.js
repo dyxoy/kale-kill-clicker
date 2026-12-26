@@ -16,7 +16,7 @@ class Nuees {
           void main() { float r = length(vP); if (r > 1.) discard; float a = 1. - r; a = a * a * (3. - 2. * a);
             if (vG > .001) { float n = bruit3(vec3(vP * 1.7 + vG * 37., vG * 91.)) * .6 + bruit3(vec3(vP * 4.1 + vG * 13., vG * 17.)) * .4; a *= smoothstep(${additif ? '.36, .74' : '.24, .78'}, n + a * .30); }
             a *= vC.a * smoothstep(.05, .7, vZ);${additif ? '' : ' if (uDoux > 0.) a *= smoothstep(0., vR, texture2D(uProfondeur, gl_FragCoord.xy / uEcran).r - vZ);'} float f = 1. - exp(-uDensite * uDensite * vZ * vZ); gl_FragColor = vec4(${additif ? 'vC.rgb * (1. - f * .8)' : 'mix(vC.rgb, uBrume, f)'}, a); }` });
-      l.m = m; l.maille = new THREE.Mesh(g, m); l.maille.frustumCulled = false; l.maille.renderOrder = additif ? 6 : 5; scene.add(l.maille); return l;
+      l.m = m; l.maille = new THREE.Mesh(g, m); l.maille.frustumCulled = false; l.maille.renderOrder = additif ? 6 : 5; l.maille.layers.set(1); scene.add(l.maille); return l;
     });
     this.h = des(77);
   }
@@ -51,7 +51,7 @@ function chuteDeNeige(n = 3600, boite = 22) {
         c.xy += k * position.x * r + d * position.y * (r + l * .0045); gl_Position = projectionMatrix * c; vL = uLampe.w / (1. + 3. * dot(p - uLampe.xyz, p - uLampe.xyz));
         vA = smoothstep(.6, 2.4, z) * (1. - smoothstep(B.x * .34, B.x * .5, z)) * (.35 + .65 * alea) * step(alea, uForce) * min(1., .35 + px * .5) * min(1., 5. / max(px, 5.)); if (vA < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
     fragmentShader: `uniform vec3 uTeinte, uLampeC; varying float vA, vL; varying vec2 vP; void main() { float a = (1. - smoothstep(.25, 1., length(vP))) * vA; if (a < .01) discard; gl_FragColor = vec4(uTeinte + uLampeC * vL, a); }` });
-  const p = new THREE.Mesh(g, m); p.frustumCulled = false; p.renderOrder = 7; return p;
+  const p = new THREE.Mesh(g, m); p.frustumCulled = false; p.renderOrder = 7; p.layers.set(1); return p;
 }
 
 /** Le sillage de la lame : l'arc que son tranchant vient de décrire, en filets, le plus vif au bout. */
@@ -61,7 +61,7 @@ class Sillage {
     const I = []; for (let i = 0; i < n - 1; i++) { const k = i * 2; I.push(k, k + 1, k + 3, k, k + 3, k + 2); } g.setIndex(I);
     this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uForce: { value: 0 }, uC: { value: new THREE.Color(.75, .9, 1.25) } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vU; uniform float uForce; uniform vec3 uC; void main() { float u = 1. - vU.x, v = vU.y, b = smoothstep(.22, 1., v), l = fwidth(v) * 150., f = mix(1., .66 + .34 * sin(v * 150. + 2.6 * sin(v * 37.)), 1. - smoothstep(1., 3., l));
       float a = .34 * pow(u, 2.2) * b * b * f + .50 * pow(u, 1.5) * smoothstep(.93, .985, v) * smoothstep(1., .994, v); gl_FragColor = vec4(uC, a * uForce); }` });
-    this.maille = new THREE.Mesh(g, this.m); this.maille.frustumCulled = false; this.maille.renderOrder = 8; scene.add(this.maille); this.L = []; this.force = 0;
+    this.maille = new THREE.Mesh(g, this.m); this.maille.frustumCulled = false; this.maille.renderOrder = 8; this.maille.layers.set(1); scene.add(this.maille); this.L = []; this.force = 0;
   }
   /** base et pointe de la lame, à chaque image. */
   maj(base, pointe, dt, actif) {
@@ -106,9 +106,9 @@ class Pellicule {
       float co(vec2 u) { float d = texture2D(tZ, u).r, z = uProche * uLoin / (uLoin - d * (uLoin - uProche)); return clamp((abs(z - uNet) - uNetF) / (uNet * .55 + uNetF), 0., 1.); }
       void main() { vec4 s = vec4(0.); for (int i = 0; i < 4; i++) { vec2 u = vU + vec2(i == 0 || i == 2 ? -1. : 1., i < 2 ? -1. : 1.) * px, e = px * .5; float w = min(min(co(u - e), co(u + e)), min(co(u + vec2(-e.x, e.y)), co(u + vec2(e.x, -e.y)))) + .001; s += vec4(min(sain(texture2D(t, u).rgb), vec3(4.)) * w, w); } gl_FragColor = s * .25; }`, { t: { value: null }, tZ: { value: null }, px: { value: new T.Vector2() }, uNet: { value: 5 }, uNetF: { value: 3 }, uProche: { value: .1 }, uLoin: { value: 100 } });
     this.flouB = M('varying vec2 vU; uniform sampler2D t; uniform vec2 px; uniform float k; void main() { vec4 c = texture2D(t, vU) * k; for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1. : 1., i < 2 ? -1. : 1.); c += texture2D(t, vU + o * px); } gl_FragColor = c / (4. + k); }', { t: { value: null }, px: { value: new T.Vector2() }, k: { value: 4 } });
-    /* la distance de chaque point, gardée en petit pour l'image suivante : la neige, la fumée et la poussière s'y fondent au lieu d'être coupées net par ce qu'elles touchent */
+    /* la distance de chaque point, en petit : la neige, la fumée et la poussière s'y fondent au lieu d'être coupées net par ce qu'elles touchent */
     this.recul = M('varying vec2 vU; uniform sampler2D t; uniform float uProche, uLoin; void main() { float d = texture2D(t, vU).r; gl_FragColor = vec4(uProche * uLoin / (uLoin - d * (uLoin - uProche)), 0., 0., 1.); }', { t: { value: null }, uProche: { value: .1 }, uLoin: { value: 100 } });
-    this.prof = { uProfondeur: { value: null }, uEcran: { value: new T.Vector2(1, 1) }, uDoux: { value: 0 } }; this.oeil = new T.Vector3(); this.vue = new T.Vector3();
+    this.prof = { uProfondeur: { value: null }, uEcran: { value: new T.Vector2(1, 1) }, uDoux: { value: 0 } };
     /* l'ombre des creux : là où les choses se touchent, la lumière du ciel n'entre pas. La profondeur se lit au centre d'un pixel (`uT` : taille de l'image) : entre deux, l'arrondi changerait d'une ligne à l'autre et rayerait l'image. */
     this.creux = M(`varying vec2 vU; uniform sampler2D t; uniform vec2 px, uP, uT; uniform float uProche, uLoin, uR, uTemps;
       float zed(vec2 u) { float d = texture2D(t, u).r; return uProche * uLoin / (uLoin - d * (uLoin - uProche)); }
@@ -137,18 +137,17 @@ class Pellicule {
     const T = THREE, C = (a, b, o = {}) => new T.WebGLRenderTarget(Math.max(2, Math.round(a)), Math.max(2, Math.round(b)), { type: this.type, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...o });
     this.jeter(); this.l = l; this.h = h; this.scene = C(l, h, { depthBuffer: true, samples: this.qualite >= 1 ? 4 : 2 }); this.scene.depthTexture = new T.DepthTexture(l, h);
     this.B = [2, 4, 8, 16, 32].map(k => C(l / k, h / k)); this.H = [2, 4, 8, 16].map(k => C(l / k, h / k)); this.flou = [C(l / 2, h / 2), C(l / 4, h / 4), C(l / 2, h / 2)]; this.K = this.qualite >= 1 && this.ok ? [0, 1].map(() => C(l / 2, h / 2, { type: T.UnsignedByteType })) : [];
-    this.Z = this.ok ? C(l / 2, h / 2, { format: 1028 }) : null; this.prof.uProfondeur.value = this.Z?.texture ?? null; this.prof.uEcran.value.set(l, h); this.tZ = NaN;
+    this.Z = this.ok ? C(l / 2, h / 2, { format: 1028 }) : null; this.prof.uProfondeur.value = this.Z?.texture ?? null; this.prof.uEcran.value.set(l, h);
   }
   jeter() { for (const c of [this.scene, ...(this.B || []), ...(this.H || []), ...(this.flou || []), ...(this.K || []), this.Z]) c?.dispose(); this.scene?.depthTexture?.dispose(); }
   passe(m, cible) { this.quad.material = m; this.r.setRenderTarget(cible); this.r.render(this.sc, this.cam); }
   rendre(scene, camera, temps) {
     const r = this.r, u = this.u, F = (m, src, dst, c) => { m.uniforms.t.value = src.texture; m.uniforms.px.value.set(1 / src.width, 1 / src.height); this.passe(m, c || dst); };
-    const tirer = () => { r.setRenderTarget(this.scene); r.clear(); r.render(scene, camera); }, sonder = () => { const z = this.recul.uniforms; z.t.value = this.scene.depthTexture; z.uProche.value = camera.near; z.uLoin.value = camera.far; this.passe(this.recul, this.Z); };
-    if (this.Z) { /* la profondeur vient de l'image d'avant ; quand le plan vient de changer, on s'en passe le temps d'une image ; une image isolée la calcule d'abord */
-      const d = this.prof.uDoux, o = this.oeil, v = this.vue; camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, suit = Math.hypot(e[12] - o.x, e[13] - o.y, e[14] - o.z) < .8 && e[8] * v.x + e[9] * v.y + e[10] * v.z > .95; o.set(e[12], e[13], e[14]); v.set(e[8], e[9], e[10]);
-      if (this.seule || !(Math.abs(temps - this.tZ) < 1)) { d.value = 0; tirer(); sonder(); d.value = 1; } else d.value = suit ? 1 : 0; this.tZ = temps;
-    }
-    tirer(); if (this.Z) sonder();
+    const tour = (...c) => { camera.layers.disableAll(); c.forEach(k => camera.layers.enable(k)); r.setRenderTarget(this.scene); r.render(scene, camera); };
+    if (this.Z) { /* deux tours : d'abord le solide, dont on relève la distance, puis tout ce qui flotte dans l'air (calque 1), qui s'arrête ainsi juste sur ce qu'il touche, même quand tout bouge vite */
+      const z = this.recul.uniforms, seul = [r.autoClear, scene.matrixWorldAutoUpdate]; tour(0); z.t.value = this.scene.depthTexture; z.uProche.value = camera.near; z.uLoin.value = camera.far; this.passe(this.recul, this.Z);
+      this.prof.uDoux.value = 1; r.autoClear = scene.matrixWorldAutoUpdate = false; tour(1); [r.autoClear, scene.matrixWorldAutoUpdate] = seul;
+    } else tour(0, 1);
     F(this.seuil, this.scene, this.B[0]); for (let i = 1; i < 5; i++) F(this.baisse, this.B[i - 1], this.B[i]);
     let haut = this.B[4]; for (let i = 3; i >= 0; i--) { const m = this.monte.uniforms; m.t.value = haut.texture; m.b.value = this.B[i].texture; m.px.value.set(.5 / haut.width * 2, .5 / haut.height * 2); m.k.value = .85; this.passe(this.monte, this.H[i]); haut = this.H[i]; }
     if (u.uFlou.value > .01) { const a = this.flouA.uniforms, b = this.flouB.uniforms; a.tZ.value = this.scene.depthTexture; a.uNet.value = u.uNet.value; a.uNetF.value = u.uNetF.value; a.uProche.value = camera.near; a.uLoin.value = camera.far; F(this.flouA, this.scene, this.flou[0]); b.k.value = 4; F(this.flouB, this.flou[0], this.flou[1]); b.k.value = 0; F(this.flouB, this.flou[1], this.flou[2]); u.tFlou.value = this.flou[2].texture; u.tFlouP.value = this.flou[1].texture; u.pxF.value.set(1 / this.flou[1].width, 1 / this.flou[1].height); } else u.uFlou.value = 0;

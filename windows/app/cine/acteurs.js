@@ -112,7 +112,7 @@ class Acteur {
     const m = new THREE.SkinnedMesh(modele.g, modele.visage && modele !== this.modele ? matierePerso(modele.visage, Cine.U, { porte: true }) : this.matiere);
     m.bind(this.squelette, new THREE.Matrix4()); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.scene.add(m); m.userData.modele = modele; this.pieces[modele.nom] = m; return m;
   }
-  montrer(oui) { this.actif = oui; this.racine.visible = oui; for (const m of Object.values(this.pieces)) m.visible = oui; }
+  montrer(oui) { if (oui && !this.actif) this.paru = null; this.actif = oui; this.racine.visible = oui; for (const m of Object.values(this.pieces)) m.visible = oui; }
   /** Règle la force d'une main (ou des deux) sur sa prise, si elle tient encore quelque chose. */
   peser(cotes, k) { for (const c of cotes) if (this.ik[c]) this.ik[c].poids = k; }
   retirer() { this.racine.removeFromParent(); for (const m of Object.values(this.pieces)) m.removeFromParent(); this.matiere.dispose(); this.squelette.dispose(); }
@@ -125,7 +125,7 @@ class Acteur {
     for (const c of this.couches) { const n = { x, z, a }; if (c.clip.duree && !c.clip.place) { const o = { x: 0, z: 0, a }, d = this._racine({ ...c, t: 0, lieu: o }), e = this._racine({ ...c, t: c.clip.duree, lieu: o }), k = c.t / c.clip.duree; n.x -= (e.x - d.x) * k; n.z -= (e.z - d.z) * k; } c.lieu = n; }
     this.lieu = { x, z, a }; this.pos.x = x; this.pos.z = z; return this;
   }
-  placer(x, z, a = this.lieu.a) { this.lieu = { x, z, a }; for (const c of this.couches) c.lieu = this.lieu; this.pos.x = x; this.pos.z = z; return this; }
+  placer(x, z, a = this.lieu.a) { this.saute ||= Math.hypot(x - this.pos.x, z - this.pos.z) > .3; this.lieu = { x, z, a }; for (const c of this.couches) c.lieu = this.lieu; this.pos.x = x; this.pos.z = z; return this; }
 
   /** Lance un mouvement. Il part de l'endroit et de la direction où se trouve l'acteur, sauf `lieu` donné. */
   jouer(nom, { fondu = .22, vitesse = 1, debut = 0, fin = null, boucle = false, haut = false, figer = true, lieu = null, tourner = 0, poids = 1, suite = null } = {}) {
@@ -133,7 +133,7 @@ class Acteur {
     const piste = haut ? this.haut : this.couches;
     if (!haut) {
       const c = piste[piste.length - 1];
-      if (lieu) this.lieu = { a: this.lieu.a, ...lieu };
+      if (lieu) { this.lieu = { a: this.lieu.a, ...lieu }; this.saute ||= Math.hypot(this.lieu.x - this.pos.x, this.lieu.z - this.pos.z) > .3; }
       else if (c && !c.clip.place) { const e = c.clip.duree && this._racine(c); if (e) { const d = c.clip.tourne ? this._cap(c) : c.lieu.a; this.lieu = { x: e.x, z: e.z, a: d }; } }
       this.lieu = { ...this.lieu, a: this.lieu.a + tourner };
     }
@@ -170,8 +170,14 @@ class Acteur {
     for (let i = piste.length - 1; i >= 0; i--) if (piste[i].p <= 0 && piste[i].sortie) piste.splice(i, 1);
   }
 
+  /** Quand il vient d'être montré, c'est comme au début d'un plan : il n'a ni geste ni regard à rattraper. */
   maj(dt) {
-    if (!this.actif) return;
+    if (!this.actif) { this.paru = null; return; }
+    const F = Acteur.frais; if ((this.paru ??= this.t + .07) > this.t) Acteur.frais = true; this.saute = false; this._maj(dt); Acteur.frais = F;
+  }
+  /** Il vient d'apparaître, ou d'être mis ailleurs : on le pose tout de suite, sans que le temps passe, pour que ce qui suit sa main ou sa poitrine le trouve où il est. */
+  prendrePlace() { if (!this.actif || this.mou || (this.paru && !this.saute)) return; const L = this.apres; this.apres = []; try { this.maj(0); } finally { this.apres = L; } }
+  _maj(dt) {
     this.t += dt; const vu = typeof this.regard === 'function' ? this.regard() : this.regard; this.vu = vu ? enV(vu) : null;      // lu avant de bouger : l'objet regardé est peut-être dans la main
     this._paupieres(dt);
     if (this.mou) { this.mou.maj(dt); this.gestes = null; this._mains(); this._monde(); for (const f of this.avant) f(dt); return; }

@@ -154,12 +154,12 @@ class Film {
     if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; }
     /* un aparté qui commence retient la suite : les repères du même instant attendront qu'il soit fini */
     while (!this.cote && this.reperes.length && this.reperes[0].t <= this.t) { const r = this.reperes.shift(); this._sur(r.fn, this); if (!this.trie) { this.reperes.sort((a, b) => a.t - b.t || a.i - b.i); this.trie = true; } }
-    this._coupe();
+    this._coupe(); for (const A of this.acteurs) this._sur(() => A.prendrePlace());
     for (const f of [...this.boucles]) if (!this._sur(f, d, this.t)) retirer(this.boucles, f);
     for (const A of this.acteurs) if (!this._sur(() => { A.maj(d); this._vivre(A, d, dt); })) { A.ik = {}; A.avant.length = 0; }
     for (const f of [...this.suites]) if (!this._sur(f, d, this.t)) retirer(this.suites, f);
     for (const s of this.sillages) s.maj(d);
-    if (this.cote) { const K = this.cote; while (K.reperes.length && K.reperes[0].t <= K.t) this._sur(K.reperes.shift().fn, this); if (K.maj) this._sur(K.maj, dt, K.t); for (const A of K.acteurs || []) this._sur(() => { A.maj(dt); this._vivre(A, dt, dt); }); }
+    if (this.cote) { const K = this.cote; while (K.reperes.length && K.reperes[0].t <= K.t) this._sur(K.reperes.shift().fn, this); for (const A of K.acteurs || []) this._sur(() => A.prendrePlace()); if (K.maj) this._sur(K.maj, dt, K.t); for (const A of K.acteurs || []) this._sur(() => { A.maj(dt); this._vivre(A, dt, dt); }); }
     this._restes(d); this._camera(d, dt); this._lumieres(d, dt); this.nuees.maj(d, this.scene.fog.color, this.scene.fog.density); this._textes();
     if (this.noir !== this.noirVers) { const p = dt / Math.max(.01, this.noirD); this.noir = this.noir < this.noirVers ? Math.min(this.noirVers, this.noir + p) : Math.max(this.noirVers, this.noir - p); }
     if (this.t >= this.duree && !this.cote && this.tr >= this.parleFin + (this.reste ?? .5)) this.finie = true; if (dessiner) this.dessiner();

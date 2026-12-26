@@ -24,7 +24,7 @@ Object.assign(Film.prototype, {
   /** Avance d'un mouvement en boucle : vitesse au sol (m/s) et dérive. */
   allure(A, clip, vitesse = 1) { const c = Cine.clips[clip], e = A._racine({ clip: c, t: c.duree, lieu: ZERO }), d = A._racine({ clip: c, t: 0, lieu: ZERO }), dx = e.x - d.x, dz = e.z - d.z; return { v: Math.hypot(dx, dz) / c.duree * vitesse, b: Math.atan2(dx, dz) }; },
   /** L'acteur sera en (x, z) dans T secondes, en marchant dans la direction a. */
-  venir(A, clip, { x, z, a, T, vitesse = 1, debut = 0 }) { const w = this.allure(A, clip, vitesse); A.couches = []; A.placer(x - Math.sin(a) * w.v * T, z - Math.cos(a) * w.v * T, a - w.b); A.jouer(clip, { boucle: true, vitesse, debut, fondu: 0 }); return A; },
+  venir(A, clip, { x, z, a, T, vitesse = 1, debut = 0, juste = false }) { const w = this.allure(A, clip, vitesse), X = x - Math.sin(a) * w.v * T, Z = z - Math.cos(a) * w.v * T; A.couches = []; A.placer(X, Z, a - w.b); A.jouer(clip, { boucle: true, vitesse, debut, fondu: 0 }); if (juste) { const e = A._racine(A.couches[0]); A.placer(2 * X - e.x, 2 * Z - e.z, a - w.b); } return A; },
   /** Part de là où il est vers un point ; rend la durée du trajet. */
   aller(A, clip, x, z, { vitesse = 1, fondu = .25 } = {}) { const w = this.allure(A, clip, vitesse), dx = x - A.pos.x, dz = z - A.pos.z; A.jouer(clip, { boucle: true, vitesse, fondu, lieu: { x: A.pos.x, z: A.pos.z, a: Math.atan2(dx, dz) - w.b } }); return Math.hypot(dx, dz) / w.v; },
   /** Se poste ici, tourné vers un point ou un angle. */
