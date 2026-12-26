@@ -46,6 +46,13 @@ const CARTONS = {
   },
   /** La seule réplique qui n'est pas en français, traduite sous l'image. */
   sous_titre() { x.clearRect(0, 0, L, H); for (const s of [14, 5]) texte("Ce n’est pas un homme… c’est un pilier.", 738, 46, IV, 1, { f: '600 46px Cairo', e: .01, lueur: '#000', flou: s }); },
+  /** Le nom de Kale sur une bande rouge, qui se déroule depuis le bord gauche et se retire. */
+  bandeau(t, d) {
+    x.clearRect(0, 0, L, H); const Y = 566, h = 132, W = 590, b = 40, k = sort(0, .45, t) * (1 - lisse(d - .32, d, t)), X = -b + (W + b) * k; if (k <= .001) return; const forme = () => { x.beginPath(); x.moveTo(-10, Y); x.lineTo(X + b, Y); x.lineTo(X, Y + h); x.lineTo(-10, Y + h); x.closePath(); };
+    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 34; x.shadowOffsetY = 8; const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#8f0d18'); g.addColorStop(1, '#d81c2a'); x.fillStyle = g; forme(); x.fill(); x.restore();
+    x.save(); forme(); x.clip(); x.strokeStyle = OR; x.lineWidth = 4; for (const y of [Y + 9, Y + h - 9]) { x.beginPath(); x.moveTo(0, y); x.lineTo(L, y); x.stroke(); }
+    const px = 136; x.font = `400 ${px}px Lalezar`; x.letterSpacing = .1 * px + 'px'; x.textAlign = 'left'; x.fillStyle = IV; x.globalAlpha = lisse(.14, .4, t); x.fillText('KALE', 110 - 36 * (1 - sort(.12, .6, t)), Y + h / 2 + .285 * px); x.restore();
+  },
 };
-function carton(id, t) { x.globalAlpha = 1; if (id !== 'sous_titre') fond(); CARTONS[id](t); return id === 'sous_titre' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .97); }
+function carton(id, t, d) { const vide = id === 'sous_titre' || id === 'bandeau'; x.globalAlpha = 1; if (!vide) fond(); CARTONS[id](t, d); return vide ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .97); }
 </script>

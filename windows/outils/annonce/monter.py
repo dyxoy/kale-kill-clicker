@@ -13,15 +13,17 @@ def valeur(liste, t):   # une envelope [t0, t1, de, à] : hors de l'intervalle, 
         if a - 1e-6 <= t < b - 1e-6: k = (t - a) / (b - a); k = k * k * (3 - 2 * k); return u + (v - u) * k
 
 
-n = 0; trad = Image.open(D + '/sous-titre.png').convert('RGBA'); t0, t1 = M['traduction']
+n = 0; trad = Image.open(D + '/sous-titre.png').convert('RGBA'); t0, t1 = M['traduction']; b0, b1 = M['bandeau']
 for p in M['plans']:
     for i in range(round(p['d'] * ips)):
         t = p['t'] + i / ips; src = f"{D}/{p['id']}/{i:04d}.jpg" if 'f' in p or 'carton' in p else D + '/noir.jpg'
         if not os.path.exists(src): src = D + '/manque.jpg'; manque += 1
         k, b, dst = valeur(M['voiles'], t), valeur(M['blancs'], t), f'{F}/{n:05d}.jpg'; n += 1
-        if k is None and b is None and not t0 <= t < t1: os.symlink(src, dst); continue
+        nom = b0 - 1e-6 <= t < b1 - 1e-6
+        if k is None and b is None and not nom and not t0 <= t < t1: os.symlink(src, dst); continue
         im = Image.open(src).convert('RGB')
         if t0 <= t < t1: q = trad.copy(); a = min(1, (t - t0) / .12, (t1 - t) / .12); q.putalpha(q.getchannel('A').point(lambda v: int(v * a))); im.paste(q, (0, 0), q)
+        if nom: q = Image.open(f'{D}/bandeau/{round((t - b0) * ips):04d}.png').convert('RGBA'); im.paste(q, (0, 0), q)
         if k is not None or b is not None:
             x = (np.asarray(im, np.float32) / 255) ** 2.2; x = x * (k ** 1.6 if k is not None else 1); x = x + (1 - x) * b if b is not None else x; im = Image.fromarray((np.clip(x, 0, 1) ** (1 / 2.2) * 255 + .5).astype(np.uint8))
         im.save(dst, quality=96, subsampling=0)

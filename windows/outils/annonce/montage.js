@@ -114,10 +114,11 @@ const DUREES = { '0.a': 4.64, '0.b': 2.66, '0.c': 1.73, '1.a': 2.67, '1.b': 1.08
 const MORCEAUX = { '1.b': "Elle est faite d'un homme.", '1.c': "Il s'appelait Arham.", '25.c': "C'est la même main.", '7.d': "Ce n'est pas un homme… c'est un pilier." };
 for (const q of paroles) { q.dure = q.id === '4.c' ? (q.de ? 1.38 : 2.37) : DUREES[q.id]; q.texte = q.id === '4.c' ? (q.de ? 'Elle servait à tenir.' : 'Il croyait que sa force servait à soulever.') : MORCEAUX[q.id]; }
 const italien = paroles.find(q => q.id === '7.d');
-/** L'image : fondus [début, fin, lumière au début, à la fin], éclairs [début, fin, blanc au début, à la fin], et la phrase traduite. */
+/** L'image : fondus [début, fin, lumière au début, à la fin], éclairs [début, fin, blanc au début, à la fin], la phrase traduite et le bandeau du nom. */
 const image = {
   voiles: [[1, 1.9, 0, 1], [17, 17.5, 1, 0], [18, 18.8, 0, 1], [38, 38.4, 0, 1], [51.1, 51.5, 1, .15], [51.5, 52, .15, 1], [69.75, 70, 1, 0], [70, 70.5, 0, 1], [75.6, 76, 1, .1], [76, 76.5, .1, 1], [79.6, 80, 1, 0], [80, 80.4, 0, 1], [106.7, 107, 1, 0], [107, 107.5, 0, 1], [118.7, 119, 1, 0], [119, 119.4, 0, 1], [129.6, 130, 1, .1], [130, 130.4, .1, 1], [147.5, 148, 1, 0], [148, 148.4, 0, 1], [169, 169.35, 0, 1]],
   blancs: [[12.5, 12.67, .55, .1], [63, 63.17, .4, 0], [100, 100.7, .85, 0], [136, 136.13, .45, 0], [142.5, 142.63, .3, 0], [155.5, 155.63, .35, 0]],
   traduction: [italien.t - .05, italien.t + 2.62],
+  bandeau: [2.5, 6.25],   // le nom de Kale, quand sa main entre dans l'image
 };
 module.exports = { ...require('./habillage.js'), ...image, L: 1920, H: 804, ips: 24, plans, paroles, get duree() { return Math.max(...plans.map(p => p.t + p.d)); } };
