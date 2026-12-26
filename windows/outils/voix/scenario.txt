@@ -1,0 +1,158 @@
+# Le scénario parlé. Une ligne = une réplique : « film.repère | voix | texte dit | texte affiché ». Sans quatrième champ, on affiche le texte dit, sans les indications entre crochets.
+# Voix : yusuf (le conteur), kale, arham, harnam, zaynab, tariq, radio, sergent, officier, italien.
+0.a | kale | [softly] Aux échecs, une seule pièce saute par-dessus toutes les autres. Le cavalier.
+0.b | kale | Il me fallait un homme que rien ne ferait reculer.
+0.c | kale | Je l'ai choisi avant sa naissance.
+0.d | kale | Il se croit fort. Il se croit libre.
+0.e | kale | Danse, Arham.
+1.a | yusuf | Il existe une ligne qu'on voit depuis l'espace.
+1.b | yusuf | Là-haut, elle n'est pas faite de lumière. Elle est faite d'un homme.
+1.c | yusuf | Il s'appelait Arham. J'étais avec lui.
+1.d | yusuf | Et ce soir, je vous dirai aussi… qui tenait les fils.
+2.a | yusuf | Attock, 1919. Quelqu'un avait coupé l'amarre du bac.
+2.b | yusuf | L'enfant naquit au milieu du fleuve. Sur aucune rive.
+2.c | yusuf | Arham. Ça ne veut pas dire « le fort ». Ça veut dire : le plus clément.
+2.d | yusuf | Et sur la berge, un homme souriait.
+3.a | yusuf | À sept ans, il souleva une enclume. Un petit cheval blanc avait roulé dessous.
+3.b | yusuf | Il mit trois ans à apprendre à ne pas écraser une noix.
+3.c | yusuf | Chaque année arrivait un colis. Sans nom. Des habits que personne n'avait jamais vus.
+3.d | yusuf | Avec son grand-père, il forgea Rehmat. Miséricorde.
+4.a | yusuf | Il avait douze ans. L'arche du vieux puits céda, trois enfants dessous.
+4.b | yusuf | Dans le noir, une clochette. Tant qu'elle sonnait, il tenait.
+4.c | yusuf | Il croyait que sa force servait à soulever. Elle servait à tenir.
+4.d | kale | Il tient. Bien.
+5.a | yusuf | Shera de Gujranwala. 130 kilos. Jamais battu. | Shera de Gujranwala. Cent trente kilos. Jamais battu.
+5.b | yusuf | Le combat dura le temps de boire un lassi.
+5.c | yusuf | Avril 1938. La foule allait écraser une jeune fille. Il fit de ses bras une voûte.
+5.d | yusuf | Elle s'appelait Zaynab. Et elle, personne ne l'avait prévue.
+6.a | yusuf | Lahore, 1940. Une tente, 100000 personnes. Un piquet céda. | Lahore, 1940. Une tente, cent mille personnes. Un piquet céda.
+6.b | yusuf | Arham prit le mât. Jusqu'à la fin.
+6.c | yusuf | Au bureau de l'armée, son nom était déjà sur la liste.
+6.d | harnam | Une cuillère pour deux. Et quoi qu'il arrive… le thé d'abord.
+7.a | yusuf | Keren, 1941. Les mules refusaient la pente. Alors il porta le canon.
+7.b | yusuf | Puis un obus tomba sur l'abri des blessés.
+7.c | yusuf | 19 brancards. Les nôtres, et les leurs. | Dix-neuf brancards. Les nôtres, et les leurs.
+7.d | italien | Non è un uomo… è un pilastro.
+8.a | yusuf | Monte Cassino, 1944. Un soir, Harnam cessa de parler.
+8.b | yusuf | Arham alla le chercher. À mi-pente, une fusée monta.
+8.c | yusuf | On ne court pas avec un ami sur le dos. Il marcha.
+8.d | yusuf | Et en face… personne ne tira.
+9.a | yusuf | Karachi, 1946. Des marins se révoltent. L'ordre est de tirer.
+9.b | yusuf | 80 fusils se lèvent. Un seul descend. | Quatre-vingts fusils se lèvent. Un seul descend.
+9.c | officier | Quelle machine a fait ça ?
+9.d | arham | Une conscience.
+9.e | kale | Il désobéit. Parfait. Le cavalier ne va jamais tout droit.
+10.a | yusuf | Avril 1946. Le village de Harnam, la fête des moissons.
+10.b | yusuf | Temple, gurdwara, mosquée. Trois portes, un seul menuisier.
+10.c | yusuf | Sa mère noua leurs mains d'un fil rouge. Une main ne frappe pas l'autre.
+10.d | yusuf | Seize mois plus tard, la frontière passait à 30 kilomètres. | Seize mois plus tard, la frontière passait à trente kilomètres.
+11.a | yusuf | On fit venir un homme de Londres. Il n'avait jamais vu l'Inde. Il eut cinq semaines.
+11.b | yusuf | Un demi-millimètre, sur la carte, c'est un village.
+11.c | yusuf | La chambre en Inde. La cuisine au Pakistan.
+11.d | kale | Cette ligne, ce n'est pas moi. Je n'aurais pas osé.
+12.a | radio | Ici le service de radiodiffusion du Pakistan.
+12.b | yusuf | À l'aube, il fit voler le premier drapeau. Un cerf-volant.
+12.c | yusuf | Mais à l'est, il y avait des fumées. Et derrière lui aussi.
+13.a | yusuf | C'est là que je l'ai rencontré. J'avais dix ans, et plus personne.
+13.b | yusuf | Il me donna une théière à porter, et il nous mit dans un train.
+13.c | yusuf | Dans la nuit, un tronc d'arbre. Des torches. 200 hommes. | Dans la nuit, un tronc d'arbre. Des torches. Deux cents hommes.
+13.d | arham | Reste derrière la porte.
+13.e | yusuf | 23 bras cassés, cette nuit-là. Pas une nuque. | Vingt-trois bras cassés, cette nuit-là. Pas une nuque.
+13.f | yusuf | Cette semaine-là, les trains arrivaient en silence. Le nôtre arriva vivant.
+14.a | yusuf | Deux colonnes. L'une vers l'ouest, l'autre vers l'est.
+14.b | yusuf | 15 millions de gens marchèrent. Un million n'arriva pas. | Quinze millions de gens marchèrent. Un million n'arriva pas.
+14.c | yusuf | La frontière ? Une rangée de barils. Harnam était de l'autre côté.
+14.d | harnam | Un gant chacun. Comme ça, on sera obligés de se revoir.
+15.a | yusuf | Zaynab planta une ardoise dans un camp, et déclara que c'était une école.
+15.b | yusuf | Arham bâtit les murs. Ils se marièrent dedans.
+15.c | yusuf | En octobre, un ordre arriva. Sans signature. Un sceau rouge.
+15.d | zaynab | C'est mon voile de mariage. Plante-le là où il restera.
+16.a | yusuf | Le Cachemire. Celui qui tient les cols tient les fleuves.
+16.b | yusuf | Le lieutenant s'appelait Tariq. Des lunettes, et une voix douce.
+16.c | tariq | Nous avons onze fusils. Dont deux qui tirent droit.
+16.d | yusuf | Un pont gênait. À l'aube, il n'y avait plus de pont.
+17.a | yusuf | J'aimerais sauter ce soir-là. Je n'ai pas le droit.
+17.b | yusuf | À Baramulla, des hommes de notre camp oublièrent pourquoi ils étaient venus.
+17.c | yusuf | Derrière une porte bleue, 30 malades. | Derrière une porte bleue, trente malades.
+17.d | yusuf | Il tira son sabre. Contre les nôtres.
+18.a | yusuf | Décembre 1947. 14 blessés, un poêle, et moi. | Décembre 1947. Quatorze blessés, un poêle, et moi.
+18.b | arham | Ils sont dix. Mets de l'eau à chauffer.
+18.c | arham | Bonsoir. Vous êtes huit.
+18.d | arham | Moi, je suis seul. Je préfère vous le dire.
+18.e | yusuf | Le sabre ne toucha pas un homme. Trois fusils, tranchés net.
+18.f | yusuf | Restait le sergent.
+18.g | arham | Tire, si tu veux. Mais après, il faudra finir les blessés. Moi, je ne pourrais pas. Et toi ?
+18.h | sergent | Rencontré… une force supérieure.
+18.i | officier | Combien ?
+18.j | sergent | Un.
+19.a | yusuf | En face, on lui donna un nom : Akela Lashkar. L'armée d'un seul homme.
+19.b | yusuf | Huit charges de mule. Huit voyages. Une nuit.
+19.c | yusuf | Un fleuve en crue. 60 hommes, suspendus à lui. | Un fleuve en crue. Soixante hommes, suspendus à lui.
+19.d | yusuf | Et chaque soir, il criait à l'ennemi le temps du lendemain.
+19.e | sergent | Et demain ?
+19.f | yusuf | Il a tué, aussi. Il notait les noms. Les nôtres… et les leurs.
+20.a | yusuf | Il marchait toujours le dernier, une clochette à la ceinture.
+20.b | yusuf | Puis la montagne tomba. Et plus de clochette.
+20.c | yusuf | On creusa avec les mains, avec les casseroles.
+20.d | yusuf | Dessous, son dos faisait le toit. Il sonnait avec les dents.
+21.a | yusuf | Neuf jours de permission. La voisine l'entendit rire.
+21.b | yusuf | Puis un nouvel ordre. Le même sceau rouge.
+21.c | yusuf | Le Zoji La. Qui le ferme coupe la route en deux.
+21.d | yusuf | Ils montèrent de nuit, en chaussettes.
+21.e | yusuf | Il s'assit près du feu, se servit du thé, et attendit qu'on se réveille.
+21.f | arham | Bonjour. Il en reste.
+22.a | yusuf | L'ordre disait : tenez. Au téléphone, on entendit…
+22.b | kale | Descendez.
+22.c | yusuf | Quatre postes sur cinq se vidèrent. Alors il alluma cinq lanternes. Et il courut.
+22.d | yusuf | Cinq postes. Cinq langues. Sept heures. Un seul homme.
+22.e | kale | Voilà. Maintenant, c'est une légende.
+23.a | yusuf | Septembre 1948. La radio dit que le père du pays était mort.
+23.b | yusuf | Tariq pleurait. Devant tout le monde.
+23.c | yusuf | En face, un clairon indien joua la sonnerie aux morts.
+23.d | arham | La guerre garde la porte, Yusuf. Il faudra que quelqu'un s'occupe de la maison.
+23.e | kale | Un pays sans père… Il va lui falloir un roi.
+24.a | yusuf | Des chars, à 3500 mètres. Personne n'avait jamais vu ça. | Des chars, à trois mille cinq cents mètres. Personne n'avait jamais vu ça.
+24.b | yusuf | Un pont étroit. 80 blessés. Et une enclume. | Un pont étroit. Quatre-vingts blessés. Et une enclume.
+24.c | yusuf | Il ne la jeta pas. Il la posa. Comme une noix.
+24.d | yusuf | Il ne restait qu'un seul col : le col de l'Étoile.
+25.a | arham | Zaynab. Si c'est un garçon, apprends-lui à tenir un œuf.
+25.b | arham | Si c'est une fille, apprends-lui à lire debout dans une foule.
+25.c | arham | J'ai comparé les ordres. Les colis, aussi. C'est la même main.
+25.d | arham | Quelqu'un tire. Alors moi, je vais tenir.
+25.e | kale | Il a compris. Alors… je sacrifie le cavalier.
+26.a | yusuf | Dans trois nuits, les canons se tairaient. 600 hommes montaient. | Dans trois nuits, les canons se tairaient. Six cents hommes montaient.
+26.b | arham | Redescendez. Tous. Cet ordre-là, il est de moi.
+26.c | yusuf | Moi, j'étais caché dans un sac de farine.
+26.d | yusuf | 20 casques sur des bâtons. 30 lanternes. Et le drapeau de Zaynab. | Vingt casques sur des bâtons. Trente lanternes. Et le drapeau de Zaynab.
+26.e | arham | Il y a un raccourci à gauche ! C'est moins glissant !
+27.a | yusuf | Le lendemain, une lampe monta. Une seule. Elle boitait.
+27.b | harnam | Le thé d'abord.
+27.c | harnam | On m'a choisi, moi, pour prendre ce col. Une lettre. Un sceau rouge.
+27.d | arham | Moi aussi.
+27.e | harnam | Viens avec moi. Personne ne saura.
+27.f | arham | Je ne peux pas me pousser. Ce n'est pas contre toi.
+27.g | harnam | Je leur dirai… que je n'ai pas réussi à vous compter.
+28.a | arham | Voilà ton poste. Tant que ça sonne, on tient.
+28.b | yusuf | Trois assauts. Quatre. Cinq. Plus de cartouches. J'entendis soupirer la lame.
+28.c | yusuf | La hampe penchait. Il défit la corde du puits, et s'attacha au mât.
+28.d | yusuf | Toute sa vie, un autre avait tenu les fils. Cette corde-là, il l'avait nouée lui-même.
+28.e | arham | C'est l'heure.
+28.f | yusuf | Et il ne bougea plus.
+28.g | officier | Qu'est-ce que vous attendez ? Il reste une minute !
+28.h | harnam | Non, mon lieutenant. Celle-là… elle est à lui.
+28.i | yusuf | Moi, je n'ai rien su. J'ai sonné jusqu'au matin.
+29.a | yusuf | Il fallut huit hommes pour le porter. Ils dirent tous qu'il était léger.
+29.b | yusuf | Tariq arriva quatre jours trop tard. Personne ne lui avait transmis l'appel.
+29.c | yusuf | Il pleura. Devant deux armées.
+29.d | kale | Tout le monde l'a vu pleurer. Et un pion qui arrive au bout… devient ce que je veux.
+29.e | yusuf | Sur la carte, la ligne fait un petit coude. Le crayon a contourné quelqu'un.
+30.a | yusuf | Dix ans plus tard, le général Tariq prit le pouvoir. En une nuit.
+30.b | tariq | Au nom d'Arham… il n'y aura plus d'élections.
+30.c | kale | Un héros vivant, ça discute. Un héros mort, ça s'accroche au mur.
+30.d | kale | Souris, Tariq.
+30.e | tariq | Oui, monsieur.
+30.f | yusuf | À Wagah, chaque soir, les deux drapeaux descendent ensemble. Au centimètre.
+30.g | yusuf | Zaynab monta au col avec leur fille. Ça non plus, il ne l'avait pas prévu.
+30.h | yusuf | Harnam revint chaque printemps poser une pierre.
+30.i | yusuf | Ce matin, on m'a livré un colis. Sans nom. À la taille d'un enfant.
+30.j | kale | Nouvelle partie.

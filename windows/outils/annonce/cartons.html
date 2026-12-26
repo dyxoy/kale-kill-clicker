@@ -1,0 +1,58 @@
+<!DOCTYPE html><meta charset="utf-8"><style>
+@font-face{font-family:Lalezar;src:url(../../app/polices/lalezar.woff2)}@font-face{font-family:Cairo;src:url(../../app/polices/cairo.woff2);font-weight:200 1000}@font-face{font-family:Amiri;src:url(../../app/polices/amiri-italique.woff2);font-style:italic}
+body{margin:0;background:#000}canvas{display:block}</style><canvas id="c" width="1920" height="804"></canvas>
+<script>const R0 = '../../app/cine/'; for (const f of ['noyau', 'mix', 'three', 'textures', 'matieres']) document.write(`<script src="${R0}${f}.js"><\/script>`);</script>
+<script>
+/* Le triptyque « Une ligne. Un homme. Une main. » et le titre : la même composition, à laquelle chaque carton ajoute une chose. */
+Cine.dossier = R0; const L = 1920, H = 804, c = document.getElementById('c'), x = c.getContext('2d'), SOL = 640, OR = '#f5b21b', IV = '#fdf6e3', RO = '#e0222e';
+const lisse = (a, b, t) => { const u = Math.min(1, Math.max(0, (t - a) / (b - a))); return u * u * (3 - 2 * u); }, sort = (a, b, t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, (t - a) / (b - a))), 4);
+let R, S, K, V, cle, rouge, vert;
+async function pret() {
+  await Promise.all(['400 100px Lalezar', '600 30px Cairo', 'italic 400 30px Amiri'].map(f => document.fonts.load(f, 'Aé'))); await Cine.script('modeles/echecs.js');
+  R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(960, 960, false); R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; S = new THREE.Scene(); V = new THREE.PerspectiveCamera(17, 1, .01, 50);
+  K = new THREE.Mesh((await Cine.modele('echec-cavalier')).g, new THREE.MeshStandardMaterial({ color: 0xf0e4c6, roughness: .33 })); K.geometry.computeBoundingBox(); const b = K.geometry.boundingBox; K.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); const G = new THREE.Group(); G.add(K); G.scale.setScalar(1 / (b.max.y - b.min.y)); S.add(G); K = G;
+  const spot = (h, i, p) => { const l = new THREE.DirectionalLight(h, i); l.position.set(...p); S.add(l); return l; }; cle = spot(0xffe2b8, 6, [-3, 2.2, .9]); vert = spot(0x2fd07a, 3.4, [2.6, .7, -1.5]); rouge = spot(0xff2030, 0, [.5, 4, -1.2]); S.add(new THREE.AmbientLight(0x39404c, .32));
+}
+/** Le cavalier posé sur la ligne : `lum` 0 à 1, `leve` en pixels, `penche` en radians, `hx` la hauteur en pixels. */
+function cavalier(lum, leve, penche, tour, hx, r) {
+  cle.intensity = 6 * lum * (1 - .35 * r); vert.intensity = 3.4 * lum * (1 - r); rouge.intensity = 9 * r * lum; K.rotation.set(0, tour, 0); V.position.set(0, .62, 4.35); V.lookAt(0, .5, 0); R.render(S, V); const e = hx / (960 / (2 * Math.tan(8.5 * Math.PI / 180) * 4.35)), W = 960 * e, base = W * (.5 + .5 * .5 / (Math.tan(8.5 * Math.PI / 180) * 4.35) * .995);
+  x.save(); x.translate(960, SOL - leve - hx); x.rotate(penche); x.translate(0, hx); const g = x.createRadialGradient(0, 0, 0, 0, 0, hx * .75); if (leve < 4) { g.addColorStop(0, 'rgba(245,178,27,.20)'); g.addColorStop(1, 'rgba(245,178,27,0)'); x.fillStyle = g; x.save(); x.scale(1, .16); x.beginPath(); x.arc(0, 0, hx * .75, 0, 7); x.fill(); x.restore(); } x.drawImage(R.domElement, -W / 2, -base, W, W); x.restore();
+}
+function ligne(k, coul, a = 1) {   // elle se trace de gauche à droite
+  const X = L * k; if (k <= 0) return; x.save(); x.globalAlpha = a; x.shadowColor = coul; x.shadowBlur = 16; x.strokeStyle = coul; x.lineWidth = 3; x.beginPath(); x.moveTo(-20, SOL); x.lineTo(X, SOL); x.stroke(); if (k < 1) { const g = x.createRadialGradient(X, SOL, 0, X, SOL, 46); g.addColorStop(0, 'rgba(255,244,214,1)'); g.addColorStop(.25, 'rgba(245,178,27,.6)'); g.addColorStop(1, 'rgba(245,178,27,0)'); x.fillStyle = g; x.beginPath(); x.arc(X, SOL, 46, 0, 7); x.fill(); } x.restore();
+}
+function texte(m, y, px, coul, a, o = {}) { x.save(); x.globalAlpha = a; x.font = o.f || `400 ${px}px Lalezar`; x.letterSpacing = (o.e ?? .04) * px + 'px'; x.textAlign = 'left'; x.fillStyle = coul; const w = x.measureText(m).width - (o.e ?? .04) * px; x.translate(960, y); x.scale(o.z ?? 1, o.z ?? 1); if (o.detache) { x.strokeStyle = '#000'; x.lineWidth = o.detache; x.lineJoin = 'round'; x.strokeText(m, -w / 2, 0); } if (o.lueur) { x.shadowColor = o.lueur; x.shadowBlur = o.flou ?? 40; } x.fillText(m, -w / 2, 0); x.restore(); return w; }
+/** Une corde tendue qui vibre : une demi-onde entre ses deux attaches. */
+function corde(X0, Y0, X1, Y1, d) { x.beginPath(); x.moveTo(X0, Y0); for (let i = 1; i <= 32; i++) { const s = i / 32; x.lineTo(X0 + (X1 - X0) * s + d * Math.sin(Math.PI * s), Y0 + (Y1 - Y0) * s); } x.lineJoin = 'round'; x.stroke(); }
+function fil(X0, X1, Y1, k, vib, t) {   // un fil tombe du haut de l'image et se tend
+  if (k <= 0) return; const Yb = Y1 * k, Xb = X0 + (X1 - X0) * k, d = vib * Math.sin(t * 58) * 9; x.save(); x.strokeStyle = RO; x.shadowColor = '#ff1020'; x.shadowBlur = 9; x.lineWidth = 2.4; corde(X0, -10, Xb, Yb, d * .5); x.restore();
+}
+const fond = () => { x.fillStyle = '#000'; x.fillRect(0, 0, L, H); };
+const CARTONS = {
+  ligne(t) { ligne(sort(.1, .75, t), OR); texte('Une ligne.', 330, 168, IV, lisse(0, .12, t), { z: 1.05 - .05 * sort(0, .4, t) + .02 * t, lueur: 'rgba(245,178,27,.25)' }); },
+  homme(t) { ligne(1, OR); cavalier(lisse(0, .22, t), 26 * (1 - sort(0, .16, t)), 0, 1.02 + .1 * t, 262, 0); texte('Un homme.', 330, 168, IV, lisse(0, .12, t), { z: 1.05 - .05 * sort(0, .4, t) + .02 * t, lueur: 'rgba(253,246,227,.22)' }); },
+  main(t) {
+    const D = [.06, .18, .3, .42, .54], leve = 34 * sort(.6, 1.1, t), p = -.10 * sort(.6, .95, t) + .03 * Math.sin((t - .6) * 9) * lisse(.6, .7, t) * Math.exp(-(t - .6) * 1.5), cible = [[-58, 214], [-26, 236], [6, 262], [38, 226], [66, 150]]; ligne(1, OR, .55);
+    D.forEach((d, i) => { const [a, b] = cible[i], X = 960 + a * Math.cos(p) - (b - 262) * -Math.sin(p), Y = SOL - leve - 262 - (b - 262) * Math.cos(p) + a * Math.sin(p); fil(960 + (i - 2) * 168 + 20, X, Y, sort(d, d + .13, t), Math.exp(-Math.max(0, t - d - .1) * 7) * lisse(d + .08, d + .12, t), t); }); cavalier(1, leve, p, 1.17 + .1 * t, 262, lisse(.05, .6, t));
+    texte('Une main.', 330, 168, RO, lisse(0, .12, t), { z: 1.05 - .05 * sort(0, .4, t) + .02 * t, lueur: 'rgba(255,20,40,.45)', detache: 30 });
+  },
+  titre(t) {   // cinq lettres, cinq fils
+    const px = 300, M = 'ARHAM', y = 420, a = 1 - lisse(4.55, 4.95, t); x.globalAlpha = 1; x.font = `400 ${px}px Lalezar`; x.letterSpacing = '0px'; const E = .045 * px, pos = [...M].map((l, i) => x.measureText(M.slice(0, i)).width + i * E), W = x.measureText(M).width + 4 * E, haut = y - .57 * px, PRISE = { A: .567, R: .572, H: .362, M: .262 }; x.globalAlpha = a;
+    [...M].forEach((l, i) => { const w = x.measureText(l).width, X = 960 - W / 2 + pos[i] + w / 2, d = i * .045, u = Math.max(0, t - d), tomb = -60 * Math.exp(-u * 7) * Math.cos(u * 15), r = (.07 * (i % 2 ? 1 : -1)) * Math.exp(-u * 1.25) * Math.sin(u * 5.2 + i * .6) + .006 * Math.sin(t * 1.1 + i * 1.7), P = y - PRISE[l] * px + 5;
+      x.save(); x.globalAlpha = a; const v = .5 * Math.exp(-u * 4); x.strokeStyle = RO; x.shadowColor = '#ff1020'; x.shadowBlur = 9; x.lineWidth = 2.6; const px0 = X + (X - 960) * .16, bx = X, by = P + tomb; corde(px0, -10, bx, by, v * 6 * Math.sin(t * 60)); x.translate(bx, by); x.rotate(r); 
+      x.shadowColor = 'rgba(253,246,227,.28)'; x.shadowBlur = 46; const g = x.createLinearGradient(0, haut - P, 0, y - P); g.addColorStop(0, '#fffaf0'); g.addColorStop(.62, IV); g.addColorStop(1, '#d9c79a'); x.fillStyle = g; x.textAlign = 'left'; x.fillText(l, -w / 2, y - P); x.shadowBlur = 0; x.fillStyle = RO; x.beginPath(); x.arc(0, 0, 5, 0, 7); x.fill(); x.restore(); });
+    const k = sort(.35, 1.05, t); x.save(); x.globalAlpha = a; x.strokeStyle = OR; x.shadowColor = OR; x.shadowBlur = 12; x.lineWidth = 3; x.beginPath(); x.moveTo(960 - W / 2 * k, 472); x.lineTo(960 + W / 2 * k, 472); x.stroke(); x.restore(); texte('CLICKER', 582, 118, OR, a * lisse(.5, .9, t), { e: .34 });
+    const n = a * lisse(1.1, 1.6, t); texte('Œuvre de fiction. Toute ressemblance avec des personnes ou des faits réels serait fortuite.', 694, 31, '#cdbf9d', n, { f: 'italic 400 33px Amiri', e: .01 }); texte('Voix créées avec elevenlabs.io', 742, 25, '#9a9072', n, { f: '600 25px Cairo', e: .03 });
+  },
+  /** La seule réplique qui n'est pas en français, traduite sous l'image. */
+  sous_titre() { x.clearRect(0, 0, L, H); for (const s of [14, 5]) texte("Ce n’est pas un homme… c’est un pilier.", 738, 46, IV, 1, { f: '600 46px Cairo', e: .01, lueur: '#000', flou: s }); },
+  /** Le nom de Kale sur une bande rouge, qui se déroule depuis le bord gauche et se retire. */
+  bandeau(t, d) {
+    x.clearRect(0, 0, L, H); const Y = 566, h = 132, W = 590, b = 40, k = sort(0, .45, t) * (1 - lisse(d - .32, d, t)), X = -b + (W + b) * k; if (k <= .001) return; const forme = () => { x.beginPath(); x.moveTo(-10, Y); x.lineTo(X + b, Y); x.lineTo(X, Y + h); x.lineTo(-10, Y + h); x.closePath(); };
+    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 34; x.shadowOffsetY = 8; const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#8f0d18'); g.addColorStop(1, '#d81c2a'); x.fillStyle = g; forme(); x.fill(); x.restore();
+    x.save(); forme(); x.clip(); x.strokeStyle = OR; x.lineWidth = 4; for (const y of [Y + 9, Y + h - 9]) { x.beginPath(); x.moveTo(0, y); x.lineTo(L, y); x.stroke(); }
+    const px = 136; x.font = `400 ${px}px Lalezar`; x.letterSpacing = .1 * px + 'px'; x.textAlign = 'left'; x.fillStyle = IV; x.globalAlpha = lisse(.14, .4, t); x.fillText('KALE', 110 - 36 * (1 - sort(.12, .6, t)), Y + h / 2 + .285 * px); x.restore();
+  },
+};
+function carton(id, t, d) { const vide = id === 'sous_titre' || id === 'bandeau'; x.globalAlpha = 1; if (!vide) fond(); CARTONS[id](t, d); return vide ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .97); }
+</script>

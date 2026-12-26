@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Arham Clicker</title>
+<meta name="claude:search" content="Jeu incrémental (clicker, idle game) en français sur le Pakistan. On touche un grand drapeau qui ondule, on ouvre trente ateliers, on collectionne plus de dix mille objets culturels et vingt mille succès. La légende d'Arham se regarde : un film d'ouverture et trente cinématiques 3D doublées, qui se lancent d'elles-mêmes aux paliers. Combats au sabre, trains, tempêtes, et Kale, joueur d'échecs qui tire les ficelles dans l'ombre. Décor de montagnes, truck art, partie sauvegardée toute seule.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#01301a">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-vue="watan">
+
+<nav id="nav" aria-label="Sections du jeu"></nav>
+
+<main id="scene" class="scene">
+  <svg class="scene-fond" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <canvas class="drapeau-toile" aria-hidden="true"></canvas>
+  <svg class="scene-avant" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <button class="drapeau-bouton" id="drapeau" aria-label="Lever le drapeau"></button>
+  <div class="scene-chevre" id="chevre"></div>
+  <canvas class="scene-envol" id="envol" aria-hidden="true"></canvas>
+
+  <header class="hud">
+    <div class="hud-haut"><h1 id="logo">Arham Clicker</h1><p id="grade"></p></div>
+    <p class="compteur"><span id="roupies">0</span> <span class="unite"><span id="suffixe"></span> Rs</span></p>
+    <p class="debits"><span id="debit"></span><span id="par-clic"></span></p>
+    <div class="combo" id="combo" aria-hidden="true"><i></i><b></b></div>
+  </header>
+  <button class="mini" id="mini" aria-label="Lever le drapeau"></button>
+  <div class="scene-bas"><div id="effets"></div><div id="elans"></div></div>
+</main>
+
+<section id="panneau" aria-live="off">
+  <header class="entete"><h2 id="titre"></h2><span class="ur" id="titre-ur" lang="ur" dir="rtl"></span><div id="outils"></div></header>
+  <div class="patti" aria-hidden="true"></div>
+  <div id="vue"></div>
+</section>
+
+<div id="annonces" role="status" aria-live="polite"></div>
+<div id="cerfs"></div>
+<dialog id="fiche"></dialog>
+
+<script src="js/nombres.js"></script>
+<script src="donnees/bazar-1.js"></script>
+<script src="donnees/bazar-2.js"></script>
+<script src="donnees/bazar-3.js"></script>
+<script src="donnees/bazar-4.js"></script>
+<script src="donnees/chronique.js"></script>
+<script src="donnees/heritage.js"></script>
+<script src="donnees/equilibrage.js"></script>
+<script src="donnees/succes-mots.js"></script>
+<script src="js/catalogue.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/succes.js"></script>
+<script src="js/sauvegarde.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/arham.js"></script>
+<script src="js/drapeau.js"></script>
+<script src="js/decor.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/son.js"></script>
+<script src="js/interface.js"></script>
+<script src="js/vues-musee.js"></script>
+<script src="js/cinema.js"></script>
+<script src="js/vues-recit.js"></script>
+<script src="js/nuage.js"></script>
+<script src="js/principal.js"></script>
+</body>
+</html>
