@@ -1,3 +1,16 @@
+# Arham Clicker
+
+[![La bande-annonce d'Arham Clicker](medias/affiche.jpg)](https://github.com/dyxoy/kale-kill-clicker/releases/download/bande-annonce/arham-clicker-bande-annonce.mp4)
+
+**[Voir la bande-annonce](https://github.com/dyxoy/kale-kill-clicker/releases/download/bande-annonce/arham-clicker-bande-annonce.mp4)** (2 min 53, 67 Mo) · **[Télécharger le jeu pour Windows 11](https://github.com/dyxoy/kale-kill-clicker/releases)** (`ARHAM-CLICKER.exe`, dans la version « Arham Clicker (Windows) »)
+
+| | | |
+|---|---|---|
+| ![Kale à l'échiquier](medias/1-kale.jpg) | ![Arham brise son fusil](medias/2-pilier.jpg) | ![Les fils au poignet d'Arham](medias/3-fils.jpg) |
+| ![L'aube au col](medias/4-col.jpg) | ![Kale fait danser Arham](medias/5-danse.jpg) | ![Le titre](medias/6-titre.jpg) |
+
+Le détail du jeu Windows est [plus bas](#arham-clicker--version-windows-11). Œuvre de fiction. Voix créées avec elevenlabs.io, usage non commercial.
+
 # KALE KILL CLICKER — version Android (APK)
 
 Aucun logiciel à installer sur votre PC : GitHub construit l'APK pour vous, gratuitement.
@@ -45,7 +58,7 @@ fabriqués par `outils/3d/` (Blender en Python) et `outils/son/`. `node outils/v
 **La bande-annonce.** 2 min 53, faite uniquement avec les cinématiques, sans une image de jeu. Tout est dans `outils/annonce/` : `montage.js`
 (les plans, les répliques, les cartons, à l'image près), `partition.py` et `mixer.py` (la musique et le mixage), `cartons.js` (les titres),
 `tourner.js` (tourne les plans en 1920 × 804 dans les vrais films du jeu ; effacer une image suffit pour la refaire) et `monter.py`
-(assemble, sous-titre et encode). La vidéo n'est pas dans le dépôt, elle se refabrique.
+(assemble, sous-titre et encode). La vidéo est dans « Releases » > « Arham Clicker, la bande-annonce ».
 
 **Les voix.** Dix voix, 156 répliques. Le nom de Kale se prononce « Kal » ; aucune réplique ne le dit pour l'instant. Le texte est dans `outils/voix/scenario.txt` ; `monter.py` range les prises dans `app/cine/voix/` et
 leurs durées dans `app/cine/dialogues.js`, puis `levres.py` y ajoute le mouvement des lèvres, son par son. Ce sont des voix de synthèse ElevenLabs, créées avec une formule gratuite : usage non commercial,
