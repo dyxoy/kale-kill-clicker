@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Arham Clicker, la bande-annonce</title>
+<meta name="description" content="La bande-annonce d'Arham Clicker : 2 min 53 de cinématiques.">
+<meta property="og:title" content="Arham Clicker, la bande-annonce"><meta property="og:type" content="website"><meta property="og:image" content="https://dyxoy.github.io/kale-kill-clicker/affiche.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Lalezar;src:url(lalezar.woff2);font-display:swap}
+@font-face{font-family:Cairo;src:url(cairo.woff2);font-weight:200 1000;font-display:swap}
+:root{color-scheme:dark;--fond:#0a0706;--salle:#260609;--ivoire:#fdf6e3;--texte:#d9cdb2;--souci:#f5b21b;--fil:#e0222e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.55 Cairo,system-ui,sans-serif;overflow-x:clip}
+.ecran{background:#000}
+video{display:block;width:100%;max-width:1480px;margin:auto;aspect-ratio:1920/804;background:#000}
+#attente{margin:0;padding:10px 16px;text-align:center;background:#000;color:var(--souci)}
+.titre{background:linear-gradient(var(--salle),var(--fond));padding:28px 16px 34px}
+.titre>div{max-width:1240px;margin:auto}
+main,footer{max-width:1272px;margin:auto}
+h1{margin:0;font:400 clamp(40px,9vw,76px)/1 Lalezar,Cairo,sans-serif;color:var(--ivoire);letter-spacing:.02em}
+.titre p{max-width:62ch;margin:12px 0 0;text-wrap:pretty}
+main{padding:30px 16px 8px}
+h2{margin:0 0 14px;font:400 30px/1.1 Lalezar,Cairo,sans-serif;color:var(--ivoire)}
+.scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px}
+.scenes button{appearance:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.scenes img{display:block;width:100%;aspect-ratio:1920/804;object-fit:cover;border-radius:4px;transition:filter .2s}
+.scenes button:hover img{filter:brightness(1.18)}
+.scenes button:focus-visible{outline:3px solid var(--souci);outline-offset:4px;border-radius:4px}
+.scenes b{display:block;margin-top:8px;color:var(--ivoire);font-weight:700;line-height:1.3}
+.scenes span{color:var(--souci);font-variant-numeric:tabular-nums}
+footer{padding:26px 16px 44px;font-size:15px}
+footer p{margin:0 0 6px;max-width:75ch}
+@media(max-width:760px){.scenes{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 10px;scroll-padding:16px}.scenes button{flex:0 0 76%;scroll-snap-align:start}}
+@media(prefers-reduced-motion:reduce){.scenes img{transition:none}}
+</style></head><body>
+<div class="ecran"><video id="film" controls playsinline preload="metadata" poster="affiche.jpg"><source src="bande-annonce.mp4" type='video/mp4; codecs="avc1.640032, mp4a.40.2"'><track kind="subtitles" srclang="fr" label="Français" src="sous-titres.vtt"></video><p id="attente" hidden></p></div>
+<div class="titre"><div><h1>Arham Clicker</h1><p>Un homme tient seul une frontière. Il croit se battre pour elle. Quelqu’un, très loin, a déjà choisi son prochain coup.</p></div></div>
+<main><h2>Aller à une scène</h2><div class="scenes" id="scenes"></div></main>
+<footer><p>2 min 53, uniquement avec les cinématiques du jeu. Les sous-titres français s’activent dans le lecteur.</p><p>Œuvre de fiction : toute ressemblance avec des personnes ou des faits réels serait fortuite. Voix créées avec elevenlabs.io.</p></footer>
+<script>
+{
+  const TAILLE = 67;   // Mo, la version de secours
+  const SCENES = [[1, "L’échiquier"], [18.5, "Il s’appelait Arham"], [38, "Quatre-vingts fusils"], [60, "Une ligne"], [80, "Vous êtes huit"], [107, "La même main"], [130, "Tenir le col"], [150.5, "Danse, Arham"]];
+  const film = document.getElementById('film'), attente = document.getElementById('attente'), heure = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  document.getElementById('scenes').innerHTML = SCENES.map(([t, n], i) => `<button type="button" id="scene-${i + 1}" data-t="${t}"><img src="scene-${i + 1}.jpg" alt="" loading="lazy"><b>${n}</b><span>${heure(t)}</span></button>`).join('');
+  document.getElementById('scenes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; film.currentTime = +b.dataset.t; film.play().catch(() => {}); film.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  /* Si la vidéo ne se lit pas au fil de l'eau, on la charge en entier, puis on la joue. */
+  let secours = false;
+  film.addEventListener('error', async e => {
+    if (e.target !== film && e.target !== film.querySelector('source:last-of-type')) return;
+    if (secours) { attente.hidden = false; attente.textContent = 'La vidéo n’a pas pu être lue ici.'; return; } secours = true; attente.hidden = false;
+    try {
+      const r = await fetch('bande-annonce.mp4'), lu = r.body.getReader(), L = []; let n = 0; if (!r.ok) throw r.status;
+      for (;;) { const { done, value } = await lu.read(); if (done) break; L.push(value); n += value.length; attente.textContent = `Chargement de la vidéo : ${(n / 1e6).toFixed(0)} Mo sur ${TAILLE}`; }
+      film.src = URL.createObjectURL(new Blob(L, { type: 'video/mp4' })); attente.hidden = true;
+    } catch { attente.textContent = 'La vidéo n’a pas pu être chargée.'; }
+  }, true);
+}
+</script></body></html>
