@@ -8,7 +8,7 @@ const FAMILLES = [
   { id: 'tresors', ic: '🪙', nom: 'Trésors d’atelier', t: 'Faire produire chaque atelier' },
   { id: 'alliances', ic: '🤝', nom: 'Alliances', t: 'Faire grandir deux ateliers ensemble' },
   { id: 'series', ic: '🗃️', nom: 'Séries', t: 'Réunir les 14 provenances d’un même objet' },
-  { id: 'provenances', ic: '📍', nom: 'Provenances', t: 'Réunir les 25 objets d’une même provenance' },
+  { id: 'provenances', ic: '📍', nom: 'Provenances', t: 'Réunir les 50 objets d’une même provenance' },
   { id: 'rayons', ic: '🏛️', nom: 'Rayons du musée', t: 'Remplir les 30 rayons' },
   { id: 'voisinages', ic: '🪟', nom: 'Voisinages', t: 'Remplir deux rayons à la fois' },
   { id: 'raretes', ic: '💎', nom: 'Raretés', t: 'Chercher le rare et l’introuvable' },
@@ -18,6 +18,7 @@ const FAMILLES = [
   { id: 'mains', ic: '✋', nom: 'Mains', t: 'Lever le drapeau, une main après l’autre' },
   { id: 'ciel', ic: '🪁', nom: 'Ciel de Basant', t: 'Attraper les cerfs-volants d’or, lancer les élans' },
   { id: 'garde', ic: '🌙', nom: 'Tours de garde', t: 'Rester, relever, recommencer' },
+  { id: 'chantiers', ic: '🛠️', nom: 'Améliorations', t: 'Améliorer les 420 chantiers du pays' },
   { id: 'chronique', ic: '📖', nom: 'Histoire', t: 'Suivre Arham jusqu’au bout' },
   { id: 'secrets', ic: '🤫', nom: 'Secrets', t: 'À vous de trouver' }
 ];
@@ -52,51 +53,54 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     n => `Posséder ${entier(n)} × ${ATELIERS[a].nom} et ${entier(n)} × ${ATELIERS[b].nom}`,
     j => Math.min(j.e.record[a], j.e.record[b]), { ic: ATELIERS[a].ic, ic2: ATELIERS[b].ic }));
 
-  /* ── musée ── */
+  /* ── musée ──
+     Ces séries datent du premier tome : leurs seuils ne bougent plus, puisque les parties enregistrées comptent dessus.
+     Ce que le second tome ajoute se trouve à la fin du fichier. */
   const series = mots(MOTS_SERIES), seuilsSeries = paliers(MOTS_SERIES);
-  tous(i => ATELIERS[i].bases.forEach((b, x) => serie('series', seuilsSeries, k => `${b.nom}${NBSP}: ${series[k]}`,
+  const parSerie = (i, b, x) => serie('series', seuilsSeries, k => `${b.nom}${NBSP}: ${series[k]}`,
     n => (n === 14 ? `Réunir les 14 provenances de l’objet « ${b.nom} »` : `Réunir ${pluriel(n, 'provenance')} de l’objet « ${b.nom} »`).replace(/« /g, '«' + NBSP).replace(/ »/g, NBSP + '»'),
-    j => j.parBase[i * NB_BASES + x], { ic: b.ic })));
+    j => j.parBase[i * NB_BASES + x], { ic: b.ic });
+  tous(i => ATELIERS[i].bases.slice(0, BASES_TOME).forEach((b, x) => parSerie(i, b, x)));
 
   const provenances = mots(MOTS_PROVENANCES), seuilsProvenances = paliers(MOTS_PROVENANCES);
   tous(i => ATELIERS[i].provs.forEach((p, x) => serie('provenances', seuilsProvenances, k => `${provenances[k]} ${p.nom}`,
-    n => `Réunir ${n === 25 ? 'les 25 objets' : pluriel(n, 'objet')} «${NBSP}${p.nom}${NBSP}»`,
+    n => `Réunir ${pluriel(n, 'objet')} «${NBSP}${p.nom}${NBSP}»`,
     j => j.parProv[i * NB_PROV + x], { ic: ATELIERS[i].ic })));
 
   const rayons = mots(MOTS_RAYONS);
-  tous(i => serie('rayons', parts(35, PAR_ATELIER), k => `${ATELIERS[i].rayon}${NBSP}: ${rayons[k]}`,
+  tous(i => serie('rayons', parts(35, RAYON_TOME), k => `${ATELIERS[i].rayon}${NBSP}: ${rayons[k]}`,
     n => `Réunir ${entier(n)} objets du rayon ${ATELIERS[i].rayon}`, j => j.parAtelier[i], { ic: ATELIERS[i].ic }));
 
   const voisinages = mots(MOTS_VOISINAGES), seuilsVoisinages = paliers(MOTS_VOISINAGES);
   duos((a, b) => serie('voisinages', seuilsVoisinages, k => `${ATELIERS[a].rayon} & ${ATELIERS[b].rayon}${NBSP}: ${voisinages[k]}`,
     n => `Réunir ${entier(n)} objets dans chacun des deux rayons`, j => Math.min(j.parAtelier[a], j.parAtelier[b]), { ic: ATELIERS[a].ic, ic2: ATELIERS[b].ic }));
 
-  const parRarete = r => RARETE_PROV.filter(x => x === r).length * NB_BASES;
+  const parRarete = r => RARETE_PROV.filter(x => x === r).length * BASES_TOME;
   RARETES.forEach((r, x) => serie('raretes', parts(40, parRarete(x) * NB_ATELIERS), k => `${r.nom}${NBSP}: ${entier(parts(40, parRarete(x) * NB_ATELIERS)[k])} pièces`,
     n => `Réunir ${entier(n)} objets ${r.nom} (${r.sens})`, j => j.parRarete[x], { ic: '💎', rarete: x }));
-  const quarts = ['au quart', 'à moitié', 'aux trois quarts', 'au complet'];
+  const quarts = ['au huitième', 'au quart', 'aux trois huitièmes', 'à moitié'];
   tous(i => RARETES.forEach((r, x) => serie('raretes', parts(4, parRarete(x)), k => `${ATELIERS[i].rayon}, ${r.nom} ${quarts[k]}`,
     n => `Réunir ${entier(n)} objets ${r.nom} du rayon ${ATELIERS[i].rayon}`, j => j.parRareteAtelier[i * 5 + x], { ic: ATELIERS[i].ic, rarete: x })));
 
   const provinces = mots(MOTS_PROVINCES);
+  const taille = (g, t = 0) => ATELIERS.reduce((s, a) => s + a.bases.slice(t * BASES_TOME, (t + 1) * BASES_TOME).filter(b => b.region === g).length, 0) * NB_PROV;
   Object.keys(REGIONS).forEach(g => {
-    const total = ATELIERS.reduce((s, a) => s + a.bases.filter(b => b.region === g).length, 0) * NB_PROV;
+    const total = taille(g);
     serie('provinces', parts(25, total), k => `${provinces[k]} ${DE_REGION[g]}`,
       n => (g === 'N' ? `Réunir ${entier(n)} objets que l’on trouve partout` : `Réunir ${entier(n)} objets de la région${NBSP}: ${REGIONS[g]}`), j => j.parRegion[g], { ic: '🗺️' });
   });
   const ponts = mots(MOTS_PONTS), regions = Object.keys(REGIONS);
-  const taille = g => ATELIERS.reduce((s, a) => s + a.bases.filter(b => b.region === g).length, 0) * NB_PROV;
   regions.forEach((a, x) => regions.slice(x + 1).forEach(b => {
     const petit = Math.min(taille(a), taille(b)), noms = [a, b].map(g => (g === 'N' ? 'Le pays entier' : REGIONS[g]));
     serie('provinces', parts(9, petit), k => `${noms[0]} et ${noms[1].replace('Le pays', 'le pays')}${NBSP}: ${ponts[k]}`,
       n => `Réunir ${entier(n)} objets de chaque côté`, j => Math.min(j.parRegion[a], j.parRegion[b]), { ic: '🌉' });
   }));
-  serie('rayons', parts(105, NB_OBJETS), k => `Musée de ${entier((k + 1) * 100)} pièces`, n => `Réunir ${entier(n)} objets en tout`, j => j.nbObjets, { ic: '🏛️' });
+  serie('rayons', parts(105, OBJETS_TOME), k => `Musée de ${entier((k + 1) * 100)} pièces`, n => `Réunir ${entier(n)} objets en tout`, j => j.nbObjets, { ic: '🏛️' });
 
   const depenses = mots(MOTS_DEPENSES);
   tous(i => {
     let somme = 0, premier = Infinity;
-    for (let k = 0; k < PAR_ATELIER; k++) { const p = PRIX[i * PAR_ATELIER + k]; somme += p; premier = Math.min(premier, p); }
+    for (let k = 0; k < PAR_ATELIER; k++) { const p = PRIX[idDe(i, Math.floor(k / NB_PROV), k % NB_PROV)]; somme += p; premier = Math.min(premier, p); }
     serie('depenses', echelle(20, Math.log10(premier) + 0.7, Math.log10(somme * 0.5)), k => `${ATELIERS[i].rayon}, ${depenses[k]}`,
       n => `Dépenser ${fmt(n)} Rs dans le rayon ${ATELIERS[i].rayon}`, j => j.e.dep[i].nombre, { ic: ATELIERS[i].ic });
   });
@@ -152,7 +156,6 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
   const jour = (m, d) => () => { const t = new Date(); return t.getMonth() + 1 === m && t.getDate() === d; };
   const heure = (h, m) => () => { const t = new Date(); return t.getHours() === h && (m === undefined || t.getMinutes() === m); };
   const marque = (cle, n = 1) => j => (j.e.marques[cle] || 0) >= n;
-  const SABRE = 29 * PAR_ATELIER;
   const secrets = [
     ['🎆', 'Le jour du cerf-volant vert', 'Une date', 'Jouer un 14 août', jour(8, 14)],
     ['📜', 'Le mât de Minto Park', 'Une date', 'Jouer un 23 mars', jour(3, 23)],
@@ -172,9 +175,9 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     ['🎁', 'Cent, et un pour le porte-bonheur', 'Un nombre de confiseries', 'Posséder 101 confiseries : au mariage, on donne toujours un de plus', j => j.e.record[6] >= 101],
     ['🏔️', 'Huit mille six cent onze', 'Un nombre d’objets', 'Réunir 8 611 objets, l’altitude du K2', j => j.nbObjets >= 8611],
     ['📖', 'La trentième clé', 'Un nombre d’objets', 'Réunir 1 947 objets', j => j.nbObjets >= 1947],
-    ['@talwar', 'L’unique', 'Un objet', 'Posséder le sabre Rehmat d’Arham, l’unique', j => j.e.objets[SABRE + 13]],
+    ['@talwar', 'L’unique', 'Un objet', 'Posséder le sabre Rehmat d’Arham, l’unique', j => j.e.objets[idDe(29, 0, 13)]],
     ['🗡️', 'Quatorze originaux', 'Des objets', 'Posséder les quatorze sabres Rehmat', j => j.parBase[29 * NB_BASES] === 14],
-    ['🧤', 'La paire', 'Des objets', 'Posséder le gant dépareillé d’Arham, et celui de la collection Harnam Singh', j => { const g = SABRE + 15 * 14; return j.e.objets[g + 13] && j.e.objets[g + 10]; }],
+    ['🧤', 'La paire', 'Des objets', 'Posséder le gant dépareillé d’Arham, et celui de la collection Harnam Singh', j => j.e.objets[idDe(29, 15, 13)] && j.e.objets[idDe(29, 15, 10)]],
     ['🛺', 'Un de chaque', 'Des objets', 'Avoir au moins un objet dans chacun des 30 rayons', j => j.parAtelier.every(n => n > 0)],
     ['💎', 'De tout un peu', 'Des objets', 'Avoir un objet de chaque rareté', j => j.parRarete.every(n => n > 0)],
     ['👶', 'Les cinq berceaux', 'Des objets', 'Réunir 100 objets de chacune des cinq régions qui se disputent la naissance d’Arham', j => ['P', 'S', 'K', 'B', 'G'].every(g => j.parRegion[g] >= 100)],
@@ -210,6 +213,38 @@ const serie = (fam, seuils, nom, cond, val, plus) => SERIES.push({ fam, seuils, 
     ['💸', 'La main au portefeuille', 'Une folie', 'Dépenser presque toute sa bourse d’un seul coup', marque('folie')]
   ];
   secrets.forEach(([ic, nom, indice, cond, val]) => serie('secrets', [1], () => typo(nom), () => typo(cond), j => (val(j) ? 1 : 0), { ic, secret: true, indice }));
+
+  /* ═══ Le second tome : 750 objets de plus, dans les mêmes provenances ═══ */
+  tous(i => ATELIERS[i].bases.slice(BASES_TOME).forEach((b, x) => parSerie(i, b, BASES_TOME + x)));
+  const provenances2 = mots(MOTS_PROVENANCES_2), seuilsProvenances2 = paliers(MOTS_PROVENANCES_2);
+  tous(i => ATELIERS[i].provs.forEach((p, x) => serie('provenances', seuilsProvenances2, k => `${provenances2[k]} ${p.nom}`,
+    n => `Réunir ${n === 50 ? 'les 50 objets' : pluriel(n, 'objet')} «${NBSP}${p.nom}${NBSP}»`, j => j.parProv[i * NB_PROV + x], { ic: ATELIERS[i].ic })));
+  /** Les seuils de la seconde moitié : n parts égales entre `deja` et `total`. */
+  const ensuite = (n, deja, total) => parts(n, total - deja).map(x => deja + x);
+  const rayons2 = mots(MOTS_RAYONS_2);
+  tous(i => serie('rayons', ensuite(35, RAYON_TOME, PAR_ATELIER), k => `${ATELIERS[i].rayon}${NBSP}: ${rayons2[k]}`,
+    n => `Réunir ${entier(n)} objets du rayon ${ATELIERS[i].rayon}`, j => j.parAtelier[i], { ic: ATELIERS[i].ic }));
+  serie('rayons', ensuite(105, OBJETS_TOME, NB_OBJETS), k => `Musée de ${entier(OBJETS_TOME + (k + 1) * 100)} pièces`, n => `Réunir ${entier(n)} objets en tout`, j => j.nbObjets, { ic: '🏛️' });
+  const voisinages2 = mots(MOTS_VOISINAGES_2), seuilsVoisinages2 = paliers(MOTS_VOISINAGES_2);
+  duos((a, b) => serie('voisinages', seuilsVoisinages2, k => `${ATELIERS[a].rayon} & ${ATELIERS[b].rayon}${NBSP}: ${voisinages2[k]}`,
+    n => `Réunir ${entier(n)} objets dans chacun des deux rayons`, j => Math.min(j.parAtelier[a], j.parAtelier[b]), { ic: ATELIERS[a].ic, ic2: ATELIERS[b].ic }));
+  RARETES.forEach((r, x) => { const t = parRarete(x) * NB_ATELIERS, s = ensuite(40, t, t * 2); serie('raretes', s, k => `${r.nom}${NBSP}: ${entier(s[k])} pièces`, n => `Réunir ${entier(n)} objets ${r.nom} (${r.sens})`, j => j.parRarete[x], { ic: '💎', rarete: x }); });
+  const quarts2 = ['aux cinq huitièmes', 'aux trois quarts', 'aux sept huitièmes', 'au complet'];
+  tous(i => RARETES.forEach((r, x) => serie('raretes', ensuite(4, parRarete(x), parRarete(x) * 2), k => `${ATELIERS[i].rayon}, ${r.nom} ${quarts2[k]}`,
+    n => `Réunir ${entier(n)} objets ${r.nom} du rayon ${ATELIERS[i].rayon}`, j => j.parRareteAtelier[i * 5 + x], { ic: ATELIERS[i].ic, rarete: x })));
+  const provinces2 = mots(MOTS_PROVINCES_2);
+  regions.forEach(g => serie('provinces', ensuite(25, taille(g), taille(g) + taille(g, 1)), k => `${provinces2[k]} ${DE_REGION[g]}`,
+    n => (g === 'N' ? `Réunir ${entier(n)} objets que l’on trouve partout` : `Réunir ${entier(n)} objets de la région${NBSP}: ${REGIONS[g]}`), j => j.parRegion[g], { ic: '🗺️' }));
+
+  /* ═══ Les améliorations ═══ */
+  const chantiers = mots(MOTS_CHANTIERS), ameliore = mots(MOTS_ATELIER_AMELIORE), cinq = [5, 10, 15, 20, 25];
+  tous(i => CHANTIERS.forEach((c, x) => serie('chantiers', cinq, k => `${c.court} ${de(i)}${NBSP}: ${chantiers[k]}`,
+    n => `Porter «${NBSP}${c.nom}${NBSP}» au niveau ${n}, atelier ${ATELIERS[i].nom}`, j => j.e.niveaux[i * NB_CHANTIERS + x], { ic: c.ic })));
+  tous(i => serie('chantiers', parts(35, NB_CHANTIERS * NIVEAUX), k => `${ATELIERS[i].nom}${NBSP}: ${ameliore[k]}`,
+    n => `Gagner ${entier(n)} niveaux d’amélioration, atelier ${ATELIERS[i].nom}`, j => j.niveauxAtelier[i], { ic: ATELIERS[i].ic }));
+  CHANTIERS.forEach((c, x) => serie('chantiers', parts(30, NB_ATELIERS * NIVEAUX), k => `${c.nom} dans tout le pays${NBSP}: ${entier((k + 1) * 25)} niveaux`,
+    n => `Gagner ${entier(n)} niveaux de «${NBSP}${c.nom}${NBSP}», tous ateliers confondus`, j => j.niveauxChantier[x], { ic: c.ic }));
+  serie('chantiers', parts(105, NB_AMELIORATIONS), k => `Pays en chantier, niveau ${entier((k + 1) * 100)}`, n => `Gagner ${entier(n)} niveaux d’amélioration en tout`, j => j.nbNiveaux, { ic: '🛠️' });
 })();
 
 const NB_SUCCES = SERIES.reduce((s, x) => s + x.seuils.length, 0);

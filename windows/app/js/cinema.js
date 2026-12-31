@@ -25,7 +25,7 @@ const Cinema = {
 
   /** Appelé chaque seconde : dès que la place est libre, la scène part. */
   guetter() {
-    const i = this.ouvert || this.plusTard ? -1 : this.prochaine, libre = i >= 0 && !document.hidden && !$('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && performance.now() - dernierGeste < 25000;
+    const i = this.ouvert || this.plusTard ? -1 : this.prochaine, libre = i >= 0 && !document.hidden && !Son.cache && !$('dialog[open]') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && performance.now() - dernierGeste < 25000;
     if (!libre) { this._pret = 0; return; } if (this._pret++) { this._pret = 0; this.jouer(i); }      // un battement d'abord : l'achat s'entend, puis le rideau
   },
   /** Rend la main quand l'écran est libre. */
@@ -60,7 +60,7 @@ const Cinema = {
   /** Joue la scène `i` et ce qui suit. `revoir` : depuis l'onglet, sans rien compter ni enchaîner. La promesse se tient quand l'écran se referme. */
   jouer(i, { revoir = false } = {}) {
     if (this.ouvert || !this.a(i)) return Promise.resolve(false);
-    const d = this.boite ||= this.batir(); this.ouvert = true; this.arret = document.hidden; d.className = 'attend'; d.showModal(); d.tabIndex = -1; d.focus({ focusVisible: false }); Son.coupe = true;
+    const d = this.boite ||= this.batir(); this.ouvert = true; this.arret = document.hidden; d.className = 'attend'; d.showModal(); d.tabIndex = -1; d.focus({ focusVisible: false }); Son.couper(true);
     return new Promise(fin => { this.rendre = fin; this.projeter(i, revoir); });
   },
 
@@ -92,7 +92,8 @@ const Cinema = {
     } catch (e) { if (!vif()) return; console.warn('Projection impossible :', e); this.rater('La scène ne s’ouvre pas', 'Il manque un morceau de la bobine. Elle reviendra au prochain lancement.'); }
   },
   /** Le projecteur : chaque pièce n'est chargée qu'une fois, même si l'on ferme et rouvre pendant ce temps. */
-  async noyau() { if (typeof Cine === 'undefined') await this._script('cine/noyau.js'); Cine.dossier = 'cine/'; },
+  /** Une seule fois, même si un film et la musique de fond le demandent ensemble. */
+  noyau() { return this._noyau ||= (typeof Cine === 'undefined' ? this._script('cine/noyau.js') : Promise.resolve()).then(() => { Cine.dossier = 'cine/'; }, e => { this._noyau = null; throw e; }); },
   async installer(pas) { await this.noyau(); pas(); await Promise.all(this.PIECES.slice(1).map(p => Cine.script(p + '.js').then(pas))); this.freiner(); this.pret = true; },
   /** Un film qu'on ferme pendant qu'il se monte s'arrête à l'étape suivante, au lieu de tout charger pour rien. */
   freiner() {
@@ -161,12 +162,14 @@ const Cinema = {
   },
   /** L'écran se referme, le jeu revient. */
   rideau() {
-    if (!this.ouvert) return; clearTimeout(this._auto); this.ouvert = false; this.jeton = null; this.boite.className = ''; $('.ecran', this.boite).style.background = ''; this.boite.close(); Son.coupe = false; dernierGeste = performance.now();
+    if (!this.ouvert) return; clearTimeout(this._auto); this.ouvert = false; this.jeton = null; this.boite.className = ''; $('.ecran', this.boite).style.background = ''; this.boite.close(); Son.couper(false); dernierGeste = performance.now();
     clearTimeout(this._menage); if (this.pret) this._menage = setTimeout(() => { if (!this.ouvert) { Mix.ranger(); Cine.oublier(); } }, 40000);
     if (this.cerf !== undefined) { const t = this.cerf; this.cerf = undefined; setTimeout(() => lancerCerf(t), 1500); }
     const L = this._libres || []; this._libres = null; this.rendre?.(true); this.rendre = null; for (const l of L) l();
   }
 };
-document.addEventListener('visibilitychange', () => Cinema.pause(document.hidden));
+/** La fenêtre est réduite ou l'onglet caché (oui), ou revient (non). Le programme Windows l'appelle aussi. */
+const ranger = oui => { Son.cache = oui; Musique.veiller(); Cinema.pause(oui); };
+document.addEventListener('visibilitychange', () => ranger(document.hidden));
 const o_vibre = () => jeu.e.options.effets;
 const romain = n => { let s = ''; for (const [v, c] of [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { s += c; n -= v; } return s; };

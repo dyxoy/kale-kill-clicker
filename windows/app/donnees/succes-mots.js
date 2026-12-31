@@ -56,7 +56,7 @@ const MOTS_SERIES = [
 
 /* Les 25 objets d'une même provenance : « Une étagère du dhaba de la GT Road ». */
 const MOTS_PROVENANCES = [
-  [1, 'Un souvenir'], [5, 'Une poignée de souvenirs'], [10, 'Une étagère'], [15, 'Un placard'], [20, 'Une remorque'], [25, 'Tout le trésor']
+  [1, 'Un souvenir'], [5, 'Une poignée de souvenirs'], [10, 'Une étagère'], [15, 'Un placard'], [20, 'Une remorque'], [25, 'Une moitié de trésor']
 ];
 
 /* Objets d'un même rayon, de dix en dix. */
@@ -67,7 +67,7 @@ const MOTS_RAYONS = [
   'un cabinet de curiosités', 'une salle de musée', 'deux salles', 'une galerie', 'la grande galerie',
   'une aile de musée', 'un musée de quartier', 'un musée de ville', 'un musée de province', 'un musée national',
   'les réserves du musée', 'une exposition itinérante', 'une exposition mondiale', 'une encyclopédie', "l'œuvre d'une vie",
-  'un trésor national', "le testament d'un collectionneur", 'plus que vingt', 'plus que dix', 'rayon complet'
+  'un trésor national', "le testament d'un collectionneur", 'une légende de bazar', 'la moitié, à dix près', 'une moitié de rayon'
 ];
 
 /* Deux rayons qui se répondent. */
@@ -159,3 +159,46 @@ const MOTS_CERFS = [
 ];
 
 const MOTS_LIVRES = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+/* ── Le second tome du catalogue, et les améliorations ── */
+
+/* D'une moitié de provenance à la provenance entière. */
+const MOTS_PROVENANCES_2 = [
+  [30, 'Une chambre pleine'], [35, 'Une maison pleine'], [40, 'Un musée'], [45, 'Presque tout'], [50, 'Tout le trésor']
+];
+
+/* La seconde moitié d'un rayon, de dix en dix. */
+const MOTS_RAYONS_2 = [
+  'un deuxième étage', 'un escalier de plus', 'une verrière', 'un atelier de restauration', 'un gardien de nuit',
+  'un catalogue imprimé', 'une salle de conférence', 'un jardin de sculptures', 'une aile nord', 'une aile sud',
+  'un pont entre les ailes', 'une école de guides', 'une file devant la porte', 'un timbre à son nom', 'un arrêt de bus à son nom',
+  'une gare à son nom', 'des visiteurs de Chine', 'des visiteurs du monde entier', 'un musée flottant', 'un musée volant',
+  'une réplique à Londres', 'une vraie file à Londres', 'un colloque sans fin', 'un prix international', 'une fresque de cent mètres',
+  'un livre d’or rempli', 'un deuxième livre d’or', 'une horloge qui s’arrête pour vous', 'un silence admiratif', 'le regard de l’expert',
+  'la larme de l’expert', 'plus que trente', 'plus que vingt', 'plus que dix', 'rayon complet'
+];
+
+const MOTS_VOISINAGES_2 = [[450, 'même palais'], [575, 'même mémoire'], [700, 'même éternité']];
+
+/* Les provinces, la seconde moitié. */
+const MOTS_PROVINCES_2 = [
+  'Un deuxième voyage', 'Une fenêtre côté route', 'Un col enneigé', 'Un accent parfait', 'Une recette améliorée',
+  'Dix cousins', 'Un chemin sans carte', 'Une étoile du matin', 'Une nuit à la belle étoile', 'Un feu de camp',
+  'Une légende locale', 'Un vieil ami', 'Une table toujours mise', 'Un arbre planté', 'Une rue qui vous salue',
+  'Un vêtement brodé', 'Une ballade', 'Un moulin', 'Une source', 'Un col baptisé',
+  'Une moisson', 'Une bénédiction', 'Un mausolée visité', 'Le fleuve entier', 'Le cœur'
+];
+
+/* Les cinq allures d'un chantier. */
+const MOTS_CHANTIERS = ['premier coup de pinceau', 'beau travail', 'fierté de la rue', 'chef-d’œuvre', 'perfection'];
+
+/* Niveaux d'amélioration d'un même atelier, de dix en dix. */
+const MOTS_ATELIER_AMELIORE = [
+  'un clou planté droit', 'une étagère qui tient', 'une porte qui ferme', 'un toit sans fuite', 'une vitre propre',
+  'un comptoir verni', 'une deuxième clé', 'un rideau neuf', 'un sol carrelé', 'une enseigne remarquée',
+  'une odeur de peinture fraîche', 'un voisin jaloux', 'deux voisins jaloux', 'un plan d’architecte', 'une grue',
+  'un échafaudage', 'une inauguration', 'un ruban coupé', 'un deuxième ruban', 'un ministre en visite',
+  'une photo dans le journal', 'une école d’apprentis', 'un brevet', 'une machine inventée ici', 'une machine copiée ailleurs',
+  'une mosaïque au plafond', 'une fontaine au milieu', 'un passage couvert', 'une rue refaite', 'un quartier refait',
+  'une carte postale', 'un modèle pour le pays', 'un modèle pour le monde', 'plus que dix niveaux', 'plus rien à améliorer'
+];

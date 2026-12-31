@@ -29,7 +29,7 @@ function remplacerPartie(etat, neuve = false) {
 
 function appliquerOptions() {
   const o = jeu.e.options;
-  Son.actif = o.son; Son.regler(o.volume); choisirNotation(o.notation);
+  Son.actif = o.son; Son.regler(o.volume); Musique.actif = o.musique; Musique.veiller(); majHautParleur(); choisirNotation(o.notation);
   document.body.classList.toggle('calme', !o.effets);
   col.drapeau.fait = 0;
 }
@@ -50,6 +50,11 @@ function brancher(partie) {
     Son.objet(ids.reduce((m, id) => Math.max(m, rareteDe(id)), 0));
     if (vue === 'bazar') VUES.bazar.trier();
     if (ids.length > 1 && !jeu.h.autoObjets) annoncer({ ic: '🛍', teinte: 4, rarete: 2, titre: `${pluriel(ids.length, 'objet')} de plus`, texte: `Dont ${objet(ids[ids.length - 1]).nom}.` });
+  });
+  jeu.sur('niveau', ({ n }) => { if (n % NIVEAUX_STADE) Son.achat(); else Son.palier(); if (vue === 'bazar') VUES.bazar.trier(); });
+  jeu.sur('niveaux', ({ n }) => {
+    Son.achat(); if (vue === 'bazar') VUES.bazar.trier();
+    if (n > 1 && !jeu.h.autoObjets) annoncer({ ic: '🔧', teinte: 1, rarete: 2, titre: `${pluriel(n, 'amélioration')} de plus`, texte: 'Le pays tourne plus vite.' });
   });
   jeu.sur('soiree', () => { Son.chapitre(); Cinema.plusTard = false; });                       // Cinema.guetter la lance dès que la place est libre
   jeu.sur('cerf', ({ type }) => (Cinema.ouvert ? Cinema.cerf = type : lancerCerf(type)));   // un cerf-volant attend la fin du film
@@ -81,6 +86,7 @@ function majPastilles() {
   const neufs = SOIREES.filter((_, i) => jeu.soireeOuverte(i) && !Cinema.vu(i)).length;
   pastille('recit', neufs ? String(neufs) : null);
   let n = 0; for (const id of ORDRE_PRIX) { const p = jeu.prixObjet(id); if (!e.r.atteint(p)) break; if (jeu.disponible(id) && ++n > 98) break; }
+  for (let c = 0; c < e.niveaux.length && n < 99; c++) if (jeu.chantierOuvert(c) && e.r.atteint(jeu.prixNiveau(c))) n++;
   pastille('bazar', n ? (n > 98 ? '99+' : String(n)) : null);
   const heritage = NOEUDS.some((x, i) => !e.arbre[i] && jeu.noeudOuvert(i) && e.libres >= x.prix), g = jeu.etoilesEnAttente;
   pastille('releve', heritage || g > Math.max(0, e.etoiles * 0.25) ? '' : null);
@@ -143,7 +149,7 @@ function boucle(ms) {
   if ((tHud += dt) > 0.09) { tHud = 0; majHud(); }
   if ((tVue += dt) > 0.24) { tVue = 0; if (!document.hidden) { majEffets(); VUES[vue].vif?.(); } }
   if ((tSec += dt) > 1) {
-    tSec = 0; jeu.verifierSucces(); majPastilles(); Cinema.guetter();
+    tSec = 0; Son.veiller(); jeu.verifierSucces(); majPastilles(); Cinema.guetter();
     if (ms - dernierGeste > 300000) jeu.e.marques.silence = 1;
   }
   if ((tSauve += dt) > 15) { tSauve = 0; sauvegarder(); }
@@ -162,7 +168,7 @@ function demarrer(garde) {
   const nouvelle = !etat;
   col = new Col($('#scene'));
   brancher(new Partie(etat || nouvelEtat()));
-  installerNav(); installerHud(); installerClics(); installerPaysage();
+  installerNav(); installerHud(); installerHautParleur(); installerClics(); installerPaysage();
   appliquerOptions();
   col.allumees = jeu.e.record; col.pierres = Math.min(7, jeu.e.marques.cairn || 0);
   noterJour();
@@ -175,6 +181,8 @@ function demarrer(garde) {
   requestAnimationFrame(boucle);
 
   for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { dernierGeste = performance.now(); }, { passive: true });
+  for (const t of ['pointerup', 'keydown']) addEventListener(t, () => { if (!Cinema.ouvert) Son.ouvrir(); }, { passive: true });   // n'importe quel geste rouvre un son endormi
+  try { navigator.mediaDevices?.addEventListener('devicechange', () => { clearTimeout(Son._t); Son._t = setTimeout(() => Son.renouer(), 600); }); } catch (e) { /* l'appareil ne le dit pas */ }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || fiche.open || Cinema.ouvert) return;
     const id = Object.keys(ICONES)[+e.key - 1]; if (id) aller(id);

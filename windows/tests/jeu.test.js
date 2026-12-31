@@ -4,20 +4,20 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const nouveauJeu = require('./contexte');
 const run = nouveauJeu();
 
-test('plus de 10 000 objets, tous différents', () => {
+test('plus de 20 000 objets, tous différents', () => {
   const o = run('Array.from({ length: NB_OBJETS }, (_, id) => { const x = objet(id); return [x.nom, x.desc, x.ic, x.region]; })');
-  assert.equal(o.length, 10500);
-  assert.equal(new Set(o.map(x => x[0])).size, 10500, 'noms uniques');
-  assert.equal(new Set(o.map(x => x[1])).size, 10500, 'descriptions uniques');
+  assert.equal(o.length, 21000);
+  assert.equal(new Set(o.map(x => x[0])).size, 21000, 'noms uniques');
+  assert.equal(new Set(o.map(x => x[1])).size, 21000, 'descriptions uniques');
   for (const [nom, desc, ic, region] of o) {
     assert.ok(nom.length > 5 && desc.length > 20 && ic && region, nom);
     assert.ok(!/undefined|\|| {2}|'/.test(nom + desc), nom + ' / ' + desc);
   }
 });
 
-test('plus de 20 000 succès, tous différents et accessibles dans l’ordre', () => {
+test('plus de 37 000 succès, tous différents et accessibles dans l’ordre', () => {
   const s = run('Array.from({ length: NB_SUCCES }, (_, n) => { const [a, k] = succesNumero(n); return [nomSucces(a, k), texteSucces(a, k)]; })');
-  assert.equal(s.length, 21947);
+  assert.equal(s.length, 37907);
   assert.equal(new Set(s.map(x => x[0])).size, s.length, 'noms uniques');
   for (const [nom, cond] of s) assert.ok(!/undefined|NaN|∞| {2}|'/.test(nom + cond), nom + ' / ' + cond);
   assert.equal(run('SERIES.filter(s => s.seuils.some((x, k) => k && !(x > s.seuils[k - 1])) || s.seuils.length > 255).length'), 0, 'seuils croissants');
@@ -118,7 +118,7 @@ test('le rythme : vite au début, une centaine d’heures en tout, tout est acce
     return { t, objets: p.nbObjets, succes: p.nbSucces, reste };
   })()`);
   const h = r.t.fin / 3600;
-  assert.equal(r.objets, 10500);
+  assert.equal(r.objets, 21000);
   assert.ok(r.t.objets1 < 60, 'premier objet en moins d’une minute');
   assert.ok(r.t.atelier4 < 1500, 'cinquième atelier en moins de 25 min');
   assert.ok(r.t.objets100 < 2400, 'cent objets en moins de 40 min');

@@ -1,23 +1,45 @@
 'use strict';
-/* Tous les sons sont fabriqués à la volée : tabla, clochettes de cheville, bansuri, santour. Aucun fichier audio. */
+/* Les sons du jeu sont fabriqués à la volée : tabla, clochettes de cheville, bansuri, santour.
+   Seule la musique de fond vient de fichiers : les disques des cinématiques. */
 
 const Son = {
-  actif: true, volume: 0.6, ctx: null, temps: 0,
+  actif: true, volume: 0.6, ctx: null, temps: 0, coupe: false, cache: false, FORCE: 1.75,
 
   /** À appeler depuis un geste : les navigateurs n'ouvrent le son qu'à ce moment-là. */
   ouvrir() {
-    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    if (!this.actif) return;
+    if (this.ctx && this.ctx.state !== 'closed') { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     try {
       const A = window.AudioContext || window.webkitAudioContext;
       const c = this.ctx = new A();
-      this.sortie = c.createGain(); this.sortie.gain.value = this.volume * 0.7;
-      const limite = c.createDynamicsCompressor(); limite.threshold.value = -14; limite.ratio.value = 6;
+      this.sortie = c.createGain(); this.sortie.gain.value = this.volume * this.FORCE;
+      const limite = this.limite = c.createDynamicsCompressor(); limite.threshold.value = -12; limite.ratio.value = 8; limite.attack.value = 0.002;
       this.sortie.connect(limite); limite.connect(c.destination);
       const b = this.souffle = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    } catch (e) { this.ctx = null; this.actif = false; }
+      this.dernier = 0; this._fige = 0;
+    } catch (e) { this.ctx = null; }                             // pas de carte son pour l'instant : on réessaiera au prochain geste
   },
-  regler(volume) { this.volume = volume; if (this.sortie) this.sortie.gain.value = volume * 0.7; },
+  regler(volume) { this.volume = volume; if (this.sortie) this.sortie.gain.value = volume * this.FORCE; },
+  /** Un film commence ou finit : le jeu se tait, puis reprend. */
+  couper(oui) { this.coupe = oui; if (!oui && this._casque) this.renouer(); Musique.veiller(); },
+  /** On a branché un casque, changé d'enceintes, ou le son s'est figé : tout se rouvre sur la bonne sortie. */
+  renouer() {
+    if (!this.ctx) return;
+    if (this.coupe) { this._casque = true; return; }
+    this._casque = false; Musique.oublier();
+    const vieux = this.ctx; this.ctx = null; vieux.close?.().catch(() => {});
+    this.ouvrir();
+  },
+  /** Chaque seconde : une sortie qui se dit en marche mais dont l'horloge n'avance plus est rouverte. */
+  veiller() {
+    const c = this.ctx;
+    if (c && c.state === 'running' && !this.coupe) {
+      this._fige = c.currentTime === this._heure ? (this._fige || 0) + 1 : 0; this._heure = c.currentTime;
+      if (this._fige >= 4) { this._fige = -30; this.renouer(); this._fige = -30; }
+    }
+    Musique.veiller();
+  },
   get pret() { return this.actif && !this.coupe && this.ctx && this.ctx.state === 'running'; },
 
   onde(f, t, duree, force, { type = 'sine', vers, montee = 0.002 } = {}) {
@@ -102,4 +124,46 @@ const Son = {
     for (let i = 0; i < 26; i++) this.frappe(i % 4 ? 'ti' : 'dha', 0.2 + i * 0.03, t + 1.9 * (1 - Math.pow(1 - i / 26, 1.7)));
     setTimeout(() => { this.frappe('dha', 1.2); this.melodie([0, 4, 6, 7, 11, 12, 16, 19, 24], 0.1, 0.16); this.cloche(880, 0.2); }, 2000);
   }
+};
+
+/* ── La musique de fond ──
+   Un disque des cinématiques à la fois, très bas, puis un silence. Rien ne se charge si l'option est coupée. */
+const Musique = {
+  DISQUES: ['route', 'aube', 'attente', 'theme', 'nuit', 'fete'], NIVEAU: 0.42, actif: true, rang: -1, morceau: null, attend: 3, charge: false,
+
+  get voulue() { return this.actif && Son.pret && !Son.cache && Son.volume > 0; },
+  veiller() {
+    const m = this.morceau;
+    if (m && m.gain) m.gain.gain.setTargetAtTime(Son.volume * this.NIVEAU, Son.ctx.currentTime, 0.4);
+    if (!this.voulue) { if (m) this.taire(); return; }
+    if (m || this.charge || (this.attend -= 1) > 0) return;
+    this.lancer();
+  },
+  async lancer() {
+    this.charge = true;
+    const ctx = Son.ctx;
+    try {
+      this.rang = this.rang < 0 ? Math.floor(Math.random() * this.DISQUES.length) : (this.rang + 1) % this.DISQUES.length;
+      const nom = this.DISQUES[this.rang];
+      await Cinema.noyau(); await Cine.script('mix.js');
+      await Cine.script(`sons/musique-${nom}.js`);
+      const tampon = await Mix.decoder(ctx, Cine.disques[nom].b64);
+      if (this.voulue && ctx === Son.ctx) {
+        const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime, v = Son.volume * this.NIVEAU;
+        s.buffer = tampon; s.connect(g); g.connect(Son.limite);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 2.5);
+        const m = this.morceau = { s, gain: null, g, nom };
+        setTimeout(() => { if (this.morceau === m) m.gain = g; }, 2700);
+        s.onended = () => { if (this.morceau === m) { this.morceau = null; this.attend = 14; } };
+        s.start(t);
+      }
+    } catch (e) { this.attend = 60; }                            // fichier absent : le jeu se passe de musique, on retentera plus tard
+    this.charge = false;
+  },
+  taire() {
+    const m = this.morceau; if (!m) return;
+    this.morceau = null; this.attend = 4;
+    try { const t = Son.ctx.currentTime; m.g.gain.cancelScheduledValues(t); m.g.gain.setTargetAtTime(0, t, 0.12); m.s.stop(t + 0.7); } catch (e) { /* déjà fini */ }
+  },
+  oublier() { this.morceau = null; this.attend = 3; }
 };

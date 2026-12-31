@@ -1,5 +1,6 @@
 'use strict';
-/* Lecture et écriture des parties. Les 10 500 objets tiennent dans 1 313 octets, un bit chacun. */
+/* Lecture et écriture des parties. Les 21 000 objets tiennent dans 2 625 octets, un bit chacun ;
+   une partie d'avant le second tome n'en a que la moitié, le reste se lit comme « pas encore trouvé ». */
 
 const CLE_SAUVEGARDE = 'arham_clicker_v1';
 const ENTETE = 'ARHAM1:';
@@ -33,6 +34,7 @@ function deserialiser(texte) {
     else if (cle === 'marques' || cle === 'secrets') { for (const k in x) if (/^\w{1,30}$/.test(k)) e[cle][k] = nombre(x[k], 0); }
     else if (cle === 'options') { for (const k in defaut) if (typeof x[k] === typeof defaut[k]) defaut[k] = x[k]; }
   }
+  e.niveaux = e.niveaux.map(n => Math.min(NIVEAUX, Math.floor(n)));
   const bits = depuisBase64(lu.objets);
   for (let id = 0; id < NB_OBJETS; id++) if (bits[id >> 3] & (1 << (id & 7))) e.objets[id] = 1;
   const paliers = lu.paliers ? depuisBase64(lu.paliers) : [];

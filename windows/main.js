@@ -41,7 +41,8 @@ else {
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     // Le jeu continue quand la fenêtre est réduite, mais pas une cinématique.
-    for (const [quand, oui] of [['minimize', true], ['restore', false]]) win.on(quand, () => win.webContents.executeJavaScript(`Cinema.pause(${oui})`).catch(() => {}));
+    // En plein écran, Windows rend la fenêtre par « enter-full-screen » et non par « restore ».
+    for (const [quand, oui] of [['minimize', true], ['restore', false], ['enter-full-screen', false], ['show', false], ['focus', false]]) win.on(quand, () => win.webContents.executeJavaScript(`ranger(${oui})`).catch(() => {}));
     win.on('close', noterPlace);
     win.on('closed', () => { win = null; });
     win.loadFile(path.join(__dirname, 'app', 'index.html'));

@@ -27,7 +27,7 @@ class Joueur {
     for (let i = 0; i < ELANS.length; i++) {
       if (p.attenteElan(i, this.t * 1000) === 0 && this.h() < this.elans * dt / 300) p.elancer(i, this.t * 1000);
     }
-    p.toutAcheter();
+    p.toutAcheter(); p.toutAmeliorer();
     this.ateliers(0.5);
     if (this.t - this.dernierSucces >= (this.t < 3600 ? 5 : 60)) {
       this.dernierSucces = this.t;

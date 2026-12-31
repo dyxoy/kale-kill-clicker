@@ -13,7 +13,7 @@ const tours = Number(process.argv[2] || 8);
 const resultat = run(`(() => {
   const TOURS = ${tours};
   /* Secondes visées entre deux objets, selon leur rang. */
-  const ecart = k => 9 + 37 * (1 - Math.exp(-k / 2600));
+  const ecart = k => 8 + 13 * (1 - Math.exp(-k / 2600));
 
   /* La courbe est plus fine au début, là où tout va vite. */
   RANGS_COURBE.length = 0;
@@ -62,7 +62,8 @@ const resultat = run(`(() => {
   const facteur = id => RARETES[rareteDe(id)].prix * (0.92 + 0.16 * bruit(id + 90000));
   const trace = new Float64Array(NB_OBJETS);
   PRIX.fill(1e300); ORDRE_PRIX = ORDRE.slice();
-  let suivant = -1;
+  PRIX_NIVEAU.fill(1e300); ORDRE_NIVEAUX = Array.from({ length: NB_AMELIORATIONS }, (_, i) => i).sort((a, b) => RANG_NIVEAU[a] - RANG_NIVEAU[b] || a - b);
+  let suivant = -1, niveau = 0;
   const premier = partie(j => {
     reglerAteliers(j);
     const p = j.p;
@@ -70,6 +71,7 @@ const resultat = run(`(() => {
       suivant++;
       const base = suivant === 0 ? 40 : Math.max(revenu(p) * ecart(suivant) * 0.45, suivant > 20 ? trace[suivant - 20] : 40);
       trace[suivant] = base; PRIX[ORDRE[suivant]] = base * facteur(ORDRE[suivant]);
+      while (niveau < NB_AMELIORATIONS && RANG_NIVEAU[ORDRE_NIVEAUX[niveau]] <= suivant) PRIX_NIVEAU[ORDRE_NIVEAUX[niveau++]] = base * FACTEUR_NIVEAU;
     }
   }, 7);
   for (let i = 0; i < M; i++) {
@@ -101,7 +103,7 @@ const resultat = run(`(() => {
       corr.push(Math.max(-0.5, Math.min(0.5, d)));
       if (i >= 4 && i < M - 4) pire = Math.max(pire, Math.abs(d));
     }
-    console.log('tour ' + tour + ' : ' + (j.t / 3600).toFixed(1) + ' h, écart maximal ×' + Math.pow(10, pire).toFixed(2) + ', dernier prix 10^' + COURBE_PRIX[M - 1].toFixed(1) + ', ' + p.nbSucces + ' succès, ' + p.e.releves + ' relèves');
+    console.log('tour ' + tour + ' : ' + (j.t / 3600).toFixed(1) + ' h, écart maximal ×' + Math.pow(10, pire).toFixed(2) + ', dernier prix 10^' + COURBE_PRIX[M - 1].toFixed(1) + ', ' + p.nbSucces + ' succès, ' + p.nbNiveaux + ' améliorations, ' + p.e.releves + ' relèves');
     if (tour === TOURS) break;
     const amorti = tour < TOURS * 0.6 ? 0.6 : 0.35;
     for (let i = 0; i < M; i++) COURBE_PRIX[i] += amorti * corr[i];

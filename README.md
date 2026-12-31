@@ -29,7 +29,7 @@ Android ou Play Protect peut afficher un avertissement : l'APK est de test (non 
 # Arham Clicker — version Windows 11
 
 Le jeu Windows est une refonte complète, à part de l'APK ci-dessus : lever le drapeau pakistanais, ouvrir 30 ateliers,
-réunir 10 500 objets et 21 947 succès, et suivre la légende d'Arham. Il n'y a rien à lire ni à chercher : un film d'ouverture au premier
+réunir 21 000 objets, 10 500 améliorations et 37 907 succès, et suivre la légende d'Arham. Il n'y a rien à lire ni à chercher : un film d'ouverture au premier
 lancement, puis trente films en trois dimensions, doublés en français, qui se lancent d'eux-mêmes quand on franchit un palier.
 Trente-trois minutes en tout. Tout est dans le dossier `windows/`.
 
