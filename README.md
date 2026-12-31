@@ -2,7 +2,7 @@
 
 [![La bande-annonce d'Arham Clicker](medias/affiche.jpg)](https://github.com/dyxoy/kale-kill-clicker/raw/main/medias/arham-clicker-bande-annonce.mp4)
 
-**[Voir la bande-annonce](https://github.com/dyxoy/kale-kill-clicker/raw/main/medias/arham-clicker-bande-annonce.mp4)** (2 min 53, 67 Mo) · **[Télécharger le jeu pour Windows 11](https://github.com/dyxoy/kale-kill-clicker/releases)** (`ARHAM-CLICKER.exe`, dans la version « Arham Clicker (Windows) »)
+**[Voir la bande-annonce](https://github.com/dyxoy/kale-kill-clicker/raw/main/medias/arham-clicker-bande-annonce.mp4)** (2 min 53, 67 Mo) · **[Télécharger le jeu pour Windows 11](https://github.com/dyxoy/kale-kill-clicker/releases/latest)** (`ARHAM-CLICKER.exe`)
 
 | | | |
 |---|---|---|
@@ -11,24 +11,9 @@
 
 Le détail du jeu Windows est [plus bas](#arham-clicker--version-windows-11). Œuvre de fiction. Voix créées avec elevenlabs.io, usage non commercial.
 
-# KALE KILL CLICKER — version Android (APK)
-
-Aucun logiciel à installer sur votre PC : GitHub construit l'APK pour vous, gratuitement.
-
-1. Créez un compte gratuit sur https://github.com puis un nouveau dépôt (« New repository »), nommé par exemple `kale-kill-clicker`.
-2. Dans le dépôt : « uploading an existing file », puis glissez TOUT le contenu de ce dossier
-   (y compris les dossiers `.github`, `www`, `assets`) et cliquez « Commit changes ».
-3. Onglet « Actions » : le travail « Construire l'APK » démarre seul (5 à 10 minutes).
-   Sinon : « Construire l'APK » > « Run workflow ».
-4. Quand il est vert, ouvrez-le et téléchargez « KALE-KILL-CLICKER-apk » (un zip contenant `KALE-KILL-CLICKER.apk`).
-
-## Installer sur Android
-Envoyez le .apk sur le téléphone, ouvrez-le et autorisez « Installer des applications inconnues » si Android le demande.
-Android ou Play Protect peut afficher un avertissement : l'APK est de test (non signé pour le Play Store).
-
 # Arham Clicker — version Windows 11
 
-Le jeu Windows est une refonte complète, à part de l'APK ci-dessus : lever le drapeau pakistanais, ouvrir 30 ateliers,
+Lever le drapeau pakistanais, ouvrir 30 ateliers,
 réunir 21 000 objets, 10 500 améliorations et 37 907 succès, et suivre la légende d'Arham. Il n'y a rien à lire ni à chercher : un film d'ouverture au premier
 lancement, puis trente films en trois dimensions, doublés en français, qui se lancent d'eux-mêmes quand on franchit un palier.
 Trente-trois minutes en tout. Tout est dans le dossier `windows/`.
