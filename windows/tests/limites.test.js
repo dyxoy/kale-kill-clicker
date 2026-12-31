@@ -1,19 +1,20 @@
 'use strict';
 /* node --test tests/limites.test.js
    Pousse le jeu au bout de ses nombres. L'ancienne version s'arrêtait à 1,8 × 10^308 roupies : l'argent devenait
-   infini et la sauvegarde suivante le remettait à zéro. Le plafond compte maintenant cent mille fois plus de chiffres. */
+   infini et la sauvegarde suivante le remettait à zéro. Le plafond a été relevé deux fois : cent mille fois plus de
+   chiffres, puis encore dix fois plus. La partie jouée jusqu'au plafond est dans limites-partie.test.js. */
 const test = require('node:test'), assert = require('node:assert/strict');
 const nouveauJeu = require('./contexte');
 const run = nouveauJeu();
 
-const ANCIEN = Number.MAX_VALUE;
+const ANCIEN = Number.MAX_VALUE, DEUXIEME = 30825471;           // la limite d'origine, et l'exposant de la suivante
 
-test('le plafond est relevé de ×100 000, littéralement', () => {
+test('le plafond : un million de fois les chiffres d’origine, dix fois ceux de la version d’avant', () => {
   const r = run(`({ log: Grand.PLAFOND.log, chiffres: entier(Grand.PLAFOND.log + 1), fois: Grand.PLAFOND.rapport(Grand.de(Number.MAX_VALUE).fois(100000)), texte: fmt(Grand.PLAFOND) })`);
-  assert.equal(r.log, Math.floor(Math.log10(ANCIEN) * 100000));   // cent mille fois plus de chiffres
-  assert.equal(r.log, 30825471);
+  assert.equal(r.log, Math.floor(Math.log10(ANCIEN) * 1000000));
+  assert.equal(r.log, 308254715); assert.equal(Math.floor(r.log / 10), DEUXIEME);
   assert.equal(r.fois, Infinity, 'le montant lui-même dépasse cent mille fois l’ancien');
-  assert.equal(r.texte.replace(/\u00a0/g, ' '), '1,00 e30 825 471');
+  assert.equal(r.texte.replace(/\u00a0/g, ' '), '1,00 e308 254 715');
 });
 
 test('les Grands comptent juste : quarante mille opérations comparées à des entiers exacts', () => {
@@ -87,7 +88,7 @@ test('une ancienne partie cassée par l’infini est récupérée, les autres se
 test('au plafond : tout s’arrête en douceur, tout reste achetable, tout se recharge', () => {
   const r = run(`(() => {
     const p = new Partie(nouvelEtat(0)), sorties = {}; let plein = 0; p.sur('plein', () => plein++);
-    p.e.objets.fill(1); p.e.record.fill(1); p.e.nb.fill(1); p.e.nuits = 700; p.recalculer();
+    p.e.objets.fill(1); p.e.record.fill(1); p.e.nb.fill(1); p.e.nuits = 825; p.recalculer();
     p.gagner(Grand.PLAFOND); p.gagner(Grand.PLAFOND); p.gagner(Grand.PLAFOND.fois(Grand.PLAFOND));
     sorties.plafonne = p.e.r === Grand.PLAFOND && p.e.total === Grand.PLAFOND;
     for (let i = 0; i < NB_ATELIERS; i++) { const n = p.maxAtelier(i); if (!p.acheterAtelier(i, n)) sorties['refus' + i] = n; if (p.acheterAtelier(i, p.maxAtelier(i) + 1)) sorties['cadeau' + i] = 1; p.gagner(Grand.PLAFOND); }
@@ -105,9 +106,9 @@ test('au plafond : tout s’arrête en douceur, tout reste achetable, tout se re
   })()`);
   assert.deepEqual(Object.keys(r).filter(k => /refus|cadeau/.test(k)), []);
   assert.ok(r.plafonne && r.debit && r.nuit && r.apres); assert.ok(!r.relu, 'relecture identique');
-  assert.ok(r.ateliers > 5e8, 'un demi-milliard de dhabas : ' + r.ateliers);
+  assert.ok(r.ateliers > 5e9, 'cinq milliards de dhabas : ' + r.ateliers);
   assert.ok(!/∞|NaN|undefined|Infinity/.test(r.textes), r.textes);
-  assert.ok(Number.isSafeInteger(r.etoiles) && r.etoiles > 9e14, 'étoiles entières : ' + r.etoiles);
+  assert.ok(Number.isInteger(r.etoiles) && r.etoiles > 9e16, 'étoiles entières : ' + r.etoiles);
   assert.ok(r.plein >= 1); assert.equal(r.fautes, 0);
 });
 
@@ -117,8 +118,8 @@ test('deux cent mille gestes au hasard, à toutes les hauteurs de bourse : jamai
     const sain = g => g instanceof Grand && g.m >= 0 && g.m < Infinity && g.e >= 0 && !g.depasse(Grand.PLAFOND);
     for (let partie = 0; partie < 100; partie++) {
       const p = new Partie(nouvelEtat(0)), e = p.e; e.record.fill(1);
-      if (partie % 2) { e.objets.fill(1); e.nuits = Math.floor(h() * 760); p.recalculer(); }
-      p.gagner(Grand.dix(h() ** 3 * 30825471));
+      if (partie % 2) { e.objets.fill(1); e.nuits = Math.floor(h() * 880); p.recalculer(); }
+      p.gagner(Grand.dix(h() ** 3 * Grand.PLAFOND.log));
       let total = e.total;
       for (let k = 0; k < 2000; k++, gestes++) {
         const g = h(), i = Math.floor(h() * NB_ATELIERS), avant = e.r;
@@ -136,27 +137,49 @@ test('deux cent mille gestes au hasard, à toutes les hauteurs de bourse : jamai
   assert.deepEqual(r.pannes.length, 0, JSON.stringify(r.pannes)); assert.equal(r.gestes, 200000); assert.equal(r.fautes, 0);
 });
 
-test('jouée du premier clic au plafond : l’ancienne limite est franchie, la nouvelle atteinte', () => {
+test('« max » achète exactement le plus grand lot, à toutes les hauteurs', () => {
   const r = run(`(() => {
-    const p = new Partie(nouvelEtat(0)), j = new Joueur(p, { graine: 11 }), t = {};
-    j.jusqua(() => p.nbObjets >= NB_OBJETS, 400); t.musee = j.t; t.bourse = p.e.total.log;
-    p.sur('plein', () => { t.plafond ||= j.t; });
-    let nuit = j.t, plusLongue = 0;
-    p.sur('nuit', () => { plusLongue = Math.max(plusLongue, j.t - nuit); nuit = j.t; });
-    while (!t.plafond && j.t < t.musee + 40 * 3600) {
-      /* trois clics par seconde : le combo tient donc d'un pas à l'autre, et les étoiles qui restent se dépensent */
-      const dt = 20; p.avancer(dt); j.t += dt; p.combo = 25; p.comboT = p.t; p.gagnerMain(p.parClic.fois(3 * dt));
-      if (p.etoilesEnAttente > p.e.etoiles) p.relever();
-      for (let i = 0; i < NOEUDS.length; i++) p.acheterNoeud(i);
-      for (let i = NB_ATELIERS - 1; i >= 0; i--) { const n = p.maxAtelier(i, p.e.r.fois(0.02)); if (n) p.acheterAtelier(i, n); }
-      p.tenirNuit();
-      if (!t.ancienne && p.e.total.depasse(Number.MAX_VALUE)) { t.ancienne = j.t; t.nuitsAncienne = p.e.nuits; }
+    const h = hasard(5), faux = []; let essais = 0, plusGrand = 0;
+    for (let k = 0; k < 6000; k++) {
+      const p = new Partie(nouvelEtat(0)), i = Math.floor(h() * NB_ATELIERS), haut = h() ** 2 * Grand.PLAFOND.log; p.e.record.fill(1);
+      p.e.nb[i] = Math.floor(h() * haut / Math.log10(CROISSANCE)); p.e.r = Grand.dix(haut).fois(1 + h()).auPlus(Grand.PLAFOND);
+      const n = p.maxAtelier(i); essais++; plusGrand = Math.max(plusGrand, n);
+      if (n ? !p.e.r.atteint(p.prixAtelier(i, n)) || p.e.r.atteint(p.prixAtelier(i, n + 1)) || !p.acheterAtelier(i, n) : p.e.r.atteint(p.prixAtelier(i))) faux.push([i, haut, n]);
     }
-    return { t, nuits: p.e.nuits, plusLongue, r: fmt(p.e.r), total: p.e.total === Grand.PLAFOND, fautes: Grand.fautes, relu: importer(exporter(p.e)).r.compare(p.e.r) };
+    return { faux: faux.length, exemple: faux[0], essais, plusGrand, fautes: Grand.fautes };
   })()`);
-  const h = s => (s / 3600).toFixed(1) + ' h';
-  assert.ok(r.t.ancienne && r.t.ancienne - r.t.musee < 4 * 3600, 'ancienne limite franchie en jouant');
-  assert.ok(r.t.plafond && r.t.plafond - r.t.musee < 30 * 3600, 'plafond atteint en jouant');
-  assert.ok(r.total); assert.equal(r.relu, 0); assert.equal(r.fautes, 0); assert.ok(r.plusLongue <= 300, 'aucune nuit ne traîne : ' + r.plusLongue + ' s');
-  console.log(`# musée complet à ${h(r.t.musee)} avec 10^${r.t.bourse.toFixed(0)} roupies, ancienne limite franchie à ${h(r.t.ancienne)} (nuit ${r.t.nuitsAncienne}), plafond à ${h(r.t.plafond)} (nuit ${r.nuits})`);
+  assert.equal(r.faux, 0, JSON.stringify(r)); assert.ok(r.plusGrand > 4e9); assert.equal(r.fautes, 0);
+});
+
+test('les étoiles restent justes au-delà de 2^53 : aucune fantôme, aucune perdue, les relèves continuent', () => {
+  const r = run(`(() => {
+    const h = hasard(12), mal = []; let releves = 0;
+    for (let k = 0; k < 400; k++) {
+      const p = new Partie(nouvelEtat(0)); let l = 9 + h() ** 2 * Grand.PLAFOND.log * .9;
+      for (let t = 0; t < 12; t++) {
+        p.gagner(Grand.dix(l)); const attendu = Partie.etoilesPour(p.e.total), avant = p.e.etoiles, g = p.relever(); releves += g > 0;
+        if (!(g >= 1) || !Number.isInteger(p.e.etoiles) || p.e.etoiles !== attendu || attendu <= avant || p.etoilesEnAttente !== 0 || p.relever() !== 0) mal.push([l, t, g]);
+        l += 1 + h() * l / 100; if (l > Grand.PLAFOND.log) break;
+      }
+      const q = importer(exporter(p.e)); if (q.etoiles !== p.e.etoiles || q.libres !== p.e.libres) mal.push(['relecture', l]);
+    }
+    return { mal: mal.slice(0, 3), n: mal.length, releves };
+  })()`);
+  assert.equal(r.n, 0, JSON.stringify(r)); assert.ok(r.releves > 4000);
+});
+
+test('une partie pleine à la limite d’avant se recharge telle quelle et repart vers la nouvelle', () => {
+  const r = run(`(() => {
+    const p = new Partie(nouvelEtat(0)), vieux = Grand.dix(${DEUXIEME}); let plein = 0;
+    p.e.objets.fill(1); p.e.record.fill(1); p.e.nb.fill(40); p.e.nuits = 698; p.recalculer(); p.e.r = p.e.total = vieux; p.e.etoiles = Partie.etoilesPour(vieux);
+    const q = new Partie(importer(exporter(p.e))), pareil = q.e.r.compare(vieux) === 0 && q.e.total.compare(vieux) === 0 && q.e.nuits === 698;
+    q.sur('plein', () => plein++); let k = 0;
+    q.gagner(vieux); const bouge = Math.round(q.e.r.rapport(vieux)), tot = plein;
+    /* sans un seul clic : on laisse tourner, on tient la nuit dès qu'elle est à portée, puis on rachète des ateliers */
+    while (!plein && k < 20000) { q.avancer(20); k++; if (q.tenirNuit()) for (let i = NB_ATELIERS - 1; i >= 0; i--) { const n = q.maxAtelier(i, q.e.r.fois(.5)); if (n) q.acheterAtelier(i, n); } }
+    const der = q.e.total === Grand.PLAFOND, w = new Partie(importer(exporter(q.e)));
+    return { pareil, bouge, tot, plein, minutes: k / 3, der, relu: w.e.r.compare(q.e.r), nuits: q.e.nuits, fautes: Grand.fautes };
+  })()`);
+  assert.ok(r.pareil && r.der, JSON.stringify(r)); assert.equal(r.bouge, 2); assert.equal(r.tot, 0); assert.equal(r.relu, 0); assert.ok(r.minutes < 20 * 60, r.minutes + ' min'); assert.equal(r.fautes, 0);
+  console.log(`# de l’ancienne limite pleine à la nouvelle : ${(r.minutes / 60).toFixed(1)} h (nuit ${r.nuits})`);
 });

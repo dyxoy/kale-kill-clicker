@@ -7,7 +7,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/jeu.test.js tests/cine.test.js tests/limites.test.js tests/tome2.test.js tests/maj.test.js",
+    "test": "node --test tests/jeu.test.js tests/cine.test.js tests/limites.test.js tests/limites-partie.test.js tests/tome2.test.js tests/maj.test.js",
     "build": "electron-builder --win --x64 --publish never",
     "essai": "node tests/fenetre.js",
     "projection": "node tests/cinema.js",

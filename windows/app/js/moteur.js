@@ -191,10 +191,10 @@ class Partie {
     return m;
   }
 
-  get rps() { return this.base.fois(this._effet('prod')); }
+  get rps() { return this.base.fois(this._effet('prod')).auPlus(Grand.PLAFOND); }
   /** Valeur d'un clic ordinaire, combo compris : 1 Rs, plus 1 Rs par objet au musée, plus une part de la production. */
   get parClic() {
-    return this._clic(this.rps).fois(this._effet('clic') * this.multCombo);
+    return this._clic(this.rps).fois(this._effet('clic') * this.multCombo).auPlus(Grand.PLAFOND);
   }
   _clic(production) { return production.fois(this.h.part).plus(1 + this.nbObjets).fois((1 + this.bonusMain) * this.h.clic); }
   get multCombo() {
@@ -226,9 +226,11 @@ class Partie {
     if (!argent.atteint(p)) return 0;
     const q = argent.rapport(p) * (CROISSANCE - 1);
     let n = Math.floor((q < 1e300 ? Math.log(q + 1) / Math.log(CROISSANCE) : (argent.log - p.log + Math.log10(CROISSANCE - 1)) / Math.log10(CROISSANCE)) + 1e-9);
-    /* aux très grandes tailles, l'arrondi du logarithme peut promettre un atelier de trop */
+    /* aux très grandes tailles, l'arrondi du logarithme peut promettre un atelier de trop… */
     while (n > 1 && this.prixAtelier(i, n).depasse(argent)) n--;
-    return Math.max(1, n);
+    n = Math.max(1, n);
+    while (argent.atteint(this.prixAtelier(i, n + 1))) n++;                     // … ou en oublier un
+    return n;
   }
   acheterAtelier(i, n = 1) {
     const e = this.e;
@@ -422,13 +424,15 @@ class Partie {
 
   /* ── la relève ── */
   static etoilesPour(total) { total = Grand.de(total); return total.atteint(SEUIL_RELEVE) ? Math.floor(Math.pow(total.log - 8, 2) + 1e-9) : 0; }
+  /* Au-delà de 10^94 900 000 roupies, les étoiles dépassent 2^53 : elles se comptent alors par petits paquets. On note donc le compte
+     entier, jamais une somme d'arrondis, sinon des étoiles fantômes resteraient à prendre après chaque relève. */
   /** Total à atteindre pour posséder n étoiles. */
   static totalPour(n) { return Grand.dix(8 + Math.sqrt(n)); }
   get etoilesEnAttente() { return Math.max(0, Partie.etoilesPour(this.e.total) - this.e.etoiles); }
   relever() {
     const gain = this.etoilesEnAttente, e = this.e;
     if (gain < 1) return 0;
-    e.etoiles += gain; e.libres += gain; e.releves++;
+    e.etoiles = Partie.etoilesPour(e.total); e.libres += gain; e.releves++;
     e.r = Grand.ZERO; e.nb.fill(0);
     this.effets = []; this.combo = 0;
     if (this.h.depart) e.nb = e.record.map(n => (n > 0 ? this.h.depart : 0));

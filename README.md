@@ -39,8 +39,8 @@ vérifie son empreinte, et l'installe à la fermeture. Cela se coupe dans « Plu
 L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
 F11 met en plein écran. La partie s'enregistre toute seule ; l'onglet « Plus » donne un code pour l'emporter ailleurs.
 
-**Jusqu'où compte le jeu.** L'argent s'arrêtait à 10^308 (la limite des nombres de JavaScript). Il va maintenant jusqu'à 10^30 825 471,
-soit cent mille fois plus de chiffres ; « Les nuits du col », après le musée complet, permettent d'y arriver en jouant.
+**Jusqu'où compte le jeu.** L'argent s'arrêtait à 10^308 (la limite des nombres de JavaScript). Il va maintenant jusqu'à 10^308 254 715,
+soit un million de fois plus de chiffres ; « Les nuits du col », après le musée complet, permettent d'y arriver en jouant.
 `npm test` pousse le jeu jusque-là : opérations comparées à des entiers exacts, 200 000 gestes au hasard, partie jouée du premier clic au plafond.
 
 **Construire.** Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).

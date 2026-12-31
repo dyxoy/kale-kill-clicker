@@ -47,7 +47,7 @@ VUES.releve = {
     ecrire($('#gain'), entier(g)); $('#gain').parentNode.classList.toggle('long', g >= 1e9); ecrire($('#gain-t'), g < 2 ? 'étoile à recevoir' : 'étoiles à recevoir');
     $('.passage .jauge', zone).style.setProperty('--part', Math.max(0, Math.min(1, suivante === 1 ? Math.log10(1 + e.total.nombre) / 9 : e.total.moins(a).rapport(b.moins(a)))));
     const p = $('#passer'); p.disabled = !g;
-    ecrire(p, g ? `Passer la main et recevoir ${pluriel(g, 'étoile')}` : `Prochaine étoile à ${rs(b)} gagnées en tout`);
+    ecrire(p, g ? `Passer la main et recevoir ${pluriel(g, 'étoile')}` : e.total.atteint(Grand.PLAFOND) ? 'Toutes les étoiles sont à vous' : `Prochaine étoile à ${rs(b)} gagnées en tout`);
     this.col(e);
     $$('.noeud', zone).forEach(n => { const k = +n.dataset.n, pris = !!e.arbre[k], libre = !pris && jeu.noeudOuvert(k) && e.libres >= NOEUDS[k].prix; n.classList.toggle('pris', pris); n.classList.toggle('libre', libre); n.disabled = !libre; ecrire(n.lastElementChild, pris ? '' : pluriel(NOEUDS[k].prix, 'étoile')); });
   },

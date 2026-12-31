@@ -113,7 +113,7 @@ function majEffets() {
     ecrire(m, attente > 60 ? Math.ceil(attente / 60) + NBSP + 'min' : Math.ceil(attente) + NBSP + 's');
   });
   const e = jeu.e;
-  const g = `<b>${jeu.grade}</b>${e.etoiles ? NBSP + '· ' + pluriel(e.etoiles, 'étoile') : ''}`;
+  const g = `<b>${jeu.grade}</b>${e.etoiles ? NBSP + '· ' + (e.etoiles < 1e7 ? pluriel(e.etoiles, 'étoile') : fmt(e.etoiles) + NBSP + 'étoiles') : ''}`;
   if (hud._g !== g) { hud._g = g; hud.g.innerHTML = g; }
 }
 

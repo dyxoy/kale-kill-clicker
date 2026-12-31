@@ -443,6 +443,7 @@ dialog textarea { background: #e4ead6; color: var(--encre); margin-top: 10px; }
   body.replie .mini:active { transform: scale(.94); }
   body.replie .scene { background: #0a5c4b; }
   body.replie #grade, body.replie #par-clic { display: none; }
+  body.replie.geant .compteur { font-size: 30px; }
   body.replie #haut-parleur { position: absolute; right: 114px; top: calc(26px + var(--haut)); margin: 0; }
 }
 @media (max-width: 379px) { .entete .ur { display: none; } }

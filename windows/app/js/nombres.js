@@ -98,8 +98,8 @@ class Grand {
 Grand.fautes = 0;
 Grand.ZERO = new Grand(0);
 /* Le plafond du jeu. L'ancien était celui des nombres de JavaScript, un 1 suivi de 308 chiffres (10^308,2547…) ;
-   celui-ci compte cent mille fois plus de chiffres. On s'y arrête sans casse : la bourse est pleine. */
-const CHIFFRES_ANCIEN = Math.log10(Number.MAX_VALUE), RELEVEMENT = 100000;
+   celui-ci compte un million de fois plus de chiffres (cent mille d'abord, puis encore dix fois plus). On s'y arrête sans casse : la bourse est pleine. */
+const CHIFFRES_ANCIEN = Math.log10(Number.MAX_VALUE), RELEVEMENT = 1000000;
 Grand.PLAFOND = Grand.dix(Math.floor(CHIFFRES_ANCIEN * RELEVEMENT));
 
 const virgule = (x, d) => x.toFixed(d).replace('.', ',');
