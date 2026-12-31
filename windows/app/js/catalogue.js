@@ -1,9 +1,11 @@
 'use strict';
-/* Le catalogue : 30 ateliers × 25 objets × 14 provenances = 10 500 objets.
-   Un objet est désigné par un entier : id = atelier × 350 + base × 14 + provenance. */
+/* Le catalogue : 2 tomes × 30 ateliers × 25 objets × 14 provenances = 21 000 objets.
+   Un objet est désigné par un entier : id = tome × 10 500 + atelier × 350 + base × 14 + provenance.
+   Le second tome vient entièrement après le premier : les parties commencées avant lui se relisent telles quelles. */
 
-const NB_BASES = 25, NB_PROV = 14, PAR_ATELIER = NB_BASES * NB_PROV;
+const NB_TOMES = 2, BASES_TOME = 25, NB_BASES = NB_TOMES * BASES_TOME, NB_PROV = 14, PAR_ATELIER = NB_BASES * NB_PROV;
 const NB_ATELIERS = RAYONS.length, NB_OBJETS = NB_ATELIERS * PAR_ATELIER;
+const RAYON_TOME = BASES_TOME * NB_PROV, OBJETS_TOME = NB_ATELIERS * RAYON_TOME;
 
 const REGIONS = {
   P: 'Pendjab', S: 'Sindh', K: 'Khyber Pakhtunkhwa', B: 'Baloutchistan',
@@ -37,7 +39,7 @@ const glyphe = s => (s[0] === '@' ? String.fromCodePoint(0xE000 + MAISON.indexOf
 const ATELIERS = RAYONS.map((r, i) => ({
   i, id: r.id, ic: glyphe(r.ic), teinte: r.teinte, ur: r.ur,
   nom: typo(r.nom), rayon: typo(r.rayon), desc: typo(r.d),
-  bases: r.objets.trim().split('\n').map(l => {
+  bases: (r.objets.trim() + '\n' + TOME2[r.id].trim()).split('\n').map(l => {
     const [ic, region, nom, desc] = l.split('|');
     return { ic: glyphe(ic), region, nom: typo(nom), desc: typo(desc) };
   }),
@@ -47,8 +49,10 @@ const ATELIERS = RAYONS.map((r, i) => ({
   })
 }));
 
-const atelierDe = id => Math.floor(id / PAR_ATELIER);
-const baseDe = id => Math.floor((id % PAR_ATELIER) / NB_PROV);
+/** Le numéro d'un objet : atelier a, base b (0 à 49), provenance p. */
+const idDe = (a, b, p) => Math.floor(b / BASES_TOME) * OBJETS_TOME + a * RAYON_TOME + (b % BASES_TOME) * NB_PROV + p;
+const atelierDe = id => Math.floor((id % OBJETS_TOME) / RAYON_TOME);
+const baseDe = id => Math.floor(id / OBJETS_TOME) * BASES_TOME + Math.floor((id % RAYON_TOME) / NB_PROV);
 const provDe = id => id % NB_PROV;
 const rareteDe = id => RARETE_PROV[id % NB_PROV];
 const effetDe = id => EFFET_BASE[baseDe(id) % 5];
@@ -69,16 +73,16 @@ function texteEffet(id) {
 }
 
 /* ── L'ordre d'arrivée ──
-   Chaque atelier étale ses 350 objets entre son ouverture et la fin de la partie, les raretés plutôt
+   Chaque atelier étale ses 700 objets entre son ouverture et la fin de la partie, les raretés plutôt
    vers la fin, avec assez de désordre pour que deux achats de suite ne se ressemblent pas. */
-const OUVERTURE = ATELIERS.map((_, r) => 0.36 * Math.pow(r / (NB_ATELIERS - 1), 1.3));
+const OUVERTURE = ATELIERS.map((_, r) => 0.22 * Math.pow(r / (NB_ATELIERS - 1), 1.3));
 
 const ORDRE = (() => {
   const tous = [];
   for (let r = 0; r < NB_ATELIERS; r++) {
     const ids = [];
     for (let k = 0; k < PAR_ATELIER; k++) {
-      const id = r * PAR_ATELIER + k;
+      const id = idDe(r, Math.floor(k / NB_PROV), k % NB_PROV);
       const cle = k === 0 ? -1 : 0.6 * (provDe(id) + bruit(id)) / NB_PROV + 0.4 * bruit(id + 50000);
       ids.push([cle, id]);
     }
@@ -91,5 +95,29 @@ const ORDRE = (() => {
   return tous.sort((a, b) => a[0] - b[0]).map(x => x[1]);
 })();
 
-/** Rang d'arrivée de chaque objet, de 0 à 10 499. */
+/** Rang d'arrivée de chaque objet, de 0 à 20 999. */
 const RANG = (() => { const t = new Uint16Array(NB_OBJETS); ORDRE.forEach((id, k) => { t[id] = k; }); return t; })();
+
+/* ── Les améliorations ──
+   Un niveau est désigné par chantier × 25 + niveau, un chantier par atelier × 14 + rang dans CHANTIERS. */
+const NB_CHANTIERS = CHANTIERS.length, NIVEAUX = 25, NIVEAUX_STADE = 5, NB_AMELIORATIONS = NB_ATELIERS * NB_CHANTIERS * NIVEAUX;
+CHANTIERS.forEach(c => { c.ic = glyphe(c.ic); c.nom = typo(c.nom); c.stades = c.stades.map(typo); });
+/** Un niveau ordinaire, puis le cinquième, qui change le chantier d'allure. */
+const VALEURS_CHANTIER = [[0.04, 0.25], [0.003, 0.02], [0.02, 0.10]];
+const chantierDe = c => CHANTIERS[c % NB_CHANTIERS], atelierChantier = c => Math.floor(c / NB_CHANTIERS);
+const bonusNiveau = (c, n) => VALEURS_CHANTIER[chantierDe(c).effet][(n + 1) % NIVEAUX_STADE ? 0 : 1];
+/** Nom d'un niveau (de 0 à 24) : « L'enseigne, au néon ». */
+const nomNiveau = (c, n) => `${chantierDe(c).nom}, ${chantierDe(c).stades[Math.floor(n / NIVEAUX_STADE)]}`;
+function texteNiveau(c, n) {
+  const v = '+' + pct(bonusNiveau(c, n));
+  return [v + ' pour ' + ATELIERS[atelierChantier(c)].nom, v + ' pour tout le pays', v + ' par lever'][chantierDe(c).effet];
+}
+/** Moment de la partie où arrive un niveau, sur l'échelle des objets : chaque chantier s'étale de l'ouverture de l'atelier à la fin. */
+const RANG_NIVEAU = (() => {
+  const t = new Float64Array(NB_AMELIORATIONS);
+  for (let c = 0; c < NB_ATELIERS * NB_CHANTIERS; c++) for (let n = 0; n < NIVEAUX; n++) {
+    const o = OUVERTURE[atelierChantier(c)];
+    t[c * NIVEAUX + n] = (NB_OBJETS - 1) * (o + (1 - o) * (n + (c % NB_CHANTIERS + 0.5) / NB_CHANTIERS) / NIVEAUX);
+  }
+  return t;
+})();

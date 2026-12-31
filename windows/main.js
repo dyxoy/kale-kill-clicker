@@ -1,12 +1,42 @@
 'use strict';
-const { app, BrowserWindow, screen, session } = require('electron');
-const path = require('path'), fs = require('fs');
+const { app, BrowserWindow, screen, session, ipcMain, shell, net } = require('electron');
+const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process');
+const { Maj, prendreLaPlace, PAGE } = require('./maj');
 
+const option = nom => app.commandLine.getSwitchValue(nom);
+/* Ce programme est peut-être une mise à jour qui vient de se télécharger : elle attend la fin de l'ancien, puis prend sa place. */
+const place = option('maj-place'), moi = process.env.PORTABLE_EXECUTABLE_FILE || '', aPoser = !!place && !!moi && path.resolve(place) !== path.resolve(moi) && path.dirname(path.resolve(place)) === path.dirname(path.resolve(moi));
+const ancien = +option('maj-pid');
+for (let k = 0; ancien > 0 && k < 80; k++) { try { process.kill(ancien, 0); } catch { break; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); }
+const pose = aPoser ? prendreLaPlace(moi, path.resolve(place)) : null;
+
+if (app.commandLine.hasSwitch('maj-muette')) {                   // le jeu est fermé : on se pose sans rien montrer
+  app.setPath('userData', path.join(os.tmpdir(), 'arham-clicker-maj'));
+  Promise.resolve(pose).finally(() => app.exit(0));
+}
 // Une seule fenêtre : deux instances écraseraient la sauvegarde l'une de l'autre.
-if (!app.requestSingleInstanceLock()) app.quit();
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.setAppUserModelId('com.arham.clicker');
-  let win;
+  let win, relancer = false;
+
+  // La version est écrite par la chaîne de construction : 3.<numéro de la sortie>.0. Lancé depuis les sources, le numéro est 0 et rien ne se met à jour.
+  const essai = /^http:\/\/127\.0\.0\.1:\d+\//.test(option('maj-essai')) ? option('maj-essai') : '';        // les tests servent leurs propres sorties, depuis la machine elle-même
+  const maj = new Maj({
+    numero: +app.getVersion().split('.')[1] || (essai ? 1 : 0), exe: aPoser ? path.resolve(place) : moi, dossier: app.getPath('userData'),
+    fetch: (url, o) => net.fetch(url, o), dire: e => { if (win && !win.isDestroyed()) win.webContents.send('maj', e); },
+    ...(essai ? { source: essai + 'releases', prefixe: essai } : {}),
+  });
+  const rangee = Promise.resolve(pose).then(() => maj.ranger(moi)).catch(() => {});
+  ipcMain.handle('maj:etat', async () => { await rangee; return { ...maj.etat, programme: app.getVersion() }; });
+  ipcMain.handle('maj:verifier', async () => { await rangee; return maj.verifier(); });
+  ipcMain.handle('maj:relancer', () => { if (maj.etat.phase !== 'prete') return false; relancer = true; win.close(); return true; });
+  ipcMain.handle('maj:page', () => shell.openExternal(PAGE));
+  app.on('will-quit', () => {
+    const p = maj.poser(relancer); if (!p) return;
+    const env = { ...process.env }; for (const k of Object.keys(env)) if (k.startsWith('PORTABLE_EXECUTABLE')) delete env[k];
+    try { spawn(p.fichier, p.arguments, { detached: true, stdio: 'ignore', env }).on('error', () => {}).unref(); } catch { /* la prochaine fermeture réessaiera */ }
+  });
 
   // La fenêtre retrouve sa taille et sa place, si l'écran où elle était est toujours branché.
   const memoire = () => path.join(app.getPath('userData'), 'fenetre.json');
@@ -30,7 +60,7 @@ else {
     win = new BrowserWindow({
       ...place, minWidth: 420, minHeight: 560, show: false,
       title: 'Arham Clicker', backgroundColor: '#012a14', icon: path.join(__dirname, 'icon.png'),
-      webPreferences: { backgroundThrottling: false, spellcheck: false }, // réduit, le pays travaille
+      webPreferences: { backgroundThrottling: false, spellcheck: false, preload: path.join(__dirname, 'preload.js') }, // réduit, le pays travaille
     });
     win.removeMenu();
     win.once('ready-to-show', () => { if (max) win.maximize(); win.show(); if (plein) win.setFullScreen(true); });
@@ -41,7 +71,8 @@ else {
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     // Le jeu continue quand la fenêtre est réduite, mais pas une cinématique.
-    for (const [quand, oui] of [['minimize', true], ['restore', false]]) win.on(quand, () => win.webContents.executeJavaScript(`Cinema.pause(${oui})`).catch(() => {}));
+    // En plein écran, Windows rend la fenêtre par « enter-full-screen » et non par « restore ».
+    for (const [quand, oui] of [['minimize', true], ['restore', false], ['enter-full-screen', false], ['show', false], ['focus', false]]) win.on(quand, () => win.webContents.executeJavaScript(`ranger(${oui})`).catch(() => {}));
     win.on('close', noterPlace);
     win.on('closed', () => { win = null; });
     win.loadFile(path.join(__dirname, 'app', 'index.html'));

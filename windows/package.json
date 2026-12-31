@@ -7,10 +7,11 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/jeu.test.js tests/cine.test.js tests/limites.test.js",
+    "test": "node --test tests/jeu.test.js tests/cine.test.js tests/limites.test.js tests/limites-partie.test.js tests/tome2.test.js tests/maj.test.js",
     "build": "electron-builder --win --x64 --publish never",
     "essai": "node tests/fenetre.js",
-    "projection": "node tests/cinema.js"
+    "projection": "node tests/cinema.js",
+    "essai-maj": "node tests/maj-exe.js"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -19,9 +20,9 @@
   "build": {
     "appId": "com.arham.clicker",
     "productName": "Arham Clicker",
-    "files": ["main.js", "app/**", "icon.png"],
+    "files": ["main.js", "maj.js", "preload.js", "app/**", "icon.png"],
     "electronLanguages": ["fr", "en-US"],
     "win": { "target": "portable", "icon": "icon.png" },
-    "portable": { "artifactName": "ARHAM-CLICKER.exe" }
+    "portable": { "artifactName": "ARHAM-CLICKER.exe", "unpackDirName": true }
   }
 }

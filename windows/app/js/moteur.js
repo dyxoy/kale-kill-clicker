@@ -42,19 +42,23 @@ const UN = new Grand(1);
 
 const arrondi3 = x => { if (x < 1000) return Math.max(1, Math.round(x)); const p = Math.pow(10, Math.floor(Math.log10(x)) - 2); return Math.round(x / p) * p; };
 
-/** Prix de catalogue d'un objet, avant remises. */
-function prixCatalogue(id) {
-  const rang = RANG[id];
+/** Puissance de dix du prix, à tel rang d'arrivée. */
+function courbe(rang) {
   let k = 0;
   while (k < RANGS_COURBE.length - 2 && RANGS_COURBE[k + 1] <= rang) k++;
-  const log = COURBE_PRIX[k] + (COURBE_PRIX[k + 1] - COURBE_PRIX[k]) * (rang - RANGS_COURBE[k]) / (RANGS_COURBE[k + 1] - RANGS_COURBE[k]);
-  return arrondi3(Math.pow(10, log) * RARETES[rareteDe(id)].prix * (0.92 + 0.16 * bruit(id + 90000)));
+  return COURBE_PRIX[k] + (COURBE_PRIX[k + 1] - COURBE_PRIX[k]) * (rang - RANGS_COURBE[k]) / (RANGS_COURBE[k + 1] - RANGS_COURBE[k]);
 }
-const PRIX = new Float64Array(NB_OBJETS);
-let ORDRE_PRIX = [];
+/** Prix de catalogue d'un objet, avant remises. */
+const prixCatalogue = id => arrondi3(Math.pow(10, courbe(RANG[id])) * RARETES[rareteDe(id)].prix * (0.92 + 0.16 * bruit(id + 90000)));
+/** Un niveau d'amélioration coûte environ la moitié d'un objet de la même époque. */
+const FACTEUR_NIVEAU = 0.6;
+const PRIX = new Float64Array(NB_OBJETS), PRIX_NIVEAU = new Float64Array(NB_AMELIORATIONS);
+let ORDRE_PRIX = [], ORDRE_NIVEAUX = [];
 function etablirPrix() {
   for (let id = 0; id < NB_OBJETS; id++) PRIX[id] = prixCatalogue(id);
   ORDRE_PRIX = Array.from({ length: NB_OBJETS }, (_, i) => i).sort((a, b) => PRIX[a] - PRIX[b] || a - b);
+  for (let x = 0; x < NB_AMELIORATIONS; x++) PRIX_NIVEAU[x] = arrondi3(Math.pow(10, courbe(RANG_NIVEAU[x])) * FACTEUR_NIVEAU);
+  ORDRE_NIVEAUX = Array.from({ length: NB_AMELIORATIONS }, (_, i) => i).sort((a, b) => PRIX_NIVEAU[a] - PRIX_NIVEAU[b] || a - b);
 }
 etablirPrix();
 
@@ -76,13 +80,14 @@ function nouvelEtat(maintenant = Date.now()) {
     clics: 0, maitres: 0, comboMax: 0, meilleurClic: Grand.ZERO, meilleurDebit: Grand.ZERO,
     nb: zeros(NB_ATELIERS), record: zeros(NB_ATELIERS), prod: new Array(NB_ATELIERS).fill(Grand.ZERO), dep: new Array(NB_ATELIERS).fill(Grand.ZERO),
     objets: new Uint8Array(NB_OBJETS),
+    niveaux: zeros(NB_ATELIERS * NB_CHANTIERS),   // les améliorations : le niveau de chaque chantier
     lus: zeros(SOIREES.length),
     etoiles: 0, libres: 0, releves: 0, arbre: zeros(NOEUDS.length),
     nuits: 0,                              // les nuits du col
     cerfs: zeros(CERFS.length), manques: 0,
     elans: zeros(ELANS.length), pret: zeros(ELANS.length),
     paliers: [], secrets: {}, marques: {},
-    options: { son: true, volume: 0.6, effets: true, notation: 'court', autoObjets: true, autoAteliers: true, sousTitres: true }
+    options: { son: true, volume: 0.6, effets: true, notation: 'court', autoObjets: true, autoAteliers: true, sousTitres: true, musique: true, majAuto: true }
   };
 }
 
@@ -103,9 +108,11 @@ class Partie {
     this.parRareteAtelier = new Uint8Array(NB_ATELIERS * 5);
     this.parRarete = new Uint16Array(5);
     this.parRegion = { P: 0, S: 0, K: 0, B: 0, G: 0, C: 0, N: 0 };
-    this.nbObjets = 0; this.nbSucces = 0;
+    this.nbObjets = 0; this.nbSucces = 0; this.nbNiveaux = 0;
+    this.niveauxAtelier = new Uint16Array(NB_ATELIERS); this.niveauxChantier = new Uint16Array(NB_CHANTIERS);
     this.h = {};
     this._debut = 0;            // tout ce qui précède, dans l'ordre des prix, est déjà au musée
+    this._debutNiveaux = 0;     // de même pour les améliorations
     this.recalculer();
     this._ouvertes = this.soireesOuvertes;
   }
@@ -122,6 +129,8 @@ class Partie {
     for (const k in this.parRegion) this.parRegion[k] = 0;
     this.multPays = 1; this.bonusMain = 0; this.nbObjets = 0;
     for (let id = 0; id < NB_OBJETS; id++) if (e.objets[id]) this._compter(id);
+    this.nbNiveaux = 0; this.niveauxAtelier.fill(0); this.niveauxChantier.fill(0);
+    e.niveaux.forEach((n, c) => { for (let k = 0; k < n; k++) this._compterNiveau(c, k); });
     this.nbSucces = e.paliers.reduce((s, n) => s + n, 0);
     this._heritage();
     this._total();
@@ -134,6 +143,12 @@ class Partie {
     this.parBase[a * NB_BASES + b]++; this.parProv[a * NB_PROV + p]++; this.parAtelier[a]++;
     this.parRarete[r]++; this.parRareteAtelier[a * 5 + r]++; this.parRegion[ATELIERS[a].bases[b].region]++;
     this.nbObjets++;
+  }
+
+  _compterNiveau(c, n) {
+    const a = atelierChantier(c), v = bonusNiveau(c, n), effet = chantierDe(c).effet;
+    if (effet === 0) this.multAtelier[a] *= 1 + v; else if (effet === 1) this.multPays *= 1 + v; else this.bonusMain += v;
+    this.nbNiveaux++; this.niveauxAtelier[a]++; this.niveauxChantier[c % NB_CHANTIERS]++;
   }
 
   _heritage() {
@@ -176,10 +191,10 @@ class Partie {
     return m;
   }
 
-  get rps() { return this.base.fois(this._effet('prod')); }
+  get rps() { return this.base.fois(this._effet('prod')).auPlus(Grand.PLAFOND); }
   /** Valeur d'un clic ordinaire, combo compris : 1 Rs, plus 1 Rs par objet au musée, plus une part de la production. */
   get parClic() {
-    return this._clic(this.rps).fois(this._effet('clic') * this.multCombo);
+    return this._clic(this.rps).fois(this._effet('clic') * this.multCombo).auPlus(Grand.PLAFOND);
   }
   _clic(production) { return production.fois(this.h.part).plus(1 + this.nbObjets).fois((1 + this.bonusMain) * this.h.clic); }
   get multCombo() {
@@ -211,9 +226,11 @@ class Partie {
     if (!argent.atteint(p)) return 0;
     const q = argent.rapport(p) * (CROISSANCE - 1);
     let n = Math.floor((q < 1e300 ? Math.log(q + 1) / Math.log(CROISSANCE) : (argent.log - p.log + Math.log10(CROISSANCE - 1)) / Math.log10(CROISSANCE)) + 1e-9);
-    /* aux très grandes tailles, l'arrondi du logarithme peut promettre un atelier de trop */
+    /* aux très grandes tailles, l'arrondi du logarithme peut promettre un atelier de trop… */
     while (n > 1 && this.prixAtelier(i, n).depasse(argent)) n--;
-    return Math.max(1, n);
+    n = Math.max(1, n);
+    while (argent.atteint(this.prixAtelier(i, n + 1))) n++;                     // … ou en oublier un
+    return n;
   }
   acheterAtelier(i, n = 1) {
     const e = this.e;
@@ -229,7 +246,7 @@ class Partie {
   }
 
   /* ── objets ── */
-  prixObjet(id) { return PRIX[id] * this.h.prixObjets * this.remise; }   // reste sous 10^120 : un nombre ordinaire suffit
+  prixObjet(id) { return PRIX[id] * this.h.prixObjets * this.remise; }   // reste loin sous 10^308 : un nombre ordinaire suffit
   disponible(id) { return this.e.record[atelierDe(id)] > 0 && !this.e.objets[id]; }
   acheterObjet(id, muet = false) {
     const e = this.e, prix = this.prixObjet(id);
@@ -251,6 +268,31 @@ class Partie {
       if (this.disponible(id) && (!filtre || filtre(id)) && this.acheterObjet(id, true)) pris.push(id);
     }
     if (pris.length) { this._total(); this.dire('objets', { ids: pris }); this._soirees(); }
+    return pris;
+  }
+
+  /* ── améliorations ── */
+  /** Prix du prochain niveau d'un chantier. */
+  prixNiveau(c) { return PRIX_NIVEAU[c * NIVEAUX + Math.min(this.e.niveaux[c], NIVEAUX - 1)] * this.h.prixObjets * this.remise; }
+  chantierOuvert(c) { return this.e.record[atelierChantier(c)] > 0 && this.e.niveaux[c] < NIVEAUX; }
+  ameliorer(c, muet = false) {
+    const e = this.e, prix = this.prixNiveau(c);
+    if (!this.chantierOuvert(c) || !e.r.atteint(prix)) return false;
+    this.payer(prix); this._compterNiveau(c, e.niveaux[c]++);
+    if (!muet) { this._total(); this.dire('niveau', { c, n: e.niveaux[c] }); }
+    return true;
+  }
+  /** Améliore du moins cher au plus cher tant que la bourse suit. Renvoie le nombre de niveaux gagnés. */
+  toutAmeliorer(filtre) {
+    const N = ORDRE_NIVEAUX, e = this.e, eu = x => e.niveaux[Math.floor(x / NIVEAUX)] > x % NIVEAUX; let pris = 0;
+    while (this._debutNiveaux < N.length && eu(N[this._debutNiveaux])) this._debutNiveaux++;
+    for (let k = this._debutNiveaux; k < N.length; k++) {
+      const x = N[k], c = Math.floor(x / NIVEAUX);
+      if (eu(x)) continue;
+      if (!e.r.atteint(PRIX_NIVEAU[x] * this.h.prixObjets * this.remise)) break;
+      if (e.niveaux[c] === x % NIVEAUX && (!filtre || filtre(c)) && this.ameliorer(c, true)) pris++;
+    }
+    if (pris) { this._total(); this.dire('niveaux', { n: pris }); }
     return pris;
   }
 
@@ -293,7 +335,7 @@ class Partie {
     this._auto = (this._auto || 0) + dt;
     if (this._auto >= 4) {
       this._auto = 0;
-      if (this.h.autoObjets && e.options.autoObjets) this.toutAcheter();
+      if (this.h.autoObjets && e.options.autoObjets) { this.toutAcheter(); this.toutAmeliorer(); }
       if (this.h.autoAteliers && e.options.autoAteliers) this._contremaitre();
     }
     this.prochainCerf -= dt;
@@ -382,13 +424,15 @@ class Partie {
 
   /* ── la relève ── */
   static etoilesPour(total) { total = Grand.de(total); return total.atteint(SEUIL_RELEVE) ? Math.floor(Math.pow(total.log - 8, 2) + 1e-9) : 0; }
+  /* Au-delà de 10^94 900 000 roupies, les étoiles dépassent 2^53 : elles se comptent alors par petits paquets. On note donc le compte
+     entier, jamais une somme d'arrondis, sinon des étoiles fantômes resteraient à prendre après chaque relève. */
   /** Total à atteindre pour posséder n étoiles. */
   static totalPour(n) { return Grand.dix(8 + Math.sqrt(n)); }
   get etoilesEnAttente() { return Math.max(0, Partie.etoilesPour(this.e.total) - this.e.etoiles); }
   relever() {
     const gain = this.etoilesEnAttente, e = this.e;
     if (gain < 1) return 0;
-    e.etoiles += gain; e.libres += gain; e.releves++;
+    e.etoiles = Partie.etoilesPour(e.total); e.libres += gain; e.releves++;
     e.r = Grand.ZERO; e.nb.fill(0);
     this.effets = []; this.combo = 0;
     if (this.h.depart) e.nb = e.record.map(n => (n > 0 ? this.h.depart : 0));
@@ -409,7 +453,8 @@ class Partie {
   }
 
   /* ── les nuits du col ── */
-  get nuitsOuvertes() { return this.nbObjets === NB_OBJETS; }
+  /* celles et ceux qui gardaient déjà le col avant l'arrivée du second tome continuent d'y monter */
+  get nuitsOuvertes() { return this.nbObjets === NB_OBJETS || this.e.nuits > 0; }
   /** Une minute de travail au rythme du moment : plus le pays est grand, plus la nuit est longue. */
   get prixNuit() { return this.base.fois(SECONDES_NUIT).plus(this._clic(this.base).fois(LEVERS_NUIT)); }
   get derniereNuit() { return this.prixNuit.depasse(Grand.PLAFOND); }

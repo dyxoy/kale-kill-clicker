@@ -47,7 +47,7 @@ VUES.releve = {
     ecrire($('#gain'), entier(g)); $('#gain').parentNode.classList.toggle('long', g >= 1e9); ecrire($('#gain-t'), g < 2 ? 'étoile à recevoir' : 'étoiles à recevoir');
     $('.passage .jauge', zone).style.setProperty('--part', Math.max(0, Math.min(1, suivante === 1 ? Math.log10(1 + e.total.nombre) / 9 : e.total.moins(a).rapport(b.moins(a)))));
     const p = $('#passer'); p.disabled = !g;
-    ecrire(p, g ? `Passer la main et recevoir ${pluriel(g, 'étoile')}` : `Prochaine étoile à ${rs(b)} gagnées en tout`);
+    ecrire(p, g ? `Passer la main et recevoir ${pluriel(g, 'étoile')}` : e.total.atteint(Grand.PLAFOND) ? 'Toutes les étoiles sont à vous' : `Prochaine étoile à ${rs(b)} gagnées en tout`);
     this.col(e);
     $$('.noeud', zone).forEach(n => { const k = +n.dataset.n, pris = !!e.arbre[k], libre = !pris && jeu.noeudOuvert(k) && e.libres >= NOEUDS[k].prix; n.classList.toggle('pris', pris); n.classList.toggle('libre', libre); n.disabled = !libre; ecrire(n.lastElementChild, pris ? '' : pluriel(NOEUDS[k].prix, 'étoile')); });
   },
@@ -83,23 +83,25 @@ VUES.plus = {
     const o = jeu.e.options, bascule = (cle, t, s, oui = o[cle]) => `<div class="reglage"><span>${t}${s ? `<small>${s}</small>` : ''}</span><button class="bascule" role="switch" data-cle="${cle}" aria-checked="${oui}" aria-label="${t}"></button></div>`;
     zone.innerHTML = `<section class="bloc"><h3>Vos chiffres</h3><div class="mesures" id="mesures"></div></section>
       <section class="bloc"><h3>Réglages</h3>${bascule('son', 'Sons', 'Tabla, clochettes, et les voix des scènes')}
+        ${bascule('musique', 'Musique de fond', 'Doucement, entre les scènes')}
         <div class="reglage"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="1" step="0.05" value="${o.volume}"></div>
         ${bascule('sousTitres', 'Sous-titres dans les scènes', 'Tout s’entend ; ceci l’écrit aussi')}
         ${bascule('effets', 'Vent, pétales et animations', 'À couper si l’appareil chauffe')}
         <div class="reglage"><label for="notation">Écriture des nombres</label><select id="notation">${Object.entries(NOTATIONS).map(([k, t]) => `<option value="${k}"${k === o.notation ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
         ${jeu.h.autoObjets ? bascule('autoObjets', 'Le commis achète les objets') : ''}${jeu.h.autoAteliers ? bascule('autoAteliers', 'Le contremaître agrandit les ateliers') : ''}</section>
+      ${MiseAJour.bloc(bascule)}
       <section class="bloc"><h3>Sauvegarde</h3><p id="ou"></p>
         <textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Touchez « Copier ma partie », ou collez ici un code ARHAM1 puis touchez « Charger ce code »."></textarea>
         <div class="ligne"><button class="bouton" id="copier">Copier ma partie</button><button class="bouton clair" id="charger">Charger ce code</button><button class="bouton creux" id="effacer">Tout effacer</button></div></section>
-      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 3. ${entier(NB_OBJETS)} objets, ${entier(NB_SUCCES)} succès, un film d’ouverture et trente scènes en trois dimensions, toutes doublées. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie.</p><p>${typo(AVIS)}</p><div class="ligne"><button class="bouton creux" id="generique">Générique et licences</button><button class="bouton creux" id="reperes">Ce qui est vrai</button></div>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
+      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version ${MiseAJour.etat.numero ? MiseAJour.nom(MiseAJour.etat.numero) : '3'}. ${entier(NB_OBJETS)} objets, ${entier(NB_AMELIORATIONS)} améliorations, ${entier(NB_SUCCES)} succès, un film d’ouverture et trente scènes en trois dimensions, toutes doublées. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie.</p><p>${typo(AVIS)}</p><div class="ligne"><button class="bouton creux" id="generique">Générique et licences</button><button class="bouton creux" id="reperes">Ce qui est vrai</button></div>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
     zone.onclick = e => {
       const b = e.target.closest('.bascule');
-      if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } }
+      if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } if (c === 'majAuto') MiseAJour.guetter(); }
     };
     $('#volume').oninput = e => { o.volume = +e.target.value; appliquerOptions(); };
     $('#volume').onchange = () => { Son.ouvrir(); Son.frappe && Son.pret && Son.frappe('dha', 0.7); };
     $('#notation').onchange = e => { o.notation = e.target.value; if (o.notation === 'desi') jeu.e.marques.desi = 1; appliquerOptions(); this.vif(); };
-    direOuGarde();
+    direOuGarde(); MiseAJour.brancher();
     const code = $('#code');
     $('#copier').onclick = async () => {
       code.value = exporter(jeu.e); code.select(); jeu.e.marques.copie = 1;
@@ -117,7 +119,7 @@ VUES.plus = {
   vif() {
     const e = jeu.e, m = $('#mesures'); if (!m) return;
     const l = [['Roupies gagnées en tout', rs(e.total)], ['Gagnées à la main', rs(e.parMain)], ['Dépensées', rs(e.depense)], ['Production', parSeconde(jeu.rps)], ['Meilleure production', parSeconde(e.meilleurDebit)], ['Levers du drapeau', entier(e.clics)], ['Coups de maître', entier(e.maitres)], ['Meilleur lever', rs(e.meilleurClic)], ['Plus long combo', pluriel(e.comboMax, 'lever')],
-      ['Ateliers', entier(e.nb.reduce((a, b) => a + b, 0))], ['Objets au musée', `${entier(jeu.nbObjets)} sur ${entier(NB_OBJETS)}`], ['Succès', `${entier(jeu.nbSucces)} sur ${entier(NB_SUCCES)}`], ['Scènes atteintes', `${e.lus.reduce((a, b) => a + b, 0)} sur ${SOIREES.length}`], ['Cerfs-volants attrapés', entier(e.cerfs.reduce((a, b) => a + b, 0))], ['Cerfs-volants manqués', entier(e.manques)], ['Relèves', entier(e.releves)], ['Étoiles', entier(e.etoiles)], ['Temps de jeu', duree(e.temps)], ['Temps d’absence', duree(e.absent)]];
+      ['Ateliers', entier(e.nb.reduce((a, b) => a + b, 0))], ['Objets au musée', `${entier(jeu.nbObjets)} sur ${entier(NB_OBJETS)}`], ['Améliorations', `${entier(jeu.nbNiveaux)} sur ${entier(NB_AMELIORATIONS)}`], ['Succès', `${entier(jeu.nbSucces)} sur ${entier(NB_SUCCES)}`], ['Scènes atteintes', `${e.lus.reduce((a, b) => a + b, 0)} sur ${SOIREES.length}`], ['Cerfs-volants attrapés', entier(e.cerfs.reduce((a, b) => a + b, 0))], ['Cerfs-volants manqués', entier(e.manques)], ['Relèves', entier(e.releves)], ['Étoiles', entier(e.etoiles)], ['Temps de jeu', duree(e.temps)], ['Temps d’absence', duree(e.absent)]];
     if (m.children.length !== l.length) m.innerHTML = l.map(([t]) => `<div><span>${t}</span><b></b></div>`).join('');
     l.forEach(([, v], i) => ecrire(m.children[i].lastElementChild, v));
   },

@@ -1,7 +1,7 @@
 'use strict';
 /* Watan (les ateliers), Bazar, Musée, Succès. */
 
-/** Liste à hauteur de ligne fixe qui ne dessine que ce qu'on voit : indispensable pour 10 500 objets et 21 947 succès. */
+/** Liste à hauteur de ligne fixe qui ne dessine que ce qu'on voit : indispensable pour 21 000 objets et 37 907 succès. */
 class ListeVirtuelle {
   constructor(zone, { hauteur, ecart = 9, largeurMin = 9999, rendre }) {
     this.zone = zone; this.hauteur = hauteur; this.ecart = ecart; this.largeurMin = largeurMin; this.rendre = rendre; this.n = 0;
@@ -83,12 +83,12 @@ function acheterAteliers(i, n) {
 }
 
 /* ═══ Bazar ═══ */
-const FILTRE_VIDE = { rayon: -1, effet: -1, rarete: -1, region: '', texte: '' };
+const FILTRE_VIDE = { rayon: -1, effet: -1, rarete: -1, region: '', texte: '', chantier: -1 };
 const nomsPlats = []; // noms sans accents, calculés à la première recherche
 const nomPlat = id => (nomsPlats[id] ||= sansAccents(objet(id).nom));
 
 VUES.bazar = {
-  titre: 'Bazar', ur: 'بازار', court: 'Bazar', filtre: { ...FILTRE_VIDE },
+  titre: 'Bazar', ur: 'بازار', court: 'Bazar', filtre: { ...FILTRE_VIDE }, etal: 'objets',
   passe(id) {
     const f = this.filtre;
     return (f.rayon < 0 || atelierDe(id) === f.rayon) && (f.effet < 0 || effetDe(id) === f.effet) && (f.rarete < 0 || rareteDe(id) === f.rarete) &&
@@ -96,7 +96,9 @@ VUES.bazar = {
   },
   rendre(zone, outils) {
     const f = this.filtre;
-    outils.innerHTML = '<button class="bouton" id="tout">Tout acheter</button>';
+    outils.innerHTML = `<div class="choix" role="group" aria-label="Étal">${[['objets', 'Objets'], ['niveaux', 'Améliorations']].map(([k, t]) => `<button data-etal="${k}" class="${k === this.etal ? 'ici' : ''}" aria-pressed="${k === this.etal}">${t}</button>`).join('')}</div><button class="bouton" id="tout">Tout acheter</button>`;
+    $('.choix', outils).onclick = e => { const b = e.target.closest('[data-etal]'); if (b && b.dataset.etal !== this.etal) { this.etal = b.dataset.etal; aller('bazar'); } };
+    if (this.etal === 'niveaux') return this.rendreNiveaux(zone);
     $('#tout').onclick = () => { Son.ouvrir(); const avant = jeu.e.r, pris = jeu.toutAcheter(id => this.passe(id)); if (pris.length) noterFolie(avant); };
     zone.className = 'fixe';
     const options = (liste, val) => liste.map(([v, t]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${t}</option>`).join('');
@@ -127,7 +129,41 @@ VUES.bazar = {
     };
     this.trier(true);
   },
+  /* ── l'étal des améliorations : une ligne par chantier, toujours à son prochain niveau ── */
+  passeNiveau(c) { const f = this.filtre; return (f.rayon < 0 || atelierChantier(c) === f.rayon) && (f.effet < 0 || chantierDe(c).effet === f.effet) && (f.chantier < 0 || c % NB_CHANTIERS === f.chantier); },
+  rendreNiveaux(zone) {
+    const f = this.filtre, options = (liste, val) => liste.map(([v, t]) => `<option value="${v}"${v === val ? ' selected' : ''}>${t}</option>`).join('');
+    $('#tout').onclick = () => { Son.ouvrir(); const avant = jeu.e.r; if (jeu.toutAmeliorer(c => this.passeNiveau(c))) noterFolie(avant); };
+    zone.className = 'fixe';
+    zone.innerHTML = `<div class="filtres"><select id="f-rayon" aria-label="Atelier">${options([[-1, 'Tous les ateliers'], ...ATELIERS.filter(a => jeu.e.record[a.i]).map(a => [a.i, a.nom])], f.rayon)}</select>
+      <select id="f-chantier" aria-label="Chantier">${options([[-1, 'Tous les chantiers'], ...CHANTIERS.map((c, i) => [i, c.court])], f.chantier)}</select>
+      <select id="f-effet" aria-label="Effet">${options([[-1, 'Tous effets'], [0, 'Pour un atelier'], [1, 'Pour toute la production'], [2, 'Pour le lever']], f.effet)}</select></div><div class="defile"></div>`;
+    for (const cle of ['rayon', 'chantier', 'effet']) $('#f-' + cle).onchange = e => { f[cle] = +e.target.value; this.trier(true); };
+    const defile = $('.defile', zone);
+    this.liste = new ListeVirtuelle(defile, { hauteur: petit.matches ? 88 : 92, largeurMin: 400, rendre: (i, style) => {
+      const c = this.ids[i], a = ATELIERS[atelierChantier(c)], n = Math.min(NIVEAUX - 1, jeu.e.niveaux[c]), s = Math.floor(n / NIVEAUX_STADE);
+      const crans = Array.from({ length: NIVEAUX }, (_, k) => `<i class="${k < jeu.e.niveaux[c] ? 'q' + Math.floor(k / NIVEAUX_STADE) : ''}"></i>`).join('');
+      return `<article class="objet niveau" data-c="${c}" style="${style}"><div class="ic">${medaillon(chantierDe(c).ic, a.teinte, s)}</div><div><h4>${nomNiveau(c, n)}</h4><p class="r${s}">${texteNiveau(c, n)}</p><div class="crans" role="img" aria-label="Niveau ${jeu.e.niveaux[c]} sur ${NIVEAUX}">${crans}</div></div><button class="payer">${rs(jeu.prixNiveau(c))}<small>Niveau ${n + 1}</small></button></article>`;
+    } });
+    defile.onclick = e => {
+      const l = e.target.closest('.niveau'); if (!l) return; const c = +l.dataset.c;
+      if (!e.target.closest('.payer')) return ouvrirAtelier(atelierChantier(c));
+      Son.ouvrir(); const avant = jeu.e.r; if (jeu.ameliorer(c)) noterFolie(avant);
+    };
+    this.trier(true);
+  },
+  trierNiveaux(haut) {
+    this.ids = []; for (let c = 0; c < jeu.e.niveaux.length; c++) if (jeu.chantierOuvert(c) && this.passeNiveau(c)) this.ids.push(c);
+    const prix = c => PRIX_NIVEAU[c * NIVEAUX + jeu.e.niveaux[c]]; this.ids.sort((a, b) => prix(a) - prix(b));
+    const d = $('#vue .defile'); if (!d) return;
+    if (haut) d.scrollTop = 0;
+    this.liste.fixer(this.ids.length);
+    d.querySelector('.vide')?.remove();
+    if (!this.ids.length) d.insertAdjacentHTML('beforeend', `<p class="vide">${jeu.nbNiveaux === NB_AMELIORATIONS ? `Les ${entier(NB_AMELIORATIONS)} niveaux sont atteints. Il n’y a plus un clou à redresser dans tout le pays.` : jeu.e.record.some(Boolean) ? 'Plus rien à améliorer ici. Changez les filtres.' : 'Ouvrez un dhaba : il y aura tout à améliorer.'}</p>`);
+    this.vif();
+  },
   trier(haut) {
+    if (this.etal === 'niveaux') return this.trierNiveaux(haut);
     this.ids = ORDRE_PRIX.filter(id => jeu.disponible(id) && this.passe(id));
     const d = $('#vue .defile'); if (!d) return;
     if (haut) d.scrollTop = 0;
@@ -139,6 +175,10 @@ VUES.bazar = {
   vif() {
     const r = jeu.e.r, remise = jeu.remise * jeu.h.prixObjets;
     if (this._remise !== remise) { this._remise = remise; this.liste.dessiner(true); }
+    if (this.etal === 'niveaux') {
+      $$('.niveau', this.liste.rouleau).forEach(l => $('.payer', l).classList.toggle('oui', r.atteint(jeu.prixNiveau(+l.dataset.c))));
+      const b = $('#tout'); b.disabled = !this.ids.some(c => r.atteint(jeu.prixNiveau(c))); ecrire(b, 'Tout améliorer'); return;
+    }
     $$('.objet', this.liste.rouleau).forEach(c => $('.payer', c).classList.toggle('oui', r.atteint(jeu.prixObjet(+c.dataset.id))));
     let n = 0, reste = r.nombre;
     for (const id of this.ids) { const p = jeu.prixObjet(id); if (p > reste || n > 9998) break; reste -= p; n++; }
@@ -164,7 +204,7 @@ VUES.musee = {
     outils.innerHTML = `<div class="choix"><button data-va="-1" aria-label="Salle précédente">‹</button><button data-va="0" aria-label="Toutes les salles">Salles</button><button data-va="1" aria-label="Salle suivante">›</button></div>`;
     outils.onclick = e => { const b = e.target.closest('[data-va]'); if (!b) return; +b.dataset.va ? aller('musee', autre(+b.dataset.va)) : aller('musee'); };
     zone.innerHTML = `<p class="vide" style="padding:6px 0 14px;text-align:left">${a.desc} ${jeu.parAtelier[i]} objets sur ${PAR_ATELIER}. Chaque ligne réunit les 14 provenances d’un même objet, de la plus courante à celle d’Arham.</p>` +
-      a.bases.map((b, x) => `<div class="rang"><h4>${b.nom}<span>${jeu.parBase[i * NB_BASES + x]}/${NB_PROV}</span></h4><div class="cases">${a.provs.map((p, y) => { const id = i * PAR_ATELIER + x * NB_PROV + y; return `<button data-id="${id}" class="${jeu.e.objets[id] ? 'q' + rareteDe(id) : ''}" title="${b.nom} ${p.nom}" aria-label="${b.nom} ${p.nom}${jeu.e.objets[id] ? '' : ', manquant'}">${b.ic}</button>`; }).join('')}</div></div>`).join('');
+      a.bases.map((b, x) => `<div class="rang"><h4>${b.nom}<span>${jeu.parBase[i * NB_BASES + x]}/${NB_PROV}</span></h4><div class="cases">${a.provs.map((p, y) => { const id = idDe(i, x, y); return `<button data-id="${id}" class="${jeu.e.objets[id] ? 'q' + rareteDe(id) : ''}" title="${b.nom} ${p.nom}" aria-label="${b.nom} ${p.nom}${jeu.e.objets[id] ? '' : ', manquant'}">${b.ic}</button>`; }).join('')}</div></div>`).join('');
     zone.onclick = e => { const b = e.target.closest('[data-id]'); if (b) ouvrirObjet(+b.dataset.id); };
   },
   quitter() { $('#vue').onclick = null; }

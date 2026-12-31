@@ -67,6 +67,24 @@ function installerHud() {
   });
 }
 
+/* Le haut-parleur : le son se coupe et se remet depuis l'écran principal. */
+const HAUT_PARLEUR = ['<path d="M3 9v6h4l5.500 4.500v-15L7 9z"/><path d="M15.300 9.200l5.500 5.600m0-5.600l-5.500 5.600" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  '<path d="M3 9v6h4l5.500 4.500v-15L7 9z"/><path d="M15.200 8.700a4.700 4.700 0 0 1 0 6.600M17.900 6a8.500 8.500 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'];
+function majHautParleur() {
+  const b = $('#haut-parleur'), o = jeu.e.options, oui = o.son && o.volume > 0;
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HAUT_PARLEUR[+oui]}</svg>`;
+  b.classList.toggle('muet', !oui); b.setAttribute('aria-pressed', oui); b.title = oui ? 'Couper le son' : 'Remettre le son';
+}
+function installerHautParleur() {
+  $('#haut-parleur').onclick = () => {
+    const o = jeu.e.options, oui = !(o.son && o.volume > 0);
+    o.son = oui; if (oui && !o.volume) o.volume = 0.6;
+    appliquerOptions();
+    if (oui) { Son.ouvrir(); setTimeout(() => Son.palier(), 80); }
+    if (vue === 'plus') aller('plus');
+  };
+}
+
 function majHud() {
   const [n, s = ''] = fmt(jeu.e.r).split(/\u00a0(?=\D)/);
   document.body.classList.toggle('geant', jeu.base.e > 1e5);        // des montants à huit chiffres d'exposant : on serre un peu
@@ -95,7 +113,7 @@ function majEffets() {
     ecrire(m, attente > 60 ? Math.ceil(attente / 60) + NBSP + 'min' : Math.ceil(attente) + NBSP + 's');
   });
   const e = jeu.e;
-  const g = `<b>${jeu.grade}</b>${e.etoiles ? NBSP + '· ' + pluriel(e.etoiles, 'étoile') : ''}`;
+  const g = `<b>${jeu.grade}</b>${e.etoiles ? NBSP + '· ' + (e.etoiles < 1e7 ? pluriel(e.etoiles, 'étoile') : fmt(e.etoiles) + NBSP + 'étoiles') : ''}`;
   if (hud._g !== g) { hud._g = g; hud.g.innerHTML = g; }
 }
 
@@ -231,9 +249,10 @@ function ouvrirAtelier(i) {
   ouvrirFiche(`<div class="haut"><span class="ur" lang="ur" dir="rtl">${a.ur}</span><div class="ic">${medaillon(a.ic, a.teinte, Math.min(4, Math.floor(doublements(e.record[i]) / 3)))}</div></div>
     <div class="corps"><h3>${a.nom}</h3><p>${a.desc}</p>
     <dl><dt>Possédés</dt><dd>${entier(e.nb[i])}${e.record[i] > e.nb[i] ? ` (record ${entier(e.record[i])})` : ''}</dd><dt>Production</dt><dd>${parSeconde(jeu.debit[i])}${jeu.base.m ? `, ${pct(jeu.part[i])} du pays` : ''}</dd>
-    <dt>Prochain ×2</dt><dd>à ${entier(prochainPalier(e.nb[i]))}</dd><dt>Produit en tout</dt><dd>${rs(e.prod[i])}</dd><dt>${a.rayon}</dt><dd>${jeu.parAtelier[i]} objets sur ${PAR_ATELIER}</dd></dl>
-    <button class="bouton" id="bazar">Voir ses objets au bazar</button><button class="bouton creux" id="musee">Voir son rayon au musée</button></div>`, f => {
-    $('#bazar', f).onclick = () => { fermerFiche(); VUES.bazar.filtre = { ...FILTRE_VIDE, rayon: i }; aller('bazar'); };
+    <dt>Prochain ×2</dt><dd>à ${entier(prochainPalier(e.nb[i]))}</dd><dt>Produit en tout</dt><dd>${rs(e.prod[i])}</dd><dt>${a.rayon}</dt><dd>${jeu.parAtelier[i]} objets sur ${PAR_ATELIER}</dd><dt>Améliorations</dt><dd>${jeu.niveauxAtelier[i]} niveaux sur ${NB_CHANTIERS * NIVEAUX}</dd></dl>
+    <button class="bouton" id="ameliorer">Améliorer cet atelier</button><button class="bouton creux" id="bazar">Voir ses objets au bazar</button><button class="bouton creux" id="musee">Voir son rayon au musée</button></div>`, f => {
+    const etal = nom => () => { fermerFiche(); VUES.bazar.etal = nom; VUES.bazar.filtre = { ...FILTRE_VIDE, rayon: i }; aller('bazar'); };
+    $('#bazar', f).onclick = etal('objets'); $('#ameliorer', f).onclick = etal('niveaux');
     $('#musee', f).onclick = () => { fermerFiche(); aller('musee', i); };
   });
 }

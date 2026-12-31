@@ -29,16 +29,18 @@ Android ou Play Protect peut afficher un avertissement : l'APK est de test (non 
 # Arham Clicker — version Windows 11
 
 Le jeu Windows est une refonte complète, à part de l'APK ci-dessus : lever le drapeau pakistanais, ouvrir 30 ateliers,
-réunir 10 500 objets et 21 947 succès, et suivre la légende d'Arham. Il n'y a rien à lire ni à chercher : un film d'ouverture au premier
+réunir 21 000 objets, 10 500 améliorations et 37 907 succès, et suivre la légende d'Arham. Il n'y a rien à lire ni à chercher : un film d'ouverture au premier
 lancement, puis trente films en trois dimensions, doublés en français, qui se lancent d'eux-mêmes quand on franchit un palier.
 Trente-trois minutes en tout. Tout est dans le dossier `windows/`.
 
 **Télécharger.** « Releases » > `ARHAM-CLICKER.exe`. Rien à installer : double-cliquez dessus.
+Ensuite, le jeu se met à jour tout seul : il cherche la dernière sortie `windows-…` au lancement, la télécharge pendant que l'on joue,
+vérifie son empreinte, et l'installe à la fermeture. Cela se coupe dans « Plus ».
 L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
 F11 met en plein écran. La partie s'enregistre toute seule ; l'onglet « Plus » donne un code pour l'emporter ailleurs.
 
-**Jusqu'où compte le jeu.** L'argent s'arrêtait à 10^308 (la limite des nombres de JavaScript). Il va maintenant jusqu'à 10^30 825 471,
-soit cent mille fois plus de chiffres ; « Les nuits du col », après le musée complet, permettent d'y arriver en jouant.
+**Jusqu'où compte le jeu.** L'argent s'arrêtait à 10^308 (la limite des nombres de JavaScript). Il va maintenant jusqu'à 10^308 254 715,
+soit un million de fois plus de chiffres ; « Les nuits du col », après le musée complet, permettent d'y arriver en jouant.
 `npm test` pousse le jeu jusque-là : opérations comparées à des entiers exacts, 200 000 gestes au hasard, partie jouée du premier clic au plafond.
 
 **Construire.** Onglet « Actions » > « Construire le EXE Windows » (démarre seul à chaque envoi sur `main`).

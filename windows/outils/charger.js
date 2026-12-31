@@ -6,6 +6,7 @@ const APP = path.join(__dirname, '..', 'app');
 const SCRIPTS = [
   'js/nombres.js',
   'donnees/bazar-1.js', 'donnees/bazar-2.js', 'donnees/bazar-3.js', 'donnees/bazar-4.js',
+  'donnees/bazar-5.js', 'donnees/bazar-6.js', 'donnees/bazar-7.js', 'donnees/ameliorations.js',
   'donnees/chronique.js', 'donnees/heritage.js', 'donnees/equilibrage.js', 'donnees/succes-mots.js',
   'js/catalogue.js', 'js/moteur.js', 'js/succes.js', 'js/sauvegarde.js'
 ];
