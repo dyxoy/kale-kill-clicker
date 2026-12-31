@@ -89,18 +89,19 @@ VUES.plus = {
         ${bascule('effets', 'Vent, pétales et animations', 'À couper si l’appareil chauffe')}
         <div class="reglage"><label for="notation">Écriture des nombres</label><select id="notation">${Object.entries(NOTATIONS).map(([k, t]) => `<option value="${k}"${k === o.notation ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
         ${jeu.h.autoObjets ? bascule('autoObjets', 'Le commis achète les objets') : ''}${jeu.h.autoAteliers ? bascule('autoAteliers', 'Le contremaître agrandit les ateliers') : ''}</section>
+      ${MiseAJour.bloc(bascule)}
       <section class="bloc"><h3>Sauvegarde</h3><p id="ou"></p>
         <textarea id="code" spellcheck="false" aria-label="Code de sauvegarde" placeholder="Touchez « Copier ma partie », ou collez ici un code ARHAM1 puis touchez « Charger ce code »."></textarea>
         <div class="ligne"><button class="bouton" id="copier">Copier ma partie</button><button class="bouton clair" id="charger">Charger ce code</button><button class="bouton creux" id="effacer">Tout effacer</button></div></section>
-      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version 3. ${entier(NB_OBJETS)} objets, ${entier(NB_AMELIORATIONS)} améliorations, ${entier(NB_SUCCES)} succès, un film d’ouverture et trente scènes en trois dimensions, toutes doublées. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie.</p><p>${typo(AVIS)}</p><div class="ligne"><button class="bouton creux" id="generique">Générique et licences</button><button class="bouton creux" id="reperes">Ce qui est vrai</button></div>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
+      <section class="bloc"><h3>À propos</h3><p>Arham Clicker, version ${MiseAJour.etat.numero ? MiseAJour.nom(MiseAJour.etat.numero) : '3'}. ${entier(NB_OBJETS)} objets, ${entier(NB_AMELIORATIONS)} améliorations, ${entier(NB_SUCCES)} succès, un film d’ouverture et trente scènes en trois dimensions, toutes doublées. Les objets viennent de la culture pakistanaise ; certaines provenances sont des noms de fantaisie.</p><p>${typo(AVIS)}</p><div class="ligne"><button class="bouton creux" id="generique">Générique et licences</button><button class="bouton creux" id="reperes">Ce qui est vrai</button></div>${window.claude?.use ? '<div class="ligne"><claude-share></claude-share><claude-comment></claude-comment></div>' : ''}</section>`;
     zone.onclick = e => {
       const b = e.target.closest('.bascule');
-      if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } }
+      if (b) { const c = b.dataset.cle; o[c] = !o[c]; b.setAttribute('aria-checked', o[c]); appliquerOptions(); if (c === 'son') { Son.ouvrir(); setTimeout(() => Son.achat(), 60); } if (c === 'majAuto') MiseAJour.guetter(); }
     };
     $('#volume').oninput = e => { o.volume = +e.target.value; appliquerOptions(); };
     $('#volume').onchange = () => { Son.ouvrir(); Son.frappe && Son.pret && Son.frappe('dha', 0.7); };
     $('#notation').onchange = e => { o.notation = e.target.value; if (o.notation === 'desi') jeu.e.marques.desi = 1; appliquerOptions(); this.vif(); };
-    direOuGarde();
+    direOuGarde(); MiseAJour.brancher();
     const code = $('#code');
     $('#copier').onclick = async () => {
       code.value = exporter(jeu.e); code.select(); jeu.e.marques.copie = 1;

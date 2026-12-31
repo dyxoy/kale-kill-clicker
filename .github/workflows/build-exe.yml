@@ -23,7 +23,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      # Le numéro de la sortie devient la version du programme : c'est lui que la mise à jour automatique compare.
+      - run: npm run build -- -c.extraMetadata.version=3.${{ github.run_number }}.0
+        shell: bash
       # On joue au programme construit avant de le publier : clics, achats, écrans, plein écran, sauvegarde.
       - run: npm install --no-save playwright-core@1.63.0
       - run: npm run essai -- "dist/win-unpacked/Arham Clicker.exe"
@@ -33,6 +35,9 @@ jobs:
       # Puis on lance l'exe portable lui-même, comme un double-clic.
       - run: ./tests/portable.ps1
         shell: pwsh
+      # Et la mise à jour automatique, de bout en bout, avec un faux GitHub local.
+      - run: npm run essai-maj -- dist/ARHAM-CLICKER.exe
+        timeout-minutes: 12
       - uses: actions/upload-artifact@v4
         if: always()
         with:

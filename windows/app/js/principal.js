@@ -192,6 +192,6 @@ function demarrer(garde) {
   addEventListener('beforeunload', () => sauvegarder());
   addEventListener('contextmenu', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
   window.claude?.hot?.snapshot?.(() => ({ partie: serialiser(jeu.e) }));
-  Nuage.ouvrir(nouvelle);
+  Nuage.ouvrir(nouvelle); MiseAJour.ouvrir();
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(demarrer); else demarrer(window.claude?.hot?.data);

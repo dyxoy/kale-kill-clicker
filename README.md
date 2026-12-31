@@ -34,6 +34,8 @@ lancement, puis trente films en trois dimensions, doublés en français, qui se 
 Trente-trois minutes en tout. Tout est dans le dossier `windows/`.
 
 **Télécharger.** « Releases » > `ARHAM-CLICKER.exe`. Rien à installer : double-cliquez dessus.
+Ensuite, le jeu se met à jour tout seul : il cherche la dernière sortie `windows-…` au lancement, la télécharge pendant que l'on joue,
+vérifie son empreinte, et l'installe à la fermeture. Cela se coupe dans « Plus ».
 L'exécutable n'est pas signé : si Windows SmartScreen l'avertit, cliquez « Informations complémentaires » > « Exécuter quand même ».
 F11 met en plein écran. La partie s'enregistre toute seule ; l'onglet « Plus » donne un code pour l'emporter ailleurs.
 

@@ -338,6 +338,8 @@ dialog .fiches article { background: #e8ead2; } dialog .fiches .date { color: #8
 .mesures b { font-weight: 800; text-align: right; margin-left: auto; }
 .reglage { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; border-bottom: 1px solid #0f5a30; font-weight: 700; }
 .reglage small { display: block; font-weight: 500; font-size: 14px; color: var(--doux); }
+.jauge-maj { height: 10px; border-radius: 5px; background: var(--nuit); overflow: hidden; margin: 8px 0; }
+.jauge-maj i { display: block; height: 100%; background: var(--souci); }
 .bascule { position: relative; flex: none; width: 60px; height: 34px; border-radius: 17px; background: var(--nuit); transition: background .15s; }
 .bascule::after { content: ""; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #8db59a; transition: transform .15s, background .15s; }
 .bascule[aria-checked=true] { background: var(--souci); }
